@@ -2,6 +2,42 @@
 
 ## stacbuildr 0.1.0
 
+### Improvements
+
+- [`validate_stac()`](https://stevenpawley.github.io/stacbuildr/reference/validate_stac.md)
+  now validates much more thoroughly, offline:
+  - GeoJSON positions must be finite numbers — `NA`/`NaN`/`Inf`
+    coordinates used to pass but serialise to JSON `null`, which the
+    official schemas reject. A malformed (multi-value or non-string)
+    geometry `type` is now a clean validation error instead of an R
+    “condition has length \> 1” crash, as are links with a `NULL` `rel`
+    or `href`.
+  - `bbox` must contain the geometry (a bbox is the bounding box of the
+    geometry per RFC 7946 section 5), with antimeridian-crossing bboxes
+    (west \> east) handled correctly.
+  - `properties$datetime`, `start_datetime`, `end_datetime`, `created`
+    and `updated` must be valid RFC 3339 UTC timestamps
+    (calendar-checked, `Z` or `+00:00` only, leap seconds allowed), the
+    `datetime` key is required (NULL only alongside both
+    `start_datetime` and `end_datetime`), and a range must not end
+    before it starts. Collection `extent$temporal` intervals get the
+    same endpoint checks, and `extent$spatial$bbox` must contain at
+    least one bbox.
+  - `stac_version` must be a well-formed version string; versions other
+    than the targeted 1.1.0 produce a warning.
+  - Link and asset `href` values must be non-empty strings without
+    whitespace or control characters (the schemas’ `iri` formats are not
+    enforced by ajv, so schema validation never checks href shape).
+- [`validate_stac_schema()`](https://stevenpawley.github.io/stacbuildr/reference/validate_stac_schema.md)
+  reports a malformed `stac_version` with a clear error instead of a
+  schema-download failure. Its docs now state explicitly what the
+  published schemas cannot check (ring closure, coordinate ranges, `iri`
+  formats), and the test suite pins both sides of that contract:
+  negative tests prove schema validation rejects bad objects, and
+  cross-checks prove
+  [`validate_stac()`](https://stevenpawley.github.io/stacbuildr/reference/validate_stac.md)
+  catches the bad geometries the schema lets through.
+
 ### Bug fixes
 
 - [`extent_from_items()`](https://stevenpawley.github.io/stacbuildr/reference/extent_from_items.md)

@@ -75,6 +75,23 @@ Returns the same structure as
 - `warnings` — always an empty character vector (reserved for future
   use).
 
+### What the schemas do not check
+
+JSON Schema cannot express every rule, and the published STAC schemas do
+not enforce some of them even where they could:
+
+- GeoJSON linear-ring closure and WGS 84 coordinate ranges are **not**
+  enforced by `geojson.org/schema/Geometry.json`, so an unclosed ring or
+  `longitude: 200` validates against the schema but is invalid —
+  [`validate_stac()`](https://stevenpawley.github.io/stacbuildr/reference/validate_stac.md)
+  catches these.
+
+- The `iri` and `iri-reference` formats used for `href` and
+  `stac_extensions` are not implemented by ajv, so malformed URLs are
+  not flagged here —
+  [`validate_stac()`](https://stevenpawley.github.io/stacbuildr/reference/validate_stac.md)
+  performs a basic offline href check.
+
 ## References
 
 Official STAC JSON Schemas: <https://schemas.stacspec.org>

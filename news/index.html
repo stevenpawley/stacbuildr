@@ -41,6 +41,22 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="stacbuildr-010">stacbuildr 0.1.0<a class="anchor" aria-label="anchor" href="#stacbuildr-010"></a></h2>
 <div class="section level3">
+<h3 id="improvements-0-1-0">Improvements<a class="anchor" aria-label="anchor" href="#improvements-0-1-0"></a></h3>
+<ul><li>
+<code><a href="../reference/validate_stac.html">validate_stac()</a></code> now validates much more thoroughly, offline:
+<ul><li>GeoJSON positions must be finite numbers — <code>NA</code>/<code>NaN</code>/<code>Inf</code> coordinates used to pass but serialise to JSON <code>null</code>, which the official schemas reject. A malformed (multi-value or non-string) geometry <code>type</code> is now a clean validation error instead of an R “condition has length &gt; 1” crash, as are links with a <code>NULL</code> <code>rel</code> or <code>href</code>.</li>
+<li>
+<code>bbox</code> must contain the geometry (a bbox is the bounding box of the geometry per RFC 7946 section 5), with antimeridian-crossing bboxes (west &gt; east) handled correctly.</li>
+<li>
+<code>properties$datetime</code>, <code>start_datetime</code>, <code>end_datetime</code>, <code>created</code> and <code>updated</code> must be valid RFC 3339 UTC timestamps (calendar-checked, <code>Z</code> or <code>+00:00</code> only, leap seconds allowed), the <code>datetime</code> key is required (NULL only alongside both <code>start_datetime</code> and <code>end_datetime</code>), and a range must not end before it starts. Collection <code>extent$temporal</code> intervals get the same endpoint checks, and <code>extent$spatial$bbox</code> must contain at least one bbox.</li>
+<li>
+<code>stac_version</code> must be a well-formed version string; versions other than the targeted 1.1.0 produce a warning.</li>
+<li>Link and asset <code>href</code> values must be non-empty strings without whitespace or control characters (the schemas’ <code>iri</code> formats are not enforced by ajv, so schema validation never checks href shape).</li>
+</ul></li>
+<li>
+<code><a href="../reference/validate_stac_schema.html">validate_stac_schema()</a></code> reports a malformed <code>stac_version</code> with a clear error instead of a schema-download failure. Its docs now state explicitly what the published schemas cannot check (ring closure, coordinate ranges, <code>iri</code> formats), and the test suite pins both sides of that contract: negative tests prove schema validation rejects bad objects, and cross-checks prove <code><a href="../reference/validate_stac.html">validate_stac()</a></code> catches the bad geometries the schema lets through.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="bug-fixes-0-1-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-1-0"></a></h3>
 <ul><li><p><code><a href="../reference/extent_from_items.html">extent_from_items()</a></code> no longer crashes when an Item has no bounding box: non-spatial Items are skipped for the spatial extent with an informative message while their datetimes still count towards the temporal extent, a clear error is raised when no Item has a bbox, and 6-element 3D bboxes are normalised to their 2D footprint instead of being read at the wrong positions. Non-Item input is rejected up front.</p></li>
 <li><p><code><a href="../reference/add_item_assets.html">add_item_assets()</a></code> now serialises band objects in <code>item_assets</code> in their proper JSON form: <code><a href="../reference/eo_band.html">eo_band()</a></code>/<code><a href="../reference/raster_band.html">raster_band()</a></code> fields keep their prefixed names (<code>eo:common_name</code>, <code>raster:scale</code>), unset optional fields are omitted rather than written as empty arrays, and no stray <code>extra_fields</code> key is emitted. The output passes the official STAC JSON schemas.</p></li>

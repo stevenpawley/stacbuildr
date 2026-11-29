@@ -132,6 +132,20 @@ Extension errors are prefixed with the extension schema URI.</p></li>
 <li><p><code>warnings</code> — always an empty character vector (reserved for future use).</p></li>
 </ul></div>
 
+<div class="section">
+<h3 id="what-the-schemas-do-not-check">What the schemas do not check<a class="anchor" aria-label="anchor" href="#what-the-schemas-do-not-check"></a></h3>
+
+
+<p>JSON Schema cannot express every rule, and the published STAC schemas do
+not enforce some of them even where they could:</p><ul><li><p>GeoJSON linear-ring closure and WGS 84 coordinate ranges are <strong>not</strong>
+enforced by <code>geojson.org/schema/Geometry.json</code>, so an unclosed ring or
+<code>longitude: 200</code> validates against the schema but is invalid —
+<code><a href="validate_stac.html">validate_stac()</a></code> catches these.</p></li>
+<li><p>The <code>iri</code> and <code>iri-reference</code> formats used for <code>href</code> and
+<code>stac_extensions</code> are not implemented by ajv, so malformed URLs are not
+flagged here — <code><a href="validate_stac.html">validate_stac()</a></code> performs a basic offline href check.</p></li>
+</ul></div>
+
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
