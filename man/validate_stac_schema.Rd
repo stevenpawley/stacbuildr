@@ -64,6 +64,21 @@ Extension errors are prefixed with the extension schema URI.
 \item \code{warnings} — always an empty character vector (reserved for future use).
 }
 }
+
+\subsection{What the schemas do not check}{
+
+JSON Schema cannot express every rule, and the published STAC schemas do
+not enforce some of them even where they could:
+\itemize{
+\item GeoJSON linear-ring closure and WGS 84 coordinate ranges are \strong{not}
+enforced by \code{geojson.org/schema/Geometry.json}, so an unclosed ring or
+\code{longitude: 200} validates against the schema but is invalid —
+\code{\link[=validate_stac]{validate_stac()}} catches these.
+\item The \code{iri} and \code{iri-reference} formats used for \code{href} and
+\code{stac_extensions} are not implemented by ajv, so malformed URLs are not
+flagged here — \code{\link[=validate_stac]{validate_stac()}} performs a basic offline href check.
+}
+}
 }
 \examples{
 item <- stac_item(

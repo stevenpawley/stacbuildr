@@ -22,5 +22,29 @@ A \code{stac_validation} S3 object with properties:
 }
 \description{
 Validates a STAC Catalog, Collection, or Item against the STAC specification.
-Checks for required fields, proper structure, and valid values.
+Checks for required fields, proper structure, and valid values. This is a
+fast, offline, hand-written validator; it deliberately covers things the
+published JSON schemas cannot express (see \code{\link[=validate_stac_schema]{validate_stac_schema()}}):
+\itemize{
+\item GeoJSON geometry correctness per RFC 7946: position arity, finite
+numbers, WGS 84 longitude/latitude ranges, linear-ring closure, and
+minimum position counts. The official \code{geojson.org} schema used by
+\code{validate_stac_schema()} checks structure but \emph{not} ring closure or
+coordinate ranges, so an unclosed ring or a longitude of 200 passes
+schema validation but is caught here.
+\item \code{bbox} must contain the geometry (a bbox is the bounding box of the
+geometry per RFC 7946 section 5), with antimeridian-crossing bboxes
+(west > east) handled correctly.
+\item \code{properties$datetime} / \code{start_datetime} / \code{end_datetime} (and
+\code{created} / \code{updated}) must be valid RFC 3339 UTC timestamps, and a
+range must not end before it starts.
+\item \code{stac_version} must be a well-formed version string; versions other than
+the 1.1.0 targeted by this package produce a warning.
+\item link and asset \code{href} values must be non-empty strings without
+whitespace or control characters (the schemas' \code{iri} formats are not
+enforced by ajv, so schema validation never checks href shape).
+}
+
+For authoritative validation against the exact JSON Schemas that define
+the specification, use \code{\link[=validate_stac_schema]{validate_stac_schema()}} (requires network access).
 }

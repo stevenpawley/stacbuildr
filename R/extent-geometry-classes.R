@@ -250,10 +250,10 @@ stac_geometry <- function(type, coordinates = NULL, geometries = list()) {
     "MultiPolygon",
     "GeometryCollection"
   )
-  if (!object$type %in% valid_types) {
+  if (length(object$type) != 1L || !(object$type %in% valid_types)) {
     cli::cli_abort(sprintf(
       "Geometry type '%s' is not valid. Must be one of: %s",
-      object$type,
+      paste(object$type, collapse = ", "),
       paste(valid_types, collapse = ", ")
     ))
   }
@@ -486,7 +486,12 @@ as.list.Extent <- function(x, ...) {
 #'
 #' @exportS3Method
 as.list.stac_geometry <- function(x, ...) {
-  if (x$type == "GeometryCollection") {
+  # Guard the comparison: a mutated multi-value or non-character type must
+  # not crash the conversion (validate_geometry() reports it as an error)
+  if (
+    is.character(x$type) && length(x$type) == 1L && !is.na(x$type) &&
+      x$type == "GeometryCollection"
+  ) {
     return(list(
       type = x$type,
       geometries = lapply(x$geometries, as.list)

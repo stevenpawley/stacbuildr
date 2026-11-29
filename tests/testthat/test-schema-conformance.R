@@ -230,6 +230,85 @@ test_that("a collection with item_assets validates", {
   expect_valid_stac(collection)
 })
 
+# Negative tests: prove the schema validation actually rejects bad objects,
+# so a silent pass cannot be mistaken for "validates well".
+test_that("schema validation rejects structurally invalid items", {
+  skip_if_no_schema_validation()
+
+  expect_invalid <- function(object, pattern) {
+    result <- validate_stac_schema(object)
+    expect_false(
+      result$valid,
+      info = paste0("unexpectedly valid; errors: ", paste(result$errors, collapse = "; "))
+    )
+    expect_true(
+      any(grepl(pattern, result$errors)),
+      info = paste0(
+        "no error matching /", pattern, "/ in: ",
+        paste(result$errors, collapse = "; ")
+      )
+    )
+    invisible(result)
+  }
+
+  item <- test_item()
+  item$type <- "NotAFeature"
+  expect_invalid(item, "/type")
+
+  item <- test_item()
+  item$id <- ""
+  expect_invalid(item, "/id")
+
+  item <- test_item()
+  item$properties <- NULL
+  expect_invalid(item, "/properties")
+
+  # NA serialises to JSON null, which the schema rejects
+  item <- test_item()
+  item$geometry$coordinates <- list(list(c(NA, NA)))
+  expect_invalid(item, "/geometry")
+
+  # the schema (via common.json -> datetime.json) enforces date-time format
+  # and a UTC-only pattern
+  item <- test_item()
+  item$properties$datetime <- "not-a-date"
+  expect_invalid(item, "/properties/datetime")
+
+  item <- test_item()
+  item$properties$datetime <- "2023-01-01T00:00:00+02:00"
+  expect_invalid(item, "/properties/datetime")
+
+  # a malformed stac_version gets a clean error, not a download failure
+  item <- test_item()
+  item$stac_version <- "not-a-version"
+  expect_invalid(item, "stac_version")
+})
+
+# The published GeoJSON schema checks structure but NOT ring closure or
+# coordinate ranges, so those bad geometries pass schema validation; the
+# offline validator exists precisely to catch them. Pin both sides of that
+# contract so a schema change or a regression in either validator is visible.
+test_that("schema cannot check ring closure or coordinate ranges; validate_stac can", {
+  skip_if_no_schema_validation()
+
+  unclosed <- test_item()
+  unclosed$geometry <- list(
+    type = "Polygon",
+    coordinates = list(list(c(0, 0), c(1, 0), c(1, 1), c(0, 1)))
+  )
+  unclosed$bbox <- c(0, 0, 1, 1)
+  expect_true(validate_stac_schema(unclosed)$valid) # schema limitation
+  expect_false(validate_stac(unclosed)$valid) # caught offline
+  expect_true(any(grepl("not closed", validate_stac(unclosed)$errors)))
+
+  out_of_range <- test_item()
+  out_of_range$geometry <- list(type = "Point", coordinates = c(200, 40))
+  out_of_range$bbox <- c(200, 40, 200, 40)
+  expect_true(validate_stac_schema(out_of_range)$valid) # schema limitation
+  expect_false(validate_stac(out_of_range)$valid) # caught offline
+  expect_true(any(grepl("longitude", validate_stac(out_of_range)$errors)))
+})
+
 # Every written file in a full tree, for each of the three link layouts
 for (layout in c("self-contained", "relative", "absolute")) {
   local({
