@@ -6,12 +6,16 @@
 [![R-universe version](https://stevenpawley.r-universe.dev/stacbuildr/badges/version)](https://stevenpawley.r-universe.dev/stacbuildr)
 <!-- badges: end -->
 
-**stacbuildr** is an *experimental* R package for creating
-[STAC (SpatioTemporal Asset Catalog)](https://stacspec.org/) metadata. STAC is
-an open standard for describing geospatial data in a way that makes it
-indexable, searchable, and interoperable. The package implements STAC
-specification version 1.1.0 using validated S3 classes and outputs valid STAC
-JSON.
+**stacbuildr** is an *experimental* R package for creating, validating and
+searching **static** [STAC (SpatioTemporal Asset Catalog)](https://stacspec.org/)
+catalogs — plain JSON files that any web server, S3 bucket or file system can
+serve, with no database or running service. STAC is an open standard for
+describing geospatial data in a way that makes it indexable, searchable, and
+interoperable. The package implements STAC specification version 1.1.0 using
+validated S3 classes and outputs valid STAC JSON. Static catalogs can be
+searched client-side with `search_items()` (by bbox, datetime, collection, or
+item properties); for STAC *APIs* with a `/search` endpoint, use the
+[`rstac`](https://cran.r-project.org/package=rstac) package.
 
 *Note* this package is in active development: breaking changes are expected and
 there is no guarantee of compliance with STACspec.

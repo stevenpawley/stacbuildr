@@ -1,5 +1,11 @@
 # stacbuildr 0.1.0
 
+## Package positioning
+
+* The package Title and Description now state the aim explicitly: creating,
+  validating and searching **static** STAC catalogs in R (plain JSON files,
+  no running service), with a pointer to `rstac` for STAC APIs.
+
 ## New features
 
 * Datetimes can now be given as R date/time objects anywhere a STAC datetime

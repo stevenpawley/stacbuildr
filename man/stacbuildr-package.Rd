@@ -4,11 +4,16 @@
 \name{stacbuildr-package}
 \alias{stacbuildr-package}
 \alias{stacbuildr}
-\title{stacbuildr: Build SpatioTemporal Asset Catalogs (STAC) in R}
+\title{stacbuildr: Create, Validate and Search Static STAC Catalogs in R}
 \description{
-\code{stacbuildr} provides functions for constructing, validating, and writing
-STAC Catalogs, Collections, and Items, including support for common STAC
-extensions (Raster, EO, Classification, Scientific).
+\code{stacbuildr} provides functions for creating, reading, validating, writing,
+and searching \strong{static} STAC (SpatioTemporal Asset Catalog) documents —
+Catalogs, Collections, and Items stored as plain JSON files that any web
+server or file system can serve, with no database or running service.
+Static catalogs can be searched client-side with \code{\link[=search_items]{search_items()}}, which
+\code{rstac} does not provide; for STAC \emph{APIs} (services with a \verb{/search}
+endpoint) use the \pkg{rstac} package instead. The package also supports
+common STAC extensions (Raster, EO, Classification, Scientific, and more).
 \subsection{Object Types}{
 
 The package uses validated \strong{S3 classes} for core STAC structures and
@@ -162,7 +167,10 @@ STAC Specification: \url{https://stacspec.org}
 documents
 \item \code{\link[=write_item]{write_item()}}, \code{\link[=write_catalog]{write_catalog()}}, \code{\link[=write_stac]{write_stac()}} for writing to disk
 \item \code{\link[=read_stac]{read_stac()}} for reading STAC JSON files
+\item \code{\link[=search_items]{search_items()}} for searching a static catalog by bbox, datetime,
+collection, or properties
 \item \code{\link[=validate_stac]{validate_stac()}} for validating against the STAC specification
+\item The \pkg{rstac} package for searching STAC APIs
 }
 }
 \author{

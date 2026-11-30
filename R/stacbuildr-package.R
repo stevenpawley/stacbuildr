@@ -1,9 +1,14 @@
-#' stacbuildr: Build SpatioTemporal Asset Catalogs (STAC) in R
+#' stacbuildr: Create, Validate and Search Static STAC Catalogs in R
 #'
 #' @description
-#' `stacbuildr` provides functions for constructing, validating, and writing
-#' STAC Catalogs, Collections, and Items, including support for common STAC
-#' extensions (Raster, EO, Classification, Scientific).
+#' `stacbuildr` provides functions for creating, reading, validating, writing,
+#' and searching **static** STAC (SpatioTemporal Asset Catalog) documents —
+#' Catalogs, Collections, and Items stored as plain JSON files that any web
+#' server or file system can serve, with no database or running service.
+#' Static catalogs can be searched client-side with [search_items()], which
+#' `rstac` does not provide; for STAC *APIs* (services with a `/search`
+#' endpoint) use the \pkg{rstac} package instead. The package also supports
+#' common STAC extensions (Raster, EO, Classification, Scientific, and more).
 #'
 #' ## Object Types
 #'
@@ -140,7 +145,10 @@
 #'   documents
 #' * [write_item()], [write_catalog()], [write_stac()] for writing to disk
 #' * [read_stac()] for reading STAC JSON files
+#' * [search_items()] for searching a static catalog by bbox, datetime,
+#'   collection, or properties
 #' * [validate_stac()] for validating against the STAC specification
+#' * The \pkg{rstac} package for searching STAC APIs
 #'
 #' @references
 #' STAC Specification: \url{https://stacspec.org}

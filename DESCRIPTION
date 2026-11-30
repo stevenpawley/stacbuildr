@@ -1,18 +1,21 @@
 Package: stacbuildr
-Title: Create SpatioTemporal Asset Catalogs
+Title: Create, Validate and Search Static STAC Catalogs
 Version: 0.1.0
 Authors@R:
     person("Steven", "Pawley", , "dr.stevenpawley@gmail.com", role = c("aut", "cre"))
-Description: Builds geospatial metadata catalogs that conform to the
-    SpatioTemporal Asset Catalog ('STAC') specification version 1.1.0, an open
-    standard for describing geospatial assets so that they can be indexed,
-    searched and shared <https://stacspec.org/>. Catalogs, Collections and
-    Items are represented as validated 'S3' classes and serialised to 'STAC' JSON, with
-    support for the electro-optical, raster, projection, classification, point
-    cloud, datacube, table, vector, render and scientific citation extensions.
-    Items can be created directly from 'terra' rasters, 'sf' vector data and
-    'lidR' point clouds, and catalogs can be validated against the published
-    'STAC' JSON schemas.
+Description: Builds, reads, validates and searches static SpatioTemporal
+    Asset Catalogs ('STAC', <https://stacspec.org/>) — catalogs made of plain
+    JSON files that any web server or file system can serve, with no database
+    or running service required. Catalogs, Collections and Items are
+    represented as validated S3 classes targeting STAC specification version
+    1.1.0 and serialised to STAC JSON, with support for the electro-optical,
+    raster, projection, classification, point cloud, datacube, table, vector,
+    render and scientific citation extensions. Items can be created directly
+    from 'terra' rasters, 'sf' vector data and 'lidR' point clouds. Static
+    catalogs can be validated offline or against the published STAC JSON
+    schemas, and searched client-side by bounding box, geometry, datetime
+    range, collection or item properties. For searching STAC APIs (services
+    exposing a '/search' endpoint), use the 'rstac' package.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
