@@ -388,8 +388,9 @@ web server, S3 bucket, or file system. `read_stac()` accepts `http(s)://` URLs
 too, so a remotely served static catalog can be searched directly:
 
 ```{r, eval = FALSE}
-remote <- read_stac("https://example.com/stac/catalog.json")
-search_items(remote, bbox = c(-115, 50, -113, 52))
+# a real deployed static catalog, e.g. OpenLandMap on Wasabi S3:
+remote <- read_stac("https://s3.eu-central-1.wasabisys.com/stac/openlandmap/catalog.json")
+search_items(remote, collections = "dtm.bareearth_ensemble")
 ```
 
 For a **STAC API** — a running service with a `/search` endpoint, such as

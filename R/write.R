@@ -986,23 +986,104 @@ parse_stac_item <- function(parsed) {
   props$start_datetime <- NULL
   props$end_datetime <- NULL
 
-  return(stac_item(
-    id = parsed$id,
-    geometry = parsed$geometry,
-    bbox = if (!is.null(parsed$bbox)) unlist(parsed$bbox) else NULL,
-    datetime = dt,
-    start_datetime = start_dt,
-    end_datetime = end_dt,
-    properties = props,
-    assets = parsed$assets %||% list(),
-    links = parsed$links %||% list(),
-    stac_version = parsed$stac_version %||% "1.1.0",
-    stac_extensions = if (!is.null(parsed$stac_extensions)) {
-      unlist(parsed$stac_extensions)
+  item <- tryCatch(
+    stac_item(
+      id = parsed$id,
+      geometry = parsed$geometry,
+      bbox = if (!is.null(parsed$bbox)) unlist(parsed$bbox) else NULL,
+      datetime = dt,
+      start_datetime = start_dt,
+      end_datetime = end_dt,
+      properties = props,
+      assets = parsed$assets %||% list(),
+      links = parsed$links %||% list(),
+      stac_version = parsed$stac_version %||% "1.1.0",
+      stac_extensions = if (!is.null(parsed$stac_extensions)) {
+        unlist(parsed$stac_extensions)
+      } else {
+        NULL
+      },
+      collection = parsed$collection
+    ),
+    error = function(e) e
+  )
+
+  # Reading is deliberately more tolerant than construction: a real-world
+  # document may violate the spec (e.g. transposed bbox axes), and the right
+  # place to report that is validate_stac(), not read_stac().  Fall back to a
+  # raw but correctly classed object so the document is still usable.
+  if (inherits(item, "error")) {
+    cli::cli_warn(c(
+      "Item '{parsed$id}' failed strict validation while reading ({conditionMessage(item)}).",
+      i = "It was read raw; run {.fn validate_stac} on it to see the problems."
+    ))
+    # Mirror the constructor's datetime handling, but never fail: unparseable
+    # values are kept raw so validate_stac() can report them
+    lenient_dt <- function(v) {
+      tryCatch(as_stac_datetime_or_null(v), error = function(e) v)
+    }
+    dt <- lenient_dt(dt)
+    start_dt <- lenient_dt(start_dt)
+    end_dt <- lenient_dt(end_dt)
+    if (!is.null(dt) && (!is.null(start_dt) || !is.null(end_dt))) {
+      dt <- NULL
+    }
+    if (!is.null(dt)) {
+      props$datetime <- dt
     } else {
-      NULL
-    },
-    collection = parsed$collection
+      props["datetime"] <- list(NULL)
+      props$start_datetime <- start_dt
+      props$end_datetime <- end_dt
+    }
+    object <- list(
+      type = parsed$type %||% "Feature",
+      stac_version = parsed$stac_version %||% "1.1.0",
+      id = parsed$id,
+      geometry = tryCatch(
+        as_stac_geometry(parsed$geometry),
+        error = function(e) parsed$geometry
+      ),
+      bbox = if (!is.null(parsed$bbox)) unlist(parsed$bbox) else NULL,
+      properties = props,
+      links = tryCatch(
+        normalize_links(parsed$links %||% list()),
+        error = function(e) parsed$links %||% list()
+      ),
+      assets = tryCatch(
+        normalize_assets(parsed$assets %||% list()),
+        error = function(e) parsed$assets %||% list()
+      ),
+      stac_extensions = if (!is.null(parsed$stac_extensions)) {
+        unlist(parsed$stac_extensions)
+      } else {
+        NULL
+      },
+      collection = parsed$collection
+    )
+    class(object) <- c("stac_item", "stac_object")
+    return(object)
+  }
+
+  return(item)
+}
+
+
+# Build an Extent object from a parsed extent list without the strict range
+# checks, for lenient reading of non-conformant documents.
+#
+# @keywords internal
+lenient_extent <- function(extent_list) {
+  spatial <- structure(
+    list(bbox = extent_list$spatial$bbox %||% list()),
+    class = c("SpatialExtent", "stac_object")
+  )
+  temporal <- structure(
+    list(interval = extent_list$temporal$interval %||% list()),
+    class = c("TemporalExtent", "stac_object")
+  )
+  return(structure(
+    list(spatial = spatial, temporal = temporal),
+    class = c("Extent", "stac_object")
   ))
 }
 
@@ -1083,39 +1164,85 @@ parse_stac_collection <- function(parsed) {
     )
   )
 
-  collection <- do.call(
-    stac_collection,
-    c(
+  args <- c(
+    list(
+      id = parsed$id,
+      description = parsed$description,
+      license = parsed$license,
+      extent = extent_list,
+      title = parsed$title,
+      stac_version = parsed$stac_version %||% "1.1.0",
+      stac_extensions = if (!is.null(parsed$stac_extensions)) {
+        unlist(parsed$stac_extensions)
+      } else {
+        NULL
+      },
+      keywords = if (!is.null(parsed$keywords)) {
+        unlist(parsed$keywords)
+      } else {
+        NULL
+      },
+      providers = parsed$providers,
+      summaries = parsed$summaries,
+      assets = parsed$assets,
+      conformsTo = if (!is.null(parsed$conformsTo)) {
+        unlist(parsed$conformsTo)
+      } else {
+        NULL
+      },
+      links = parsed$links %||% list()
+    ),
+    extra
+  )
+
+  collection <- tryCatch(
+    do.call(stac_collection, args),
+    error = function(e) e
+  )
+
+  # Lenient fallback: real-world documents sometimes violate the spec (e.g.
+  # transposed bbox axes, misspelled provider roles).  Reading keeps the raw
+  # values so the document is still usable; validate_stac() reports problems.
+  if (inherits(collection, "error")) {
+    cli::cli_warn(c(
+      "Collection '{parsed$id}' failed strict validation while reading ({conditionMessage(collection)}).",
+      i = "It was read raw; run {.fn validate_stac} on it to see the problems."
+    ))
+    object <- c(
       list(
+        type = "Collection",
+        stac_version = parsed$stac_version %||% "1.1.0",
         id = parsed$id,
         description = parsed$description,
-        license = parsed$license,
-        extent = extent_list,
         title = parsed$title,
-        stac_version = parsed$stac_version %||% "1.1.0",
         stac_extensions = if (!is.null(parsed$stac_extensions)) {
           unlist(parsed$stac_extensions)
         } else {
           NULL
         },
-        keywords = if (!is.null(parsed$keywords)) {
-          unlist(parsed$keywords)
-        } else {
-          NULL
-        },
-        providers = parsed$providers,
-        summaries = parsed$summaries,
-        assets = parsed$assets,
         conformsTo = if (!is.null(parsed$conformsTo)) {
           unlist(parsed$conformsTo)
         } else {
           NULL
         },
-        links = parsed$links %||% list()
+        links = tryCatch(
+          normalize_links(parsed$links %||% list()),
+          error = function(e) parsed$links %||% list()
+        )
+      ),
+      list(
+        license = parsed$license,
+        extent = lenient_extent(extent_list),
+        keywords = if (!is.null(parsed$keywords)) unlist(parsed$keywords) else NULL,
+        providers = parsed$providers,
+        summaries = parsed$summaries,
+        assets = parsed$assets
       ),
       extra
     )
-  )
+    class(object) <- c("stac_collection", "stac_catalog", "stac_object")
+    return(object)
+  }
 
   return(collection)
 }

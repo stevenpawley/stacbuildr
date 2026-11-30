@@ -709,17 +709,20 @@ validate_bbox <- function(bbox, prefix = "bbox") {
 
   if (!length(bbox) %in% c(4, 6)) {
     errors <- c(errors, paste0(prefix, " must have 4 or 6 elements"))
-  } else if (length(bbox) == 4) {
+  } else {
+    north <- if (length(bbox) == 4L) bbox[4] else bbox[5]
     # West may exceed east: that is how RFC 7946 section 5.2 represents a bbox
     # crossing the antimeridian. Only latitude and elevation are ordered.
-    if (bbox[2] > bbox[4]) {
+    if (bbox[1] < -180 || bbox[1] > 180 || bbox[3] < -180 || bbox[3] > 180) {
+      errors <- c(errors, paste0(prefix, ": longitudes must be in [-180, 180]"))
+    }
+    if (bbox[2] < -90 || bbox[2] > 90 || north < -90 || north > 90) {
+      errors <- c(errors, paste0(prefix, ": latitudes must be in [-90, 90]"))
+    }
+    if (bbox[2] > north) {
       errors <- c(errors, paste0(prefix, ": south must be <= north"))
     }
-  } else if (length(bbox) == 6) {
-    if (bbox[2] > bbox[5]) {
-      errors <- c(errors, paste0(prefix, ": south must be <= north"))
-    }
-    if (bbox[3] > bbox[6]) {
+    if (length(bbox) == 6L && bbox[3] > bbox[6]) {
       errors <- c(
         errors,
         paste0(prefix, ": min elevation must be <= max elevation")

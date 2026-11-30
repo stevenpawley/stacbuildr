@@ -453,18 +453,23 @@ parse_datetime_query <- function(datetime) {
   return(c(start, end))
 }
 
-# An Item's time coverage as c(start, end) epoch seconds.  A plain datetime
-# is a zero-width range; start_datetime/end_datetime give a range with open
-# ends at +/-Inf.  Unparseable values become NA and simply never match.
+# An Item's time coverage as c(start, end) epoch seconds.  When both
+# start_datetime and end_datetime are present they define the coverage (a
+# datetime alongside them is a point inside it); otherwise datetime is a
+# zero-width range.  Open ends are +/-Inf.  Unparseable values become NA and
+# simply never match.
 item_time_range <- function(item) {
   props <- item$properties %||% list()
+  start <- props$start_datetime
+  end <- props$end_datetime
+  if (!is.null(start) && !is.null(end)) {
+    return(c(parse_stac_datetime(start), parse_stac_datetime(end)))
+  }
   dt <- props$datetime
   if (!is.null(dt)) {
     t <- parse_stac_datetime(dt)
     return(c(t, t))
   }
-  start <- props$start_datetime
-  end <- props$end_datetime
   s <- if (is.null(start)) -Inf else parse_stac_datetime(start)
   e <- if (is.null(end)) Inf else parse_stac_datetime(end)
   return(c(s, e))
@@ -674,7 +679,10 @@ collect_items <- function(
         if (!inherits(child, "stac_catalog")) {
           next
         }
-        # Prune subtrees whose declared extent cannot match the query
+        # Prune subtrees whose declared extent cannot match the query.
+        # (A collections filter is applied per-Item instead: an Item's
+        # `collection` need not match the id of the collection document that
+        # links it, so pruning children by id would drop valid matches.)
         if (!is.null(bbox) && !extent_matches_bbox(child$extent, bbox)) {
           next
         }

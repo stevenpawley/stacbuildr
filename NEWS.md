@@ -42,6 +42,16 @@
   as query values), publishing search results as a subset catalog, and when to
   use `rstac` for STAC APIs instead.
 
+* `read_stac()` is now tolerant of non-conformant documents: if strict
+  construction fails (e.g. transposed bbox axes or misspelled provider roles,
+  as found in the deployed OpenLandMap catalog), the object is read raw with a
+  warning and `validate_stac()` reports the problems. Date-only strings
+  (`"2018-01-01"`) are accepted as datetime input and normalised to midnight
+  UTC. `validate_bbox()` now also checks longitude/latitude ranges, and an item
+  with both `datetime` and `start_datetime`/`end_datetime` is treated as
+  covering the range when searching. Integration tests run against the deployed
+  OpenLandMap static catalog (skipped offline/CRAN).
+
 ## Improvements
 
 * `validate_stac()` now validates much more thoroughly, offline:

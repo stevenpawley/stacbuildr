@@ -34,6 +34,19 @@ as_stac_datetime <- function(x, arg = "datetime") {
     return(out)
   }
   if (is.character(x)) {
+    # Full RFC 3339 UTC timestamps pass through; a bare ISO date ("2018-01-01",
+    # common in the wild for range endpoints) is normalised to midnight UTC.
+    # Anything else is an error.  Stored values are always full RFC 3339, so
+    # validation (is_stac_datetime) stays strict.
+    date_only <- grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", x) & !vapply(x, is_stac_datetime, logical(1))
+    if (any(date_only)) {
+      ok <- vapply(x[date_only], function(d) {
+        isTRUE(!is.na(as.Date(d, format = "%Y-%m-%d")) &&
+          format(as.Date(d, format = "%Y-%m-%d"), "%Y-%m-%d") == d)
+      }, logical(1))
+      x[date_only][ok] <- paste0(x[date_only][ok], "T00:00:00Z")
+      x[date_only][!ok] <- NA_character_
+    }
     bad <- !vapply(x, is_stac_datetime, logical(1))
     if (any(bad)) {
       cli::cli_abort(c(
