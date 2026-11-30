@@ -254,6 +254,10 @@ check_query_bbox <- function(bbox) {
 # (or empty) open ends, matching STAC API Item Search semantics; or a
 # POSIXct/POSIXlt/Date vector of length 1 (instant) or 2 (range, NA = open end).
 parse_datetime_query <- function(datetime) {
+  # c(NA, NA) (logical) means an open range; treat it as NA POSIXct
+  if (is.logical(datetime) && all(is.na(datetime))) {
+    datetime <- as.POSIXct(rep(NA_real_, length(datetime)), origin = "1970-01-01", tz = "UTC")
+  }
   if (inherits(datetime, c("POSIXct", "POSIXlt", "Date"))) {
     if (length(datetime) > 2L) {
       cli::cli_abort(
