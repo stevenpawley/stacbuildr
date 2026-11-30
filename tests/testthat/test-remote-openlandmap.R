@@ -71,6 +71,18 @@ test_that("search_items searches the deployed catalog over HTTPS", {
   expect_equal(nrow(sf_res), 1L)
 })
 
+test_that("searching from the deployed root catalog prunes by collection", {
+  skip_if_remote_unavailable()
+  root <- suppressWarnings(read_stac(olm_root))
+  # the root links 104 child collections; the collections filter prunes them
+  # by id and parallel fetching reads them concurrently, so this stays fast
+  result <- suppressWarnings(search_items(
+    root,
+    collections = "dtm.bareearth_ensemble"
+  ))
+  expect_setequal(names(result), "dtm.bareearth_ensemble_20180101_20181231")
+})
+
 test_that("items of the deployed catalog read over HTTPS and fail validation as expected", {
   skip_if_remote_unavailable()
   item <- suppressWarnings(read_stac(olm_item))

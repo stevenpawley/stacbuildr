@@ -20,6 +20,17 @@
 #' For searching a STAC *API* (Planetary Computer, Earth Search, ...) use the
 #' [rstac](https://cran.r-project.org/package=rstac) package instead.
 #'
+#' @details
+#' ## Performance
+#' A static catalog has no index, so searching costs one read per catalog,
+#' collection, and item document. Subtrees whose collection `extent` cannot
+#' match the `bbox`/`datetime` query are pruned before their items are read,
+#' and documents at each tree level are fetched in parallel (up to
+#' `getOption("stacbuildr.fetch.cores", 8)` workers; set it to `1` to disable).
+#' This is fast for local catalogs and small-to-medium remote ones; for very
+#' large remote catalogs, prefer tight `bbox`/`datetime` filters, or convert
+#' the items to GeoParquet and query with DuckDB.
+#'
 #' @param x A `stac_catalog`, `stac_collection`, or `stac_item` object, e.g.
 #'   from [stac_catalog()] or [read_stac()].
 #' @param bbox (numeric, optional) A length-4 WGS84 bounding box
@@ -193,20 +204,30 @@ search_items <- function(
     predicate = predicate
   )
 
-  items <- collect_items(
-    x,
-    resolve = resolve,
-    base_path = base_path,
-    bbox = query_bbox,
-    datetime_range = query_range
-  )
-  if (length(items) == 0L) {
-    class(items) <- c("stac_items", "list")
-    return(items)
+  walk_and_filter <- function(collections_prune) {
+    items <- collect_items(
+      x,
+      resolve = resolve,
+      base_path = base_path,
+      collections = collections_prune,
+      bbox = query_bbox,
+      datetime_range = query_range
+    )
+    if (length(items) == 0L) {
+      return(items)
+    }
+    keep <- vapply(items, function(item) item_matches(item, query), logical(1))
+    return(items[keep])
   }
 
-  keep <- vapply(items, function(item) item_matches(item, query), logical(1))
-  result <- items[keep]
+  result <- walk_and_filter(collections)
+  # If a collections filter pruned child collections yet nothing matched, the
+  # catalog may link items whose `collection` differs from the containing
+  # collection's id (seen in the wild) — retry the walk unpruned; the filter
+  # still applies per-Item in item_matches().
+  if (length(result) == 0L && !is.null(collections)) {
+    result <- walk_and_filter(NULL)
+  }
   if (!is.null(limit)) {
     result <- utils::head(result, limit)
   }
@@ -588,6 +609,41 @@ match_property <- function(value, spec) {
 
 # --- catalog walk ------------------------------------------------------------
 
+# Read one document, returning NULL on any error (missing file, bad JSON,
+# failed strict construction is handled inside read_stac()).
+fetch_stac_one <- function(path) {
+  return(tryCatch(read_stac(path), error = function(e) NULL))
+}
+
+# Read many documents, in parallel when worthwhile.  The reads are independent
+# and I/O-bound, so forking workers (parallel::mclapply) speeds up wide trees
+# over HTTP dramatically.  Falls back to sequential when there is only one
+# path, on Windows (no fork support), when 'parallel' is unavailable, or when
+# options(stacbuildr.fetch.cores = 1) is set.
+fetch_stac_many <- function(paths) {
+  if (length(paths) <= 1L) {
+    return(lapply(paths, fetch_stac_one))
+  }
+  cores <- getOption("stacbuildr.fetch.cores", 8L)
+  if (!is.numeric(cores) || length(cores) != 1L || is.na(cores)) {
+    cores <- 8L
+  }
+  cores <- min(as.integer(cores), length(paths))
+  if (
+    cores <= 1L ||
+      .Platform$OS.type == "windows" ||
+      !requireNamespace("parallel", quietly = TRUE)
+  ) {
+    return(lapply(paths, fetch_stac_one))
+  }
+  return(parallel::mclapply(
+    paths,
+    fetch_stac_one,
+    mc.cores = cores,
+    mc.preschedule = TRUE
+  ))
+}
+
 # Resolve an href against the base of the document that contains it.  Returns
 # the path to read and the base to use for that document's own relative hrefs.
 resolve_href <- function(href, base_path) {
@@ -615,6 +671,7 @@ collect_items <- function(
   resolve = TRUE,
   base_path = ".",
   collection_id = NULL,
+  collections = NULL,
   bbox = NULL,
   datetime_range = NULL
 ) {
@@ -644,11 +701,18 @@ collect_items <- function(
       collection_id
     }
     for (child in stored_children) {
+      if (
+        !is.null(collections) && inherits(child, "stac_collection") &&
+          !(child$id %in% collections)
+      ) {
+        next
+      }
       out <- c(out, collect_items(
         child,
         resolve = resolve,
         base_path = base_path,
         collection_id = child_collection_id,
+        collections = collections,
         bbox = bbox,
         datetime_range = datetime_range
       ))
@@ -657,32 +721,52 @@ collect_items <- function(
 
   if (is.null(stored_items) && is.null(stored_children) && resolve &&
     !is.null(x$links)) {
-    for (link in x$links) {
-      if (!inherits(link, "stac_link")) {
-        next
-      }
-      if (link$rel == "item") {
-        resolved <- resolve_href(link$href, base_path)
-        item <- tryCatch(
-          read_stac(resolved$path),
-          error = function(e) NULL
-        )
+    item_links <- Filter(
+      function(l) inherits(l, "stac_link") && l$rel == "item",
+      x$links
+    )
+    child_links <- Filter(
+      function(l) inherits(l, "stac_link") && l$rel == "child",
+      x$links
+    )
+
+    # Fetch all item documents at this level in parallel
+    if (length(item_links) > 0) {
+      item_paths <- vapply(
+        item_links,
+        function(l) resolve_href(l$href, base_path)$path,
+        character(1)
+      )
+      for (item in fetch_stac_many(item_paths)) {
         if (inherits(item, "stac_item")) {
           out <- c(out, list(item))
         }
-      } else if (link$rel == "child") {
-        resolved <- resolve_href(link$href, base_path)
-        child <- tryCatch(
-          read_stac(resolved$path),
-          error = function(e) NULL
-        )
+      }
+    }
+
+    # Fetch all child documents in parallel, then prune and recurse
+    if (length(child_links) > 0) {
+      child_info <- lapply(child_links, function(l) {
+        r <- resolve_href(l$href, base_path)
+        list(path = r$path, child_base = r$child_base)
+      })
+      child_paths <- vapply(child_info, function(i) i$path, character(1))
+      fetched <- fetch_stac_many(child_paths)
+      for (i in seq_along(child_info)) {
+        child <- fetched[[i]]
         if (!inherits(child, "stac_catalog")) {
           next
         }
-        # Prune subtrees whose declared extent cannot match the query.
-        # (A collections filter is applied per-Item instead: an Item's
-        # `collection` need not match the id of the collection document that
-        # links it, so pruning children by id would drop valid matches.)
+        # Prune child collections outside a collections filter.  search_items()
+        # retries the walk unpruned if this yields nothing, because an Item's
+        # `collection` can differ from its containing collection's id.
+        if (
+          !is.null(collections) && inherits(child, "stac_collection") &&
+            !(child$id %in% collections)
+        ) {
+          next
+        }
+        # Prune subtrees whose declared extent cannot match the query
         if (!is.null(bbox) && !extent_matches_bbox(child$extent, bbox)) {
           next
         }
@@ -700,8 +784,9 @@ collect_items <- function(
         out <- c(out, collect_items(
           child,
           resolve = TRUE,
-          base_path = resolved$child_base,
+          base_path = child_info[[i]]$child_base,
           collection_id = child_collection_id,
+          collections = collections,
           bbox = bbox,
           datetime_range = datetime_range
         ))

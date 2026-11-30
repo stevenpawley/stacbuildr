@@ -203,6 +203,23 @@ test_that("search_items resolves items from disk with extent pruning", {
   )
 })
 
+test_that("parallel fetching gives the same results as sequential", {
+  catalog <- search_test_catalog()
+  dir <- withr::local_tempdir()
+  write_stac(catalog, dir, catalog_type = "self-contained", overwrite = TRUE)
+  on_disk <- read_stac(file.path(dir, "catalog.json"))
+
+  withr::local_options(stacbuildr.fetch.cores = 1L)
+  sequential <- search_items(on_disk, base_path = dir)
+  withr::local_options(stacbuildr.fetch.cores = 4L)
+  parallel <- search_items(on_disk, base_path = dir)
+  expect_identical(names(sequential), names(parallel))
+  expect_identical(
+    result_ids(search_items(on_disk, base_path = dir, bbox = c(49, 49, 51, 51))),
+    "b1"
+  )
+})
+
 test_that("search_items without resolve does not read from disk", {
   catalog <- search_test_catalog()
   dir <- withr::local_tempdir()

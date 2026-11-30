@@ -144,6 +144,18 @@ One caveat: asset `href`s are carried over from the source items unchanged, so
 absolute URLs keep working from the new location, while relative hrefs stay
 relative to the *original* catalog.
 
+## Performance
+
+A static catalog has no index, so a search costs one read per catalog,
+collection, and item document — over HTTP, latency dominates. Two things keep
+this manageable: subtrees whose collection `extent` cannot match the
+`bbox`/`datetime` query are pruned before their items are read, and documents
+at each tree level are fetched in parallel (up to
+`getOption("stacbuildr.fetch.cores", 8)` workers; set to `1` to disable). That
+makes search fast for local catalogs and small-to-medium remote ones. For very
+large remote catalogs, use tight spatial/temporal filters, or convert the
+items to GeoParquet and query them with DuckDB instead.
+
 ## Static catalogs vs STAC APIs
 
 `search_items()` works on **static** catalogs — plain JSON files. `read_stac()`
