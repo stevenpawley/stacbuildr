@@ -74,11 +74,13 @@ against when reading from disk. Default \code{"."}.}
 \item{...}{For \code{search_items_sf()}, arguments passed to \code{\link[=search_items]{search_items()}}.}
 }
 \value{
-\code{search_items()} returns a named list of \code{stac_item} objects (names
-are Item ids). \code{search_items_sf()} returns the same matches as an \code{sf}
-data frame — one row per Item with \code{id}, \code{collection}, the Item
-properties as columns, and the footprint as a geometry column in
-EPSG:4326 — the same shape as \code{\link[sf:st_as_sf]{sf::st_as_sf()}} on a catalog.
+\code{search_items()} returns a \code{stac_items} object: a named list of
+\code{stac_item} objects (names are Item ids) with a print method. Pass it to
+\code{\link[=collection_from_items]{collection_from_items()}} to publish the matches as a subset catalog.
+\code{search_items_sf()} returns the same matches as an \code{sf} data frame — one
+row per Item with \code{id}, \code{collection}, the Item properties as columns, and
+the footprint as a geometry column in EPSG:4326 — the same shape as
+\code{\link[sf:st_as_sf]{sf::st_as_sf()}} on a catalog.
 }
 \description{
 Searches a static STAC Catalog or Collection for Items matching spatial,
@@ -139,4 +141,8 @@ search_items(collection,
 # as an sf table
 search_items_sf(collection, bbox = c(-115, 50, -113, 52))
 
+}
+\seealso{
+\code{\link[=collection_from_items]{collection_from_items()}} to publish search results as a STAC
+Collection; \code{\link[sf:st_as_sf]{sf::st_as_sf()}} for all items of a catalog as an \code{sf} table.
 }

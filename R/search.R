@@ -58,11 +58,16 @@
 #'   against when reading from disk. Default `"."`.
 #' @param ... For `search_items_sf()`, arguments passed to [search_items()].
 #'
-#' @return `search_items()` returns a named list of `stac_item` objects (names
-#'   are Item ids). `search_items_sf()` returns the same matches as an `sf`
-#'   data frame — one row per Item with `id`, `collection`, the Item
-#'   properties as columns, and the footprint as a geometry column in
-#'   EPSG:4326 — the same shape as [sf::st_as_sf()] on a catalog.
+#' @return `search_items()` returns a `stac_items` object: a named list of
+#'   `stac_item` objects (names are Item ids) with a print method. Pass it to
+#'   [collection_from_items()] to publish the matches as a subset catalog.
+#'   `search_items_sf()` returns the same matches as an `sf` data frame — one
+#'   row per Item with `id`, `collection`, the Item properties as columns, and
+#'   the footprint as a geometry column in EPSG:4326 — the same shape as
+#'   [sf::st_as_sf()] on a catalog.
+#'
+#' @seealso [collection_from_items()] to publish search results as a STAC
+#'   Collection; [sf::st_as_sf()] for all items of a catalog as an `sf` table.
 #'
 #' @examples
 #' collection <- stac_collection(
@@ -196,6 +201,7 @@ search_items <- function(
     datetime_range = query_range
   )
   if (length(items) == 0L) {
+    class(items) <- c("stac_items", "list")
     return(items)
   }
 
@@ -204,7 +210,135 @@ search_items <- function(
   if (!is.null(limit)) {
     result <- utils::head(result, limit)
   }
+  class(result) <- c("stac_items", "list")
   return(result)
+}
+
+
+#' Print method for search results
+#'
+#' @param x A `stac_items` object, as returned by [search_items()].
+#' @param ... Additional arguments (ignored).
+#'
+#' @return `x`, invisibly.
+#'
+#' @noRd
+#'
+#' @exportS3Method
+print.stac_items <- function(x, ...) {
+  stac_print_header(sprintf("STAC Items (%d)", length(x)))
+  if (length(x) == 0L) {
+    cat(stac_style_muted("  (empty)\n"))
+  } else {
+    preview <- utils::head(names(x), 10L)
+    line <- paste(preview, collapse = ", ")
+    if (length(x) > 10L) {
+      line <- paste0(line, stac_style_muted(sprintf(", ... (%d more)", length(x) - 10L)))
+    }
+    cat(" ", line, "\n", sep = "")
+  }
+  return(invisible(x))
+}
+
+
+#' Publish Search Results as a STAC Collection
+#'
+#' @description
+#' Wraps a set of Items — typically the result of [search_items()] — in a new
+#' STAC Collection whose spatial and temporal extent is derived from the Items
+#' with [extent_from_items()], ready to be written to disk with
+#' [write_stac()] as a subset catalog:
+#'
+#' ```r
+#' catalog <- read_stac("path/to/catalog.json")
+#' subset <- search_items(catalog, bbox = c(-115, 50, -113, 52),
+#'                        datetime = "2024-01-01T00:00:00Z/..")
+#' collection <- collection_from_items(
+#'   subset,
+#'   id = "my-subset",
+#'   description = "Scenes over the study area in 2024",
+#'   license = "CC-BY-4.0"
+#' )
+#' write_stac(collection, "path/to/subset", catalog_type = "self-contained")
+#' ```
+#'
+#' @details
+#' Asset `href`s are carried over from the source Items unchanged. Absolute
+#' URLs keep working from the new location; relative hrefs stay relative to
+#' the *original* catalog, so either publish the subset next to the original
+#' data or rewrite the asset hrefs first.
+#'
+#' @param items A `stac_item` or a non-empty list of `stac_item` objects, e.g.
+#'   the `stac_items` result of [search_items()].
+#' @param id (character, required) Collection id.
+#' @param description (character, required) Collection description.
+#' @param license (character, required) SPDX license id, e.g. `"CC-BY-4.0"`, or
+#'   `"various"`/`"proprietary"` where deprecated.
+#' @param title (character, optional) Collection title.
+#' @param keywords (character, optional) Keywords.
+#' @param providers (list, optional) Providers, e.g.
+#'   `list(stac_provider("ESA"))`.
+#' @param summaries (optional) Collection summaries, e.g. from
+#'   [stac_summaries()].
+#' @param stac_extensions (character, optional) Extension schema URIs to
+#'   declare on the collection.
+#' @param stac_version (character) STAC version for the new collection.
+#'   Default `"1.1.0"`.
+#' @param href (character, optional) Item link hrefs, one per Item; defaults to
+#'   `"./<id>/<id>.json"` per Item. See [add_item()].
+#'
+#' @return A `stac_collection` object containing the Items.
+#'
+#' @seealso [search_items()] to find the Items; [extent_from_items()] for the
+#'   derived extent; [write_stac()] to publish.
+#'
+#' @export
+collection_from_items <- function(
+  items,
+  id,
+  description,
+  license,
+  title = NULL,
+  keywords = NULL,
+  providers = NULL,
+  summaries = NULL,
+  stac_extensions = NULL,
+  stac_version = "1.1.0",
+  href = NULL
+) {
+  if (inherits(items, "stac_item")) {
+    items <- list(items)
+  }
+  if (
+    !is.list(items) ||
+      length(items) == 0L ||
+      !all(vapply(items, inherits, logical(1), what = "stac_item"))
+  ) {
+    cli::cli_abort(
+      "'items' must be a stac_item or a non-empty list of stac_item objects (e.g. the result of search_items())"
+    )
+  }
+  check_single_character(id, "id")
+  check_single_character(description, "description")
+  check_single_character(license, "license")
+
+  extent <- extent_from_items(items)
+  collection <- stac_collection(
+    id = id,
+    description = description,
+    license = license,
+    extent = extent,
+    title = title,
+    stac_version = stac_version,
+    stac_extensions = stac_extensions,
+    keywords = keywords,
+    providers = providers,
+    summaries = summaries
+  )
+  for (item in items) {
+    collection <- add_item(collection, item, href = href)
+  }
+  return(collection)
 }
 
 

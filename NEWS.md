@@ -27,7 +27,11 @@
   `"start/end"` range with `".."` open ends, `collections`, `ids`,
   `extensions`, property operators on `properties` (`"<"`, `"<="`, `">"`,
   `">="`, `"=="`, `"!="`, `"in"`, or plain equality), an arbitrary `predicate`
-  function, and `limit`. `search_items_sf()` returns the matches as an `sf`
+  function, and `limit`. Search results are a `stac_items` object (with a
+  print method), and `collection_from_items()` wraps them in a new STAC
+  Collection with an extent derived via `extent_from_items()`, so matches can
+  be published as a subset catalog with `write_stac()`.
+  `search_items_sf()` returns the matches as an `sf`
   table. `read_stac()` now also reads `http(s)://` URLs, so remotely served
   static catalogs can be searched directly.
 

@@ -216,3 +216,80 @@ test_that("search_items rejects non-STAC input", {
   expect_error(search_items(list(a = 1)), "stac_catalog")
   expect_error(search_items("catalog.json"), "stac_catalog")
 })
+
+test_that("search results are a stac_items object with a print method", {
+  result <- search_items(search_test_catalog(), collections = "col-a")
+  expect_s3_class(result, "stac_items")
+  expect_type(result, "list")
+  out <- capture.output(print(result))
+  expect_true(any(grepl("STAC Items \\(2\\)", out)))
+  expect_true(any(grepl("a1, a2", out)))
+
+  empty <- search_items(search_test_catalog(), ids = "nope")
+  expect_s3_class(empty, "stac_items")
+  expect_length(empty, 0L)
+  expect_true(any(grepl("STAC Items \\(0\\)", capture.output(print(empty)))))
+})
+
+test_that("collection_from_items publishes search results as a collection", {
+  catalog <- search_test_catalog()
+  subset <- search_items(catalog, bbox = c(-1, -1, 12, 12))
+
+  collection <- collection_from_items(
+    subset,
+    id = "subset",
+    description = "Scenes over the study area",
+    license = "CC-BY-4.0"
+  )
+  expect_s3_class(collection, "stac_collection")
+  expect_equal(length(collection), 2L)
+  expect_setequal(result_ids(get_items(collection)), c("a1", "a2"))
+  # items point back at their collection
+  expect_true(all(vapply(
+    get_items(collection),
+    function(i) identical(i$collection, "subset"),
+    logical(1)
+  )))
+  # extent is derived from the items: a1 bbox c(0,0,0,0), a2 bbox c(10,10,11,11)
+  expect_equal(
+    as.numeric(as.list(collection$extent)$spatial$bbox[[1]]),
+    c(0, 0, 11, 11)
+  )
+  expect_true(validate_stac(collection)$valid)
+})
+
+test_that("a published subset round-trips through write_stac and read_stac", {
+  catalog <- search_test_catalog()
+  subset <- search_items(catalog, collections = "col-b")
+  collection <- collection_from_items(
+    subset,
+    id = "subset-b",
+    description = "col-b subset",
+    license = "MIT"
+  )
+
+  dir <- withr::local_tempdir()
+  write_stac(collection, dir, catalog_type = "self-contained", overwrite = TRUE)
+
+  written <- read_stac(file.path(dir, "collection.json"))
+  expect_s3_class(written, "stac_collection")
+  expect_true(validate_stac(written)$valid)
+  found <- search_items(written, base_path = dir)
+  expect_setequal(result_ids(found), "b1")
+  # the item file was written and is itself valid
+  item_file <- file.path(dir, "b1", "b1.json")
+  expect_true(file.exists(item_file))
+  expect_true(validate_stac(read_stac(item_file))$valid)
+})
+
+test_that("collection_from_items validates its input", {
+  expect_error(collection_from_items(list(), id = "x", description = "d", license = "MIT"), "non-empty")
+  expect_error(
+    collection_from_items(list(a = 1), id = "x", description = "d", license = "MIT"),
+    "stac_item"
+  )
+  # a single item works
+  item <- search_test_item("solo", c(0, 0), c(0, 0, 0, 0), "2020-06-01T00:00:00Z", 5)
+  col <- collection_from_items(item, id = "one", description = "d", license = "MIT")
+  expect_equal(length(col), 1L)
+})

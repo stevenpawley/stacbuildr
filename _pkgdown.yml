@@ -186,6 +186,7 @@ reference:
       item properties. For STAC APIs use the `rstac` package.
     contents:
       - search_items
+      - collection_from_items
 
   - title: "Working with Catalogs as Data"
     desc: >
