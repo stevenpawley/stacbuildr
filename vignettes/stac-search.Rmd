@@ -154,21 +154,3 @@ searched directly — a real deployed example is OpenLandMap on Wasabi S3:
 remote <- read_stac("https://s3.eu-central-1.wasabisys.com/stac/openlandmap/catalog.json")
 search_items(remote, collections = "dtm.bareearth_ensemble")
 ```
-
-For a **STAC API** — a running service with a `/search` endpoint, such as
-Microsoft Planetary Computer or Earth Search — use the
-[`rstac`](https://cran.r-project.org/package=rstac) package instead; its search
-runs server-side:
-
-```{r, eval = FALSE}
-library(rstac)
-it_obj <- stac("https://planetarycomputer.microsoft.com/api/stac/v1") |>
-  stac_search(
-    collections = "sentinel-2-l2a",
-    bbox = c(-115, 50, -113, 52),
-    datetime = "2024-01-01T00:00:00Z/2024-12-31T00:00:00Z",
-    limit = 10
-  ) |>
-  get_request()
-items_fetch(it_obj)
-```
