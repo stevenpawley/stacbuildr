@@ -19,6 +19,9 @@ This vignette demonstrates how to build a STAC catalog with `stacbuildr`, coveri
 1. Creating a catalog, collection, and item from a raster file
 2. Understanding how linked objects are retained for recursive writing
 3. Writing a static catalog to disk
+4. Reading a static catalog back and searching it (bbox, datetime, properties)
+5. Publishing search results as a subset catalog
+6. When to use `rstac` (STAC APIs) instead
 
 ## Setup
 
@@ -262,4 +265,147 @@ item_read <- read_stac(file.path(
 ))
 
 item_read
+```
+
+## Search a static catalog
+
+A static catalog is just JSON files, so there is no `/search` endpoint to call —
+instead, `search_items()` walks the catalog tree itself (reading item files from
+disk or HTTP as needed, pruning subtrees whose collection extent cannot match)
+and filters client-side. Items not held in memory are read from their links when
+`resolve = TRUE` (the default), so this works directly on a catalog read back
+with `read_stac()`:
+
+```{r}
+# the catalog we just wrote to disk: one DEM item
+search_items(cat_read)
+
+# a bbox far away matches nothing (the collection extent prunes the search)
+search_items(cat_read, bbox = c(0, 0, 1, 1))
+```
+
+Let's build a slightly bigger collection so the filters are more interesting —
+three point scenes at different places and times, with cloud cover in the
+properties. Note that datetimes can be given as R `POSIXct`/`Date` objects; they
+are stored as RFC 3339 UTC strings:
+
+```{r}
+scene <- function(id, lon, lat, datetime, cloud) {
+  stac_item(
+    id = id,
+    geometry = list(type = "Point", coordinates = c(lon, lat)),
+    bbox = c(lon, lat, lon, lat),
+    datetime = datetime,
+    properties = list(`eo:cloud_cover` = cloud)
+  )
+}
+
+scenes <- stac_collection(
+  id = "scenes",
+  description = "Example scenes",
+  license = "CC-BY-4.0",
+  extent = stac_extent(
+    spatial_bbox = list(c(-123, 37, 149, 61)),
+    temporal_interval = list(list(as.POSIXct("2024-01-01", tz = "UTC"), NULL))
+  )
+) |>
+  add_item(scene("sf-2024", -122.4, 37.8, as.POSIXct("2024-03-01", tz = "UTC"), 5)) |>
+  add_item(scene("tokyo-2024", 139.7, 35.7, as.Date("2024-06-15"), 40)) |>
+  add_item(scene("irkutsk-2023", 104.3, 52.3, as.POSIXct("2023-11-20", tz = "UTC"), 12))
+
+scenes_dir <- file.path(tempdir(), "scenes")
+write_stac(
+  stac_catalog(id = "root", description = "root") |> add_child(scenes),
+  scenes_dir,
+  catalog_type = "self-contained",
+  overwrite = TRUE
+)
+
+# read back from disk and search
+scenes_read <- read_stac(file.path(scenes_dir, "catalog.json"))
+
+# everything
+search_items(scenes_read)
+
+# spatial: around San Francisco
+search_items(scenes_read, bbox = c(-123, 37, -122, 38))
+
+# temporal: an instant, and a range with an open end given as c(start, NA)
+search_items(scenes_read, datetime = "2024-03-01T00:00:00Z")
+search_items(scenes_read, datetime = c(as.Date("2024-01-01"), NA))
+
+# properties: cloud cover below 20
+search_items(scenes_read, properties = list(`eo:cloud_cover` = list("<" = 20)))
+
+# combine filters and cap the result
+search_items(
+  scenes_read,
+  bbox = c(-180, -90, 180, 90),
+  datetime = "2024-01-01T00:00:00Z/..",
+  properties = list(`eo:cloud_cover` = list("<" = 50)),
+  limit = 2
+)
+```
+
+`search_items_sf()` returns the same matches as an `sf` table, ready for
+mapping or spatial joins:
+
+```{r}
+search_items_sf(scenes_read, datetime = c(as.Date("2024-01-01"), NA))
+```
+
+## Publish search results as a subset catalog
+
+Search results are a `stac_items` object that `collection_from_items()` wraps in
+a new Collection (extent derived from the items), so a search can be published
+as its own static catalog with `write_stac()`:
+
+```{r}
+subset <- search_items(scenes_read, properties = list(`eo:cloud_cover` = list("<" = 20)))
+
+subset_collection <- collection_from_items(
+  subset,
+  id = "low-cloud",
+  description = "Scenes with less than 20% cloud cover",
+  license = "CC-BY-4.0"
+)
+
+subset_dir <- file.path(tempdir(), "low-cloud")
+write_stac(subset_collection, subset_dir, catalog_type = "self-contained", overwrite = TRUE)
+
+# and the published subset is itself searchable
+search_items(read_stac(file.path(subset_dir, "collection.json")))
+```
+
+One caveat: asset `href`s are carried over from the source items unchanged, so
+absolute URLs keep working from the new location, while relative hrefs stay
+relative to the *original* catalog.
+
+## Static catalogs vs STAC APIs
+
+`search_items()` works on **static** catalogs — plain JSON files served from any
+web server, S3 bucket, or file system. `read_stac()` accepts `http(s)://` URLs
+too, so a remotely served static catalog can be searched directly:
+
+```{r, eval = FALSE}
+remote <- read_stac("https://example.com/stac/catalog.json")
+search_items(remote, bbox = c(-115, 50, -113, 52))
+```
+
+For a **STAC API** — a running service with a `/search` endpoint, such as
+Microsoft Planetary Computer or Earth Search — use the
+[`rstac`](https://cran.r-project.org/package=rstac) package instead; its search
+runs server-side:
+
+```{r, eval = FALSE}
+library(rstac)
+it_obj <- stac("https://planetarycomputer.microsoft.com/api/stac/v1") |>
+  stac_search(
+    collections = "sentinel-2-l2a",
+    bbox = c(-115, 50, -113, 52),
+    datetime = "2024-01-01T00:00:00Z/2024-12-31T00:00:00Z",
+    limit = 10
+  ) |>
+  get_request()
+items_fetch(it_obj)
 ```

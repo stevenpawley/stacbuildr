@@ -37,6 +37,10 @@
   remember their source, so relative links resolve against it without an
   explicit `base_path`. Integration tests exercise all of this against the
   example static catalog in the `stac-spec` repository (skipped offline/CRAN).
+  The "Building a STAC Catalog" vignette now also covers reading a written
+  catalog back and searching it (bbox/datetime/properties, R date-time objects
+  as query values), publishing search results as a subset catalog, and when to
+  use `rstac` for STAC APIs instead.
 
 ## Improvements
 
