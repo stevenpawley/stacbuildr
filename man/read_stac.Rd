@@ -7,7 +7,8 @@
 read_stac(file)
 }
 \arguments{
-\item{file}{(character, required) Path to the STAC JSON file.}
+\item{file}{(character, required) Path to the STAC JSON file, or an
+\verb{http(s)://} URL of a statically served document.}
 }
 \value{
 An S3 object of class \code{stac_catalog}, \code{stac_collection}, or
@@ -23,6 +24,7 @@ the write/read round-trip.
 \dontrun{
 catalog <- read_stac("path/to/catalog.json")
 item <- read_stac("path/to/item.json")
+remote <- read_stac("https://example.com/stac/catalog.json")
 }
 
 }

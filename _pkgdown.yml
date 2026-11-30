@@ -179,6 +179,14 @@ reference:
       - write_item
       - read_stac
 
+  - title: "Searching Static Catalogs"
+    desc: >
+      Search a static STAC catalog client-side — no STAC API needed — by
+      bounding box, geometry, datetime range, collection, id, extension, or
+      item properties. For STAC APIs use the `rstac` package.
+    contents:
+      - search_items
+
   - title: "Working with Catalogs as Data"
     desc: >
       Coerce Catalogs, Collections and Items into the shapes R works in. A

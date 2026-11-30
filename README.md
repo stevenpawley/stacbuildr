@@ -301,6 +301,28 @@ result$warnings # character vector of warnings for missing recommended fields
 validate_stac(item, strict = TRUE)
 ```
 
+### Searching static catalogs
+
+Static catalogs have no search endpoint, so `search_items()` walks the catalog
+tree (reading item files from disk when needed) and filters client-side:
+
+```r
+catalog <- read_stac("output/stac/catalog.json")
+
+search_items(catalog, bbox = c(-115, 50, -113, 52))          # spatial
+search_items(catalog, datetime = "2024-01-01T00:00:00Z/..")   # temporal range
+search_items(catalog, collections = "sentinel-2-l2a")         # by collection
+search_items(catalog, ids = "S2A_MSIL2A_20230615")            # by id
+search_items(catalog, extensions = "https://stac-extensions.github.io/eo/v2.0.0/schema.json")
+search_items(catalog, properties = list(`eo:cloud_cover` = list("<" = 20)))
+search_items(catalog, predicate = function(item) ...)         # anything else
+
+search_items_sf(catalog, bbox = c(-115, 50, -113, 52))       # as an sf table
+```
+
+For searching a STAC *API* (Planetary Computer, Earth Search, ...), use the
+[`rstac`](https://cran.r-project.org/package=rstac) package instead.
+
 ### Working with a catalog as data
 
 A Catalog or Collection behaves as the container of Items it is:

@@ -1,5 +1,20 @@
 # stacbuildr 0.1.0
 
+## New features
+
+* `search_items()` and `search_items_sf()` search a static STAC catalog
+  client-side — no STAC API required, which `rstac` does not provide. The
+  catalog tree is walked recursively (reading `item`/`child` JSON from disk or
+  HTTP when the objects are not in memory, pruning subtrees whose collection
+  `extent` cannot match), and items can be filtered by `bbox` (intersects,
+  antimeridian-aware) or a GeoJSON `intersects` geometry, `datetime` instant or
+  `"start/end"` range with `".."` open ends, `collections`, `ids`,
+  `extensions`, property operators on `properties` (`"<"`, `"<="`, `">"`,
+  `">="`, `"=="`, `"!="`, `"in"`, or plain equality), an arbitrary `predicate`
+  function, and `limit`. `search_items_sf()` returns the matches as an `sf`
+  table. `read_stac()` now also reads `http(s)://` URLs, so remotely served
+  static catalogs can be searched directly.
+
 ## Improvements
 
 * `validate_stac()` now validates much more thoroughly, offline:

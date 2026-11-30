@@ -905,7 +905,8 @@ strip_stored_objects <- function(stac_obj) {
 #' The returned object is fully usable with all package functions, completing
 #' the write/read round-trip.
 #'
-#' @param file (character, required) Path to the STAC JSON file.
+#' @param file (character, required) Path to the STAC JSON file, or an
+#'   `http(s)://` URL of a statically served document.
 #'
 #' @return An S3 object of class `stac_catalog`, `stac_collection`, or
 #'   `stac_item`, depending on the `type` field in the JSON.
@@ -914,11 +915,14 @@ strip_stored_objects <- function(stac_obj) {
 #' \dontrun{
 #' catalog <- read_stac("path/to/catalog.json")
 #' item <- read_stac("path/to/item.json")
+#' remote <- read_stac("https://example.com/stac/catalog.json")
 #' }
 #'
 #' @export
 read_stac <- function(file) {
-  if (!file.exists(file)) {
+  # jsonlite::fromJSON() reads http(s) URLs directly; only local paths need
+  # the existence check
+  if (!grepl("^https?://", file) && !file.exists(file)) {
     cli::cli_abort("File not found: {file}")
   }
 
