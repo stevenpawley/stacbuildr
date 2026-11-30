@@ -1,5 +1,11 @@
 # stacbuildr 0.1.0
 
+## Docs
+
+* The search/publish/API-boundary content moved out of the "Building a STAC
+  Catalog" vignette into a new "Searching and Publishing Static STAC Catalogs"
+  vignette (`vignette("stac-search")`).
+
 ## Package positioning
 
 * The package Title and Description now state the aim explicitly: creating,
