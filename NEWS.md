@@ -33,7 +33,10 @@
   be published as a subset catalog with `write_stac()`.
   `search_items_sf()` returns the matches as an `sf`
   table. `read_stac()` now also reads `http(s)://` URLs, so remotely served
-  static catalogs can be searched directly.
+  static catalogs can be searched directly; objects read from a file or URL
+  remember their source, so relative links resolve against it without an
+  explicit `base_path`. Integration tests exercise all of this against the
+  example static catalog in the `stac-spec` repository (skipped offline/CRAN).
 
 ## Improvements
 

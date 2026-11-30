@@ -932,7 +932,7 @@ read_stac <- function(file) {
     cli::cli_abort("Invalid STAC file: missing 'type' field")
   }
 
-  return(switch(
+  object <- switch(
     parsed$type,
     "Feature" = parse_stac_item(parsed),
     "Catalog" = parse_stac_catalog(parsed),
@@ -941,7 +941,34 @@ read_stac <- function(file) {
       cli::cli_warn("Unknown STAC type: {parsed$type}")
       parsed
     }
-  ))
+  )
+
+  # Record where the object came from so relative links can be resolved
+  # against the right base without the caller passing base_path
+  if (is.list(object)) {
+    attr(object, "stac_source") <- file
+  }
+  return(object)
+}
+
+
+# Base for resolving an object's relative links: the directory (or URL
+# directory) of the file/URL the object was read from, unless the caller
+# passes an explicit base_path.
+#
+# @keywords internal
+effective_base_path <- function(x, base_path) {
+  if (!identical(base_path, ".")) {
+    return(base_path)
+  }
+  src <- attr(x, "stac_source")
+  if (is.null(src)) {
+    return(base_path)
+  }
+  if (grepl("^https?://", src)) {
+    return(sub("[^/]*$", "", src))
+  }
+  return(dirname(src))
 }
 
 
@@ -1126,6 +1153,7 @@ get_children <- function(catalog, resolve = FALSE, base_path = ".") {
   if (!inherits(catalog, "stac_catalog")) {
     cli::cli_abort("'catalog' must be a stac_catalog or stac_collection object")
   }
+  base_path <- effective_base_path(catalog, base_path)
   stored <- attr(catalog, "stac_children")
   if (!is.null(stored) || !resolve) {
     return(stored)
@@ -1191,6 +1219,7 @@ get_items <- function(catalog, resolve = FALSE, base_path = ".") {
   if (!inherits(catalog, "stac_catalog")) {
     cli::cli_abort("'catalog' must be a stac_catalog or stac_collection object")
   }
+  base_path <- effective_base_path(catalog, base_path)
   stored <- attr(catalog, "stac_items")
   if (!is.null(stored) || !resolve) {
     return(stored)

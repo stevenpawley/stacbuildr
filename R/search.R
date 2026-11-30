@@ -589,6 +589,11 @@ resolve_href <- function(href, base_path) {
   if (grepl("^https?://", href)) {
     return(list(path = href, child_base = sub("[^/]*$", "", href)))
   }
+  href <- sub("^\\./", "", href)
+  if (grepl("^https?://", base_path)) {
+    path <- paste0(sub("/?$", "/", base_path), href)
+    return(list(path = path, child_base = sub("[^/]*$", "", path)))
+  }
   path <- if (startsWith(href, "/")) href else file.path(base_path, href)
   return(list(path = path, child_base = dirname(path)))
 }
@@ -616,6 +621,9 @@ collect_items <- function(
       "'x' must be a stac_catalog, stac_collection, or stac_item object"
     )
   }
+  # When the object was read from a file/URL, resolve its relative links
+  # against that source unless the caller gave an explicit base_path
+  base_path <- effective_base_path(x, base_path)
 
   out <- list()
   stored_items <- attr(x, "stac_items")
