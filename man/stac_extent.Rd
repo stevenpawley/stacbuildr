@@ -14,7 +14,9 @@ overall extent.}
 
 \item{temporal_interval}{List of time intervals. Each interval should be a
 list of length 2: \code{list("start", "end")}. Use \code{NULL} for open-ended
-intervals: \code{list("start", NULL)}. Times should be in ISO 8601 format.
+intervals: \code{list("start", NULL)}. Times should be RFC 3339 UTC strings
+(\code{"2020-01-01T00:00:00Z"}); \code{POSIXct}/\code{POSIXlt}/\code{Date} values are also
+accepted and converted to UTC (\code{Date} means midnight UTC that day).
 Note: use \code{list()} not \code{c()} - \code{c()} drops \code{NULL}, producing an invalid interval.}
 }
 \value{

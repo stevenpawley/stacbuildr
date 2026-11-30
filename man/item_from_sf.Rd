@@ -11,7 +11,8 @@ item_from_sf(sf_obj, id, datetime, properties = list(), href = NULL, ...)
 
 \item{id}{(character, required) Item ID.}
 
-\item{datetime}{(character, required) ISO 8601 datetime string.}
+\item{datetime}{(character, POSIXct/POSIXlt, or Date, required) The item
+datetime as an RFC 3339 UTC string or an R date/time object.}
 
 \item{properties}{(list, optional) Additional properties for the item.}
 

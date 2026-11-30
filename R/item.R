@@ -20,10 +20,12 @@
 #'   Must be a numeric vector of either 4 values `c(west, south, east, north)`
 #'   for 2D or 6 values `c(west, south, min_elev, east, north, max_elev)` for 3D.
 #'   Required when geometry is not NULL, prohibited when geometry is NULL.
-#' @param datetime (character, required unless start_datetime and end_datetime
-#'   are provided) The searchable date and time of the assets, which
-#'   must be in UTC, formatted according to RFC 3339, section 5.6. Use ISO 8601
-#'   format: `"2020-01-01T12:00:00Z"`. Can be `NULL` if `start_datetime` and
+#' @param datetime (character, POSIXct/POSIXlt, or Date; required unless
+#'   start_datetime and end_datetime are provided) The searchable date and time
+#'   of the assets, which must be in UTC, formatted according to RFC 3339,
+#'   section 5.6: `"2020-01-01T12:00:00Z"`. R date/time objects are converted to
+#'   UTC and stored as RFC 3339 strings (`Date` means midnight UTC that day).
+#'   Can be `NULL` if `start_datetime` and
 #'   `end_datetime` are both provided in properties.
 #' @param properties (named list, optional) Additional metadata for the Item.
 #'   All properties should be named elements. Common properties include `title`,
@@ -51,11 +53,12 @@
 #'   Item references to with the collection relation type in the links array.
 #'   This field is required when a `collection` link is present. Usually set
 #'   automatically by `add_item()` when adding to a Collection. Default is `NULL`.
-#' @param start_datetime (character, optional) Start datetime for Items that
-#'   represent a time range. Must be in UTC RFC 3339 format. Only used when
-#'   `datetime` is `NULL`.
-#' @param end_datetime (character, optional) End datetime for Items that represent
-#'   a time range. Must be in UTC RFC 3339 format. Only used when `datetime` is `NULL`.
+#' @param start_datetime (character, POSIXct/POSIXlt, or Date, optional) Start
+#'   datetime for Items that represent a time range. Only used when `datetime`
+#'   is `NULL`.
+#' @param end_datetime (character, POSIXct/POSIXlt, or Date, optional) End
+#'   datetime for Items that represent a time range. Only used when `datetime`
+#'   is `NULL`.
 #' @param ... Additional fields to include in the properties object. These will
 #'   be merged with the `properties` parameter.
 #'
@@ -238,6 +241,13 @@ stac_item <- function(
     ))
     datetime <- NULL
   }
+
+  # Accept R date/time objects as well as RFC 3339 strings; internally
+  # everything is stored as an RFC 3339 UTC string
+  datetime <- as_stac_datetime(datetime, "datetime")
+  start_datetime <- as_stac_datetime(start_datetime, "start_datetime")
+  end_datetime <- as_stac_datetime(end_datetime, "end_datetime")
+
   props <- properties
 
   if (!is.null(datetime)) {

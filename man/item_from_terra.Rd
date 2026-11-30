@@ -29,7 +29,8 @@ not explicitly set. If NULL, no asset is added and \code{id} must be supplied.}
 
 \item{id}{(character, optional) Item ID. If NULL, derived from \code{href} basename.}
 
-\item{datetime}{(character, optional) ISO 8601 datetime string. If NULL, uses
+\item{datetime}{(character, POSIXct/POSIXlt, or Date, optional) The item
+datetime as an RFC 3339 UTC string or an R date/time object. If NULL, uses
 current time.}
 
 \item{properties}{(list, optional) Additional properties for the item.}
