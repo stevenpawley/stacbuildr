@@ -32,7 +32,8 @@ explicitly set. Defaults to \code{x} when \code{x} is a file path.}
 \item{id}{(character, optional) Item ID. If NULL, derived from \code{href}
 basename.}
 
-\item{datetime}{(character, optional) ISO 8601 datetime string. If NULL, the
+\item{datetime}{(character, POSIXct/POSIXlt, or Date, optional) The item
+datetime as an RFC 3339 UTC string or an R date/time object. If NULL, the
 file creation year and day of year from the LAS header are used; if those
 are unset (which is common), the current time is used with a warning.}
 

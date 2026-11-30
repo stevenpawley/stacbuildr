@@ -37,11 +37,12 @@ list, e.g. from \code{sf::st_geometry()} converted with
 \code{geojsonsf::geojson_sfc()}) or an \code{sfc}/\code{sfg} in EPSG:4326. Items whose
 geometry intersects it are returned.}
 
-\item{datetime}{(character, optional) An RFC 3339 UTC timestamp
-(\code{"2023-06-15T17:30:00Z"}) or a range \code{"start/end"}, where either side may
-be \code{".."} for an open end (\code{"2023-01-01T00:00:00Z/.."}). Items whose
-datetime — or \code{start_datetime}/\code{end_datetime} range — overlaps the query
-are returned.}
+\item{datetime}{(character, POSIXct/POSIXlt, or Date, optional) An RFC 3339
+UTC timestamp (\code{"2023-06-15T17:30:00Z"}), a range \code{"start/end"} where either
+side may be \code{".."} for an open end (\code{"2023-01-01T00:00:00Z/.."}), or an R
+date/time object: length 1 for an instant, length 2 \code{c(start, end)} for a
+range with \code{NA} for an open end. Items whose datetime — or
+\code{start_datetime}/\code{end_datetime} range — overlaps the query are returned.}
 
 \item{collections}{(character, optional) Only Items belonging to these
 collection ids.}

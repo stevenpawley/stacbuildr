@@ -498,7 +498,8 @@ add_projection_metadata_lidr <- function(item, header, crs) {
 #'   explicitly set. Defaults to `x` when `x` is a file path.
 #' @param id (character, optional) Item ID. If NULL, derived from `href`
 #'   basename.
-#' @param datetime (character, optional) ISO 8601 datetime string. If NULL, the
+#' @param datetime (character, POSIXct/POSIXlt, or Date, optional) The item
+#'   datetime as an RFC 3339 UTC string or an R date/time object. If NULL, the
 #'   file creation year and day of year from the LAS header are used; if those
 #'   are unset (which is common), the current time is used with a warning.
 #' @param properties (list, optional) Additional properties for the item.

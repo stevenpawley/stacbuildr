@@ -10,7 +10,8 @@
 #'   the raster is added as an asset and `id` is derived from the basename when
 #'   not explicitly set. If NULL, no asset is added and `id` must be supplied.
 #' @param id (character, optional) Item ID. If NULL, derived from `href` basename.
-#' @param datetime (character, optional) ISO 8601 datetime string. If NULL, uses
+#' @param datetime (character, POSIXct/POSIXlt, or Date, optional) The item
+#'   datetime as an RFC 3339 UTC string or an R date/time object. If NULL, uses
 #'   current time.
 #' @param properties (list, optional) Additional properties for the item.
 #' @param assets (list, optional) Additional assets beyond the main raster. The
@@ -201,7 +202,8 @@ item_from_terra <- function(
 #'
 #' @param sf_obj An sf object (point, line, polygon, etc.).
 #' @param id (character, required) Item ID.
-#' @param datetime (character, required) ISO 8601 datetime string.
+#' @param datetime (character, POSIXct/POSIXlt, or Date, required) The item
+#'   datetime as an RFC 3339 UTC string or an R date/time object.
 #' @param properties (list, optional) Additional properties for the item.
 #' @param href (character, optional) If provided, creates an asset pointing
 #'   to the original file.

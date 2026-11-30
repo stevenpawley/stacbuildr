@@ -162,8 +162,10 @@ TemporalExtent <- function(interval = NULL) {
         i
       ))
     }
-    start_val <- interval[[1]]
-    end_val <- interval[[2]]
+    # Accept R date/time objects too; store everything as RFC 3339 UTC strings
+    start_val <- as_stac_datetime_or_null(interval[[1]], "interval start")
+    end_val <- as_stac_datetime_or_null(interval[[2]], "interval end")
+    object$interval[[i]] <- list(start_val, end_val)
     if (!is.null(start_val) && !is_rfc3339(start_val)) {
       cli::cli_abort(sprintf(
         "Interval[%d] start is not a valid RFC 3339 datetime: '%s'",
@@ -178,7 +180,11 @@ TemporalExtent <- function(interval = NULL) {
         end_val
       ))
     }
-    if (!is.null(start_val) && !is.null(end_val) && end_val < start_val) {
+    # compare as instants, not strings, so fractional seconds order correctly
+    if (
+      !is.null(start_val) && !is.null(end_val) &&
+        parse_stac_datetime(end_val) < parse_stac_datetime(start_val)
+    ) {
       cli::cli_abort(sprintf(
         "Interval[%d]: end ('%s') must be >= start ('%s')",
         i,

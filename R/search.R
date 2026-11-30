@@ -31,11 +31,12 @@
 #'   list, e.g. from `sf::st_geometry()` converted with
 #'   `geojsonsf::geojson_sfc()`) or an `sfc`/`sfg` in EPSG:4326. Items whose
 #'   geometry intersects it are returned.
-#' @param datetime (character, optional) An RFC 3339 UTC timestamp
-#'   (`"2023-06-15T17:30:00Z"`) or a range `"start/end"`, where either side may
-#'   be `".."` for an open end (`"2023-01-01T00:00:00Z/.."`). Items whose
-#'   datetime — or `start_datetime`/`end_datetime` range — overlaps the query
-#'   are returned.
+#' @param datetime (character, POSIXct/POSIXlt, or Date, optional) An RFC 3339
+#'   UTC timestamp (`"2023-06-15T17:30:00Z"`), a range `"start/end"` where either
+#'   side may be `".."` for an open end (`"2023-01-01T00:00:00Z/.."`), or an R
+#'   date/time object: length 1 for an instant, length 2 `c(start, end)` for a
+#'   range with `NA` for an open end. Items whose datetime — or
+#'   `start_datetime`/`end_datetime` range — overlaps the query are returned.
 #' @param collections (character, optional) Only Items belonging to these
 #'   collection ids.
 #' @param ids (character, optional) Only Items with these ids.
@@ -248,10 +249,40 @@ check_query_bbox <- function(bbox) {
   return(as.numeric(bbox))
 }
 
-# Parse the datetime query into a c(start, end) epoch-seconds range.  A single
-# timestamp is a zero-width range; "start/end" allows ".." (or empty) open
-# ends, matching STAC API Item Search semantics.
+# Parse the datetime query into a c(start, end) epoch-seconds range.  Accepted
+# forms: a single timestamp (zero-width range); a "start/end" string with ".."
+# (or empty) open ends, matching STAC API Item Search semantics; or a
+# POSIXct/POSIXlt/Date vector of length 1 (instant) or 2 (range, NA = open end).
 parse_datetime_query <- function(datetime) {
+  if (inherits(datetime, c("POSIXct", "POSIXlt", "Date"))) {
+    if (length(datetime) > 2L) {
+      cli::cli_abort(
+        "'datetime' as a date/time vector must have length 1 (instant) or 2 (start, end)"
+      )
+    }
+    strings <- as_stac_datetime(datetime, "datetime")
+    to_epoch <- function(s) {
+      if (is.na(s)) NA_real_ else parse_stac_datetime(s)
+    }
+    if (length(strings) == 1L) {
+      t <- to_epoch(strings)
+      if (is.na(t)) {
+        cli::cli_abort("'datetime' must not be NA")
+      }
+      return(c(t, t))
+    }
+    start <- to_epoch(strings[1])
+    end <- to_epoch(strings[2])
+    if (is.na(start) && is.na(end)) {
+      cli::cli_abort("'datetime' range must have at least one non-NA end")
+    }
+    start <- if (is.na(start)) -Inf else start
+    end <- if (is.na(end)) Inf else end
+    if (end < start) {
+      cli::cli_abort("'datetime' range end must not be before its start")
+    }
+    return(c(start, end))
+  }
   check_single_character(datetime, "datetime")
   if (grepl("/", datetime, fixed = TRUE)) {
     parts <- strsplit(datetime, "/", fixed = TRUE)[[1]]

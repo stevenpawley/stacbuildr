@@ -2,6 +2,16 @@
 
 ## New features
 
+* Datetimes can now be given as R date/time objects anywhere a STAC datetime
+  is accepted — `stac_item(datetime = ...)` (and `start_datetime` /
+  `end_datetime`), `item_from_terra()` / `item_from_sf()` / `item_from_lidr()`,
+  `stac_extent(temporal_interval = ...)`, and `search_items(datetime = ...)`.
+  `POSIXct`/`POSIXlt` are converted to UTC honouring their timezone, `Date`
+  means midnight UTC, and search ranges accept `c(start, end)` with `NA` for
+  an open end. Internally everything is stored as an RFC 3339 UTC string
+  (`"2023-01-01T00:00:00Z"`, fractional seconds preserved), so validation and
+  JSON output are unchanged.
+
 * `search_items()` and `search_items_sf()` search a static STAC catalog
   client-side — no STAC API required, which `rstac` does not provide. The
   catalog tree is walked recursively (reading `item`/`child` JSON from disk or
