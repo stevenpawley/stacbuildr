@@ -13,6 +13,15 @@
 
 ## Improvements
 
+* `read_stac()` now restores the S3 classes of extension objects on a
+  write/read round-trip. Previously the values survived but nested objects
+  came back as plain lists — `item$properties$`table:columns`[[1]]` lost its
+  `table_column` class. `bands`, `table:columns`, `classification:classes`,
+  `classification:bitfields`, `pc:schemas`, `pc:statistics`, `cube:dimensions`,
+  `cube:variables`, `renders` and `sci:publications` are rebuilt through their
+  constructors (in item properties and in asset `extra_fields` alike), so a
+  restored item is fully usable and re-writes byte-identical JSON.
+
 * `validate_stac()` now validates much more thoroughly, offline:
   * GeoJSON positions must be finite numbers — `NA`/`NaN`/`Inf` coordinates
     used to pass but serialise to JSON `null`, which the official schemas

@@ -134,7 +134,10 @@ as.list.stac_asset <- function(x, ...) {
     if (!is.null(value)) out[[field]] <- value
   }
 
-  return(normalize_common_arrays(c(out, x$extra_fields)))
+  # extra_fields can hold classed extension objects (bands, table:columns on
+  # an asset, ...); reduce them to their JSON-ready list forms like the rest
+  # of the object tree
+  return(normalize_common_arrays(c(out, stac_to_nested_list(x$extra_fields))))
 }
 
 

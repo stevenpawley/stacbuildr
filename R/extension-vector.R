@@ -124,23 +124,29 @@ add_vector_extension <- function(
     }
   }
   if (!is.null(mmu)) {
-    if (!is.numeric(mmu) || length(mmu) != 1 || mmu <= 0) {
+    # unclass() in the comparison and as.numeric() afterwards let units
+    # objects — the natural output of st_area(), and how mmu is usually
+    # derived — pass validation and serialise as a plain JSON number
+    if (!is.numeric(mmu) || length(mmu) != 1 || unclass(mmu) <= 0) {
       cli::cli_abort("'mmu' must be a single number greater than 0")
     }
+    mmu <- as.numeric(mmu)
   }
   if (!is.null(mmw)) {
-    if (!is.numeric(mmw) || length(mmw) != 1 || mmw <= 0) {
+    if (!is.numeric(mmw) || length(mmw) != 1 || unclass(mmw) <= 0) {
       cli::cli_abort("'mmw' must be a single number greater than 0")
     }
+    mmw <- as.numeric(mmw)
   }
   if (!is.null(reference_scale)) {
     if (
       !is.numeric(reference_scale) ||
         length(reference_scale) != 1 ||
-        reference_scale <= 0
+        unclass(reference_scale) <= 0
     ) {
       cli::cli_abort("'reference_scale' must be a single number greater than 0")
     }
+    reference_scale <- as.numeric(reference_scale)
   }
   item <- add_stac_extension(item, "vector")
   fields <- list()

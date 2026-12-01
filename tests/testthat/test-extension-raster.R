@@ -117,8 +117,10 @@ test_that("raster:scale survives write/read round-trip precision", {
 
   restored <- read_stac(path)
 
-  expect_equal(restored$properties$bands[[1]]$`raster:scale`, 2.75e-5)
-  expect_equal(restored$properties$bands[[1]]$`raster:offset`, -0.2)
+  band <- restored$properties$bands[[1]]
+  expect_true(inherits(band, "raster_band"))
+  expect_equal(band$scale, 2.75e-5)
+  expect_equal(band$offset, -0.2)
 })
 
 test_that("raster:scale is not rounded to zero in raw JSON output", {
@@ -159,8 +161,10 @@ test_that("very small raster:offset survives write/read with full precision", {
   write_item(item, path)
 
   restored <- read_stac(path)
-  expect_equal(restored$properties$bands[[1]]$`raster:scale`, 1e-8)
-  expect_equal(restored$properties$bands[[1]]$`raster:offset`, -1e-6)
+  band <- restored$properties$bands[[1]]
+  expect_true(inherits(band, "raster_band"))
+  expect_equal(band$scale, 1e-8)
+  expect_equal(band$offset, -1e-6)
 })
 
 test_that("raster:scale precision holds when bands are on an asset, not item", {
@@ -175,8 +179,7 @@ test_that("raster:scale precision holds when bands are on an asset, not item", {
   write_item(item, path)
 
   restored <- read_stac(path)
-  expect_equal(
-    restored$assets$B4$extra_fields$bands[[1]]$`raster:scale`,
-    2.75e-5
-  )
+  band <- restored$assets$B4$extra_fields$bands[[1]]
+  expect_true(inherits(band, "raster_band"))
+  expect_equal(band$scale, 2.75e-5)
 })

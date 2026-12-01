@@ -947,17 +947,18 @@ read_stac <- function(file) {
 parse_stac_item <- function(parsed) {
   props <- parsed$properties %||% list()
 
-  # Extract datetime fields; constructor re-adds them to properties
+  # Extract datetime fields for the constructor's validation, but leave them
+  # in `props` as well: assigning an existing key keeps its position, so the
+  # written JSON preserves the original property order
   dt <- props$datetime
   start_dt <- props$start_datetime
   end_dt <- props$end_datetime
-  props$datetime <- NULL
-  props$start_datetime <- NULL
-  props$end_datetime <- NULL
 
-  return(stac_item(
+  item <- stac_item(
     id = parsed$id,
-    geometry = parsed$geometry,
+    # Coordinates parse as nested lists; flatten scalar arrays back to
+    # vectors so the geometry serialises exactly as it was written
+    geometry = flatten_json_scalars(parsed$geometry),
     bbox = if (!is.null(parsed$bbox)) unlist(parsed$bbox) else NULL,
     datetime = dt,
     start_datetime = start_dt,
@@ -972,7 +973,11 @@ parse_stac_item <- function(parsed) {
       NULL
     },
     collection = parsed$collection
-  ))
+  )
+
+  # JSON carries no S3 classes, so rebuild the extension objects (bands,
+  # table:columns, ...) that the writers serialised from them
+  return(restore_read_classes(item))
 }
 
 
@@ -1086,7 +1091,9 @@ parse_stac_collection <- function(parsed) {
     )
   )
 
-  return(collection)
+  # JSON carries no S3 classes, so rebuild the extension objects that the
+  # writers serialised from them (in assets and item_assets)
+  return(restore_read_classes(collection))
 }
 
 
