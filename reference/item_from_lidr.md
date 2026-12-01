@@ -47,7 +47,8 @@ item_from_lidr(
 
 - datetime:
 
-  (character, optional) ISO 8601 datetime string. If NULL, the file
+  (character, POSIXct/POSIXlt, or Date, optional) The item datetime as
+  an RFC 3339 UTC string or an R date/time object. If NULL, the file
   creation year and day of year from the LAS header are used; if those
   are unset (which is common), the current time is used with a warning.
 

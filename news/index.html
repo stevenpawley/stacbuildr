@@ -41,6 +41,10 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="stacbuildr-010">stacbuildr 0.1.0<a class="anchor" aria-label="anchor" href="#stacbuildr-010"></a></h2>
 <div class="section level3">
+<h3 id="new-features-0-1-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-1-0"></a></h3>
+<ul><li>Datetimes can now be given as R date/time objects anywhere a STAC datetime is accepted — <code>stac_item(datetime = ...)</code> (and <code>start_datetime</code> / <code>end_datetime</code>), <code><a href="../reference/item_from_terra.html">item_from_terra()</a></code> / <code><a href="../reference/item_from_sf.html">item_from_sf()</a></code> / <code><a href="../reference/item_from_lidr.html">item_from_lidr()</a></code>, and <code>stac_extent(temporal_interval = ...)</code>. <code>POSIXct</code>/<code>POSIXlt</code> are converted to UTC honouring their timezone, <code>Date</code> means midnight UTC, and date-only strings (<code>"2018-01-01"</code>) are normalised to midnight UTC. Internally everything is stored as an RFC 3339 UTC string (<code>"2023-01-01T00:00:00Z"</code>, fractional seconds preserved), so validation and JSON output are unchanged.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="improvements-0-1-0">Improvements<a class="anchor" aria-label="anchor" href="#improvements-0-1-0"></a></h3>
 <ul><li>
 <code><a href="../reference/validate_stac.html">validate_stac()</a></code> now validates much more thoroughly, offline:

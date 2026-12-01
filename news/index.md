@@ -2,6 +2,23 @@
 
 ## stacbuildr 0.1.0
 
+### New features
+
+- Datetimes can now be given as R date/time objects anywhere a STAC
+  datetime is accepted — `stac_item(datetime = ...)` (and
+  `start_datetime` / `end_datetime`),
+  [`item_from_terra()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_terra.md)
+  /
+  [`item_from_sf()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_sf.md)
+  /
+  [`item_from_lidr()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_lidr.md),
+  and `stac_extent(temporal_interval = ...)`. `POSIXct`/`POSIXlt` are
+  converted to UTC honouring their timezone, `Date` means midnight UTC,
+  and date-only strings (`"2018-01-01"`) are normalised to midnight UTC.
+  Internally everything is stored as an RFC 3339 UTC string
+  (`"2023-01-01T00:00:00Z"`, fractional seconds preserved), so
+  validation and JSON output are unchanged.
+
 ### Improvements
 
 - [`validate_stac()`](https://stevenpawley.github.io/stacbuildr/reference/validate_stac.md)

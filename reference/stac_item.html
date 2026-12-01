@@ -100,10 +100,12 @@ Required when geometry is not NULL, prohibited when geometry is NULL.</p></dd>
 
 
 <dt id="arg-datetime">datetime<a class="anchor" aria-label="anchor" href="#arg-datetime"></a></dt>
-<dd><p>(character, required unless start_datetime and end_datetime
-are provided) The searchable date and time of the assets, which
-must be in UTC, formatted according to RFC 3339, section 5.6. Use ISO 8601
-format: <code>"2020-01-01T12:00:00Z"</code>. Can be <code>NULL</code> if <code>start_datetime</code> and
+<dd><p>(character, POSIXct/POSIXlt, or Date; required unless
+start_datetime and end_datetime are provided) The searchable date and time
+of the assets, which must be in UTC, formatted according to RFC 3339,
+section 5.6: <code>"2020-01-01T12:00:00Z"</code>. R date/time objects are converted to
+UTC and stored as RFC 3339 strings (<code>Date</code> means midnight UTC that day).
+Can be <code>NULL</code> if <code>start_datetime</code> and
 <code>end_datetime</code> are both provided in properties.</p></dd>
 
 
@@ -155,14 +157,15 @@ automatically by <code><a href="add_item.html">add_item()</a></code> when adding
 
 
 <dt id="arg-start-datetime">start_datetime<a class="anchor" aria-label="anchor" href="#arg-start-datetime"></a></dt>
-<dd><p>(character, optional) Start datetime for Items that
-represent a time range. Must be in UTC RFC 3339 format. Only used when
-<code>datetime</code> is <code>NULL</code>.</p></dd>
+<dd><p>(character, POSIXct/POSIXlt, or Date, optional) Start
+datetime for Items that represent a time range. Only used when <code>datetime</code>
+is <code>NULL</code>.</p></dd>
 
 
 <dt id="arg-end-datetime">end_datetime<a class="anchor" aria-label="anchor" href="#arg-end-datetime"></a></dt>
-<dd><p>(character, optional) End datetime for Items that represent
-a time range. Must be in UTC RFC 3339 format. Only used when <code>datetime</code> is <code>NULL</code>.</p></dd>
+<dd><p>(character, POSIXct/POSIXlt, or Date, optional) End
+datetime for Items that represent a time range. Only used when <code>datetime</code>
+is <code>NULL</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

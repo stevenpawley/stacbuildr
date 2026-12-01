@@ -62,7 +62,9 @@ overall extent.</p></dd>
 <dt id="arg-temporal-interval">temporal_interval<a class="anchor" aria-label="anchor" href="#arg-temporal-interval"></a></dt>
 <dd><p>List of time intervals. Each interval should be a
 list of length 2: <code>list("start", "end")</code>. Use <code>NULL</code> for open-ended
-intervals: <code>list("start", NULL)</code>. Times should be in ISO 8601 format.
+intervals: <code>list("start", NULL)</code>. Times should be RFC 3339 UTC strings
+(<code>"2020-01-01T00:00:00Z"</code>); <code>POSIXct</code>/<code>POSIXlt</code>/<code>Date</code> values are also
+accepted and converted to UTC (<code>Date</code> means midnight UTC that day).
 Note: use <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code> not <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code> - <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code> drops <code>NULL</code>, producing an invalid interval.</p></dd>
 
 </dl></div>

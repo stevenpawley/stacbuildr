@@ -22,8 +22,10 @@ stac_extent(spatial_bbox, temporal_interval)
 
   List of time intervals. Each interval should be a list of length 2:
   `list("start", "end")`. Use `NULL` for open-ended intervals:
-  `list("start", NULL)`. Times should be in ISO 8601 format. Note: use
-  [`list()`](https://rdrr.io/r/base/list.html) not
+  `list("start", NULL)`. Times should be RFC 3339 UTC strings
+  (`"2020-01-01T00:00:00Z"`); `POSIXct`/`POSIXlt`/`Date` values are also
+  accepted and converted to UTC (`Date` means midnight UTC that day).
+  Note: use [`list()`](https://rdrr.io/r/base/list.html) not
   [`c()`](https://rdrr.io/r/base/c.html) -
   [`c()`](https://rdrr.io/r/base/c.html) drops `NULL`, producing an
   invalid interval.

@@ -55,11 +55,13 @@ stac_item(
 
 - datetime:
 
-  (character, required unless start_datetime and end_datetime are
-  provided) The searchable date and time of the assets, which must be in
-  UTC, formatted according to RFC 3339, section 5.6. Use ISO 8601
-  format: `"2020-01-01T12:00:00Z"`. Can be `NULL` if `start_datetime`
-  and `end_datetime` are both provided in properties.
+  (character, POSIXct/POSIXlt, or Date; required unless start_datetime
+  and end_datetime are provided) The searchable date and time of the
+  assets, which must be in UTC, formatted according to RFC 3339, section
+  5.6: `"2020-01-01T12:00:00Z"`. R date/time objects are converted to
+  UTC and stored as RFC 3339 strings (`Date` means midnight UTC that
+  day). Can be `NULL` if `start_datetime` and `end_datetime` are both
+  provided in properties.
 
 - properties:
 
@@ -117,15 +119,14 @@ stac_item(
 
 - start_datetime:
 
-  (character, optional) Start datetime for Items that represent a time
-  range. Must be in UTC RFC 3339 format. Only used when `datetime` is
+  (character, POSIXct/POSIXlt, or Date, optional) Start datetime for
+  Items that represent a time range. Only used when `datetime` is
   `NULL`.
 
 - end_datetime:
 
-  (character, optional) End datetime for Items that represent a time
-  range. Must be in UTC RFC 3339 format. Only used when `datetime` is
-  `NULL`.
+  (character, POSIXct/POSIXlt, or Date, optional) End datetime for Items
+  that represent a time range. Only used when `datetime` is `NULL`.
 
 - ...:
 

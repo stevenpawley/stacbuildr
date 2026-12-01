@@ -43,7 +43,8 @@ item_from_terra(
 
 - datetime:
 
-  (character, optional) ISO 8601 datetime string. If NULL, uses current
+  (character, POSIXct/POSIXlt, or Date, optional) The item datetime as
+  an RFC 3339 UTC string or an R date/time object. If NULL, uses current
   time.
 
 - properties:

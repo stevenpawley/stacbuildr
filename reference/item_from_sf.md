@@ -20,7 +20,8 @@ item_from_sf(sf_obj, id, datetime, properties = list(), href = NULL, ...)
 
 - datetime:
 
-  (character, required) ISO 8601 datetime string.
+  (character, POSIXct/POSIXlt, or Date, required) The item datetime as
+  an RFC 3339 UTC string or an R date/time object.
 
 - properties:
 
