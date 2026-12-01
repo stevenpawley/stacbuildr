@@ -218,6 +218,24 @@ test_that("parallel fetching gives the same results as sequential", {
     result_ids(search_items(on_disk, base_path = dir, bbox = c(49, 49, 51, 51))),
     "b1"
   )
+  # daemons started for the parallel run are shut down afterwards
+  if (requireNamespace("mirai", quietly = TRUE)) {
+    mirai::daemons(0)
+  }
+})
+
+test_that("the mirai backend fetches documents in parallel when installed", {
+  skip_if_not_installed("mirai")
+  paths <- c(
+    system.file("DESCRIPTION", package = "stacbuildr"),
+    system.file("NAMESPACE", package = "stacbuildr")
+  )
+  out <- stacbuildr:::fetch_stac_many(paths)
+  # DESCRIPTION/NAMESPACE are not STAC documents, so both read as NULL,
+  # but the call must succeed and return one result per path
+  expect_length(out, 2L)
+  expect_true(all(vapply(out, is.null, logical(1))))
+  mirai::daemons(0)
 })
 
 test_that("search_items without resolve does not read from disk", {

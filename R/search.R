@@ -25,8 +25,10 @@
 #' A static catalog has no index, so searching costs one read per catalog,
 #' collection, and item document. Subtrees whose collection `extent` cannot
 #' match the `bbox`/`datetime` query are pruned before their items are read,
-#' and documents at each tree level are fetched in parallel (up to
-#' `getOption("stacbuildr.fetch.cores", 8)` workers; set it to `1` to disable).
+#' and documents at each tree level are fetched in parallel — via the
+#' \pkg{mirai} package when installed (cross-platform, including Windows),
+#' otherwise via `parallel::mclapply()` on Unix — with up to
+#' `getOption("stacbuildr.fetch.cores", 8)` workers (set it to `1` to disable).
 #' This is fast for local catalogs and small-to-medium remote ones; for very
 #' large remote catalogs, prefer tight `bbox`/`datetime` filters, or convert
 #' the items to GeoParquet and query with DuckDB.
@@ -616,10 +618,10 @@ fetch_stac_one <- function(path) {
 }
 
 # Read many documents, in parallel when worthwhile.  The reads are independent
-# and I/O-bound, so forking workers (parallel::mclapply) speeds up wide trees
-# over HTTP dramatically.  Falls back to sequential when there is only one
-# path, on Windows (no fork support), when 'parallel' is unavailable, or when
-# options(stacbuildr.fetch.cores = 1) is set.
+# and I/O-bound, so parallel workers speed up wide trees over HTTP
+# dramatically.  Preferred backend is mirai (cross-platform, including
+# Windows); falls back to fork-based parallel::mclapply on Unix, then to
+# sequential.  Set options(stacbuildr.fetch.cores = 1) to force sequential.
 fetch_stac_many <- function(paths) {
   if (length(paths) <= 1L) {
     return(lapply(paths, fetch_stac_one))
@@ -629,19 +631,47 @@ fetch_stac_many <- function(paths) {
     cores <- 8L
   }
   cores <- min(as.integer(cores), length(paths))
-  if (
-    cores <= 1L ||
-      .Platform$OS.type == "windows" ||
-      !requireNamespace("parallel", quietly = TRUE)
-  ) {
+  if (cores <= 1L) {
     return(lapply(paths, fetch_stac_one))
   }
-  return(parallel::mclapply(
-    paths,
-    fetch_stac_one,
-    mc.cores = cores,
-    mc.preschedule = TRUE
-  ))
+  if (requireNamespace("mirai", quietly = TRUE)) {
+    return(fetch_stac_many_mirai(paths, cores))
+  }
+  if (
+    .Platform$OS.type != "windows" &&
+      requireNamespace("parallel", quietly = TRUE)
+  ) {
+    return(parallel::mclapply(
+      paths,
+      fetch_stac_one,
+      mc.cores = cores,
+      mc.preschedule = TRUE
+    ))
+  }
+  return(lapply(paths, fetch_stac_one))
+}
+
+# mirai backend: persistent daemons, stacbuildr loaded on each (the dev version
+# when running under pkgload::load_all(), else the installed package).
+fetch_stac_many_mirai <- function(paths, cores) {
+  mirai::daemons(cores)
+  dev <- requireNamespace("pkgload", quietly = TRUE) &&
+    pkgload::is_dev_package("stacbuildr")
+  pkg_dir <- system.file(package = "stacbuildr")
+  mirai::everywhere(
+    if (dev) {
+      pkgload::load_all(pkg_dir, quiet = TRUE)
+    } else {
+      library(stacbuildr)
+    },
+    dev = dev,
+    pkg_dir = pkg_dir
+  )
+  results <- mirai::collect_mirai(mirai::mirai_map(paths, fetch_stac_one))
+  # a dead daemon yields a miraiError instead of a document — treat as missing
+  return(lapply(results, function(r) {
+    if (inherits(r, "miraiError")) NULL else r
+  }))
 }
 
 # Resolve an href against the base of the document that contains it.  Returns

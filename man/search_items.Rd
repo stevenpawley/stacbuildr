@@ -99,8 +99,10 @@ For searching a STAC \emph{API} (Planetary Computer, Earth Search, ...) use the
 A static catalog has no index, so searching costs one read per catalog,
 collection, and item document. Subtrees whose collection \code{extent} cannot
 match the \code{bbox}/\code{datetime} query are pruned before their items are read,
-and documents at each tree level are fetched in parallel (up to
-\code{getOption("stacbuildr.fetch.cores", 8)} workers; set it to \code{1} to disable).
+and documents at each tree level are fetched in parallel — via the
+\pkg{mirai} package when installed (cross-platform, including Windows),
+otherwise via \code{parallel::mclapply()} on Unix — with up to
+\code{getOption("stacbuildr.fetch.cores", 8)} workers (set it to \code{1} to disable).
 This is fast for local catalogs and small-to-medium remote ones; for very
 large remote catalogs, prefer tight \code{bbox}/\code{datetime} filters, or convert
 the items to GeoParquet and query with DuckDB.

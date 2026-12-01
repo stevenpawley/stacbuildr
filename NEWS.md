@@ -58,13 +58,14 @@
   covering the range when searching. Integration tests run against the deployed
   OpenLandMap static catalog (skipped offline/CRAN).
 
-* `search_items()` now fetches the documents at each tree level in parallel
-  (`parallel::mclapply`, up to `getOption("stacbuildr.fetch.cores", 8)` workers;
-  set to `1` to disable; sequential on Windows), and prunes child collections
-  outside a `collections` filter — with a fallback re-walk when pruning yields
-  no match, since an item's `collection` can differ from its container's id.
-  On the deployed OpenLandMap root catalog (104 child collections) a filtered
-  search went from ~77s to ~14s.
+* `search_items()` now fetches the documents at each tree level in parallel,
+  using the `mirai` package when installed (cross-platform, including Windows;
+  falls back to `parallel::mclapply()` on Unix), with up to
+  `getOption("stacbuildr.fetch.cores", 8)` workers (set to `1` to disable), and
+  prunes child collections outside a `collections` filter — with a fallback
+  re-walk when pruning yields no match, since an item's `collection` can differ
+  from its container's id. On the deployed OpenLandMap root catalog (104 child
+  collections) a filtered search went from ~77s to ~14s.
 
 ## Improvements
 

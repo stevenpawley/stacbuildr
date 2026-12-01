@@ -150,11 +150,12 @@ A static catalog has no index, so a search costs one read per catalog,
 collection, and item document — over HTTP, latency dominates. Two things keep
 this manageable: subtrees whose collection `extent` cannot match the
 `bbox`/`datetime` query are pruned before their items are read, and documents
-at each tree level are fetched in parallel (up to
-`getOption("stacbuildr.fetch.cores", 8)` workers; set to `1` to disable). That
-makes search fast for local catalogs and small-to-medium remote ones. For very
-large remote catalogs, use tight spatial/temporal filters, or convert the
-items to GeoParquet and query them with DuckDB instead.
+at each tree level are fetched in parallel — via the `mirai` package when
+installed (cross-platform, including Windows), otherwise via `parallel` on
+Unix — with up to `getOption("stacbuildr.fetch.cores", 8)` workers (set to `1`
+to disable). That makes search fast for local catalogs and small-to-medium
+remote ones. For very large remote catalogs, use tight spatial/temporal
+filters, or convert the items to GeoParquet and query them with DuckDB instead.
 
 ## Static catalogs vs STAC APIs
 
