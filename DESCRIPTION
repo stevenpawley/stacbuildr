@@ -58,6 +58,7 @@ Collate:
     'extension-datacube.R'
     'extension-pointcloud.R'
     'extension-projection.R'
+    'extension-objects.R'
     'integrations.R'
     'integrations-lidr.R'
     'thumbnail.R'

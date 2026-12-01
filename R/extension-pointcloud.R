@@ -16,13 +16,14 @@
 #'   suggests `"lidar"`, `"eopc"`, `"radar"`, `"sonar"`, and `"other"`; any
 #'   other value is accepted with a warning.
 #' @param schemas (list, optional) A list of Schema objects created with
-#'   [pc_schema()], defining the dimensions/channels of the point cloud in
-#'   order.
+#'   [pc_schema()], or plain lists in the `pc:schemas` JSON form, defining the
+#'   dimensions/channels of the point cloud in order.
 #' @param density (numeric, optional) The number of points per square unit
 #'   area, in the units of the data's own coordinate reference system. Must be
 #'   greater than or equal to 0.
 #' @param statistics (list, optional) A list of Stats objects created with
-#'   [pc_statistic()], giving per-channel statistics.
+#'   [pc_statistic()], or plain lists in the `pc:statistics` JSON form, giving
+#'   per-channel statistics.
 #' @param asset_key (character, optional) If provided, adds the point cloud
 #'   fields to a specific asset rather than to the item properties. Useful when
 #'   an item bundles several point cloud files that differ in point count,
@@ -123,32 +124,15 @@ add_pointcloud_extension <- function(
     }
   }
   if (!is.null(schemas)) {
-    if (!is.list(schemas) || length(schemas) == 0) {
-      cli::cli_abort("'schemas' must be a non-empty list of pc_schema objects")
-    }
-    for (i in seq_along(schemas)) {
-      if (!inherits(schemas[[i]], "pc_schema")) {
-        cli::cli_abort(c(
-          "'schemas[[{i}]]' is not a valid Schema object",
-          i = "Create them with {.fn pc_schema}"
-        ))
-      }
-    }
+    schemas <- stac_plain_objects(schemas, as_pc_schema, "schemas", "Schema")
   }
   if (!is.null(statistics)) {
-    if (!is.list(statistics) || length(statistics) == 0) {
-      cli::cli_abort(
-        "'statistics' must be a non-empty list of pc_statistic objects"
-      )
-    }
-    for (i in seq_along(statistics)) {
-      if (!inherits(statistics[[i]], "pc_statistic")) {
-        cli::cli_abort(c(
-          "'statistics[[{i}]]' is not a valid Stats object",
-          i = "Create them with {.fn pc_statistic}"
-        ))
-      }
-    }
+    statistics <- stac_plain_objects(
+      statistics,
+      as_pc_statistic,
+      "statistics",
+      "Stats"
+    )
   }
   item <- add_stac_extension(item, "pointcloud")
   fields <- list()

@@ -154,6 +154,20 @@ STAC 1.1 defines for every band-level extension, and moved its own fields
 behind an `eo:` prefix — hence `eo:common_name` rather than `common_name` in
 the output. The `eo_band()` arguments keep their short names.
 
+The prefix is what you see when you look at the stored value, because the
+objects inside an extension field are held exactly as they are written to JSON:
+
+```{r}
+item$assets$red$extra_fields$bands[[1]]
+```
+
+The constructors are the input side of that split. `eo_band()` (and
+`raster_band()`, `table_column()` and the rest) checks what you hand it, and the
+value is then stored as the plain list that serialises to the JSON above — so
+the same fields come back whether you built the item in R or read it off disk
+with `read_stac()`, and any property this package does not model is carried
+through untouched.
+
 `common_name` is checked against the STAC common band names (`"coastal"`,
 `"blue"`, `"green"`, `"red"`, `"rededge"`, `"nir"`, `"swir16"`, `"lwir11"`,
 and so on). It is what lets a client ask for "the red band" without knowing that
@@ -185,8 +199,8 @@ Where EO describes the *physics* of a band, the
 *pixels*: data type, nodata value, ground sample distance, and the scale/offset
 needed to turn stored integers into physical units.
 
-`raster_band()` is an S3 object rather than a plain list, so typos in
-`data_type` are caught as they are written.
+`raster_band()` validates `data_type` and the other field names as they are
+written, so a typo is caught at the call rather than in the output.
 
 ```{r}
 red_band <- raster_band(

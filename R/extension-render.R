@@ -179,8 +179,8 @@ as.list.render_object <- function(x, ...) {
 #' @param item A STAC Item (`stac_item`) or Collection (`stac_collection`)
 #'   object.
 #' @param renders (named list, required) A named list of render objects
-#'   created with [render_object()]. Names are used as render keys and must
-#'   be unique.
+#'   created with [render_object()], or plain lists in the `renders` JSON form.
+#'   Names are used as render keys and must be unique.
 #'
 #' @details
 #' ## Extension Schema URI
@@ -286,11 +286,7 @@ validate_render_named_list <- function(x) {
   if (any(duplicated(nms))) {
     cli::cli_abort("'renders' must not contain duplicate names")
   }
-  not_cls <- !vapply(x, inherits, logical(1), "render_object")
-  if (any(not_cls)) {
-    cli::cli_abort("All elements of 'renders' must be render_object objects")
-  }
-  return(x)
+  return(stac_plain_objects(x, as_render_object, "renders", "render_object"))
 }
 
 

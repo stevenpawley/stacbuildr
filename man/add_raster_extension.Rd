@@ -9,13 +9,17 @@ add_raster_extension(item, bands, asset_key = NULL)
 \arguments{
 \item{item}{A STAC Item object created with \code{stac_item()}.}
 
-\item{bands}{A list of band objects created with \code{raster_band()}. Each band
-describes the characteristics of a single raster band (or layer). If the
-asset has multiple bands, provide a list with one entry per band in order.}
+\item{bands}{A list of band objects created with \code{raster_band()}, or plain
+lists in the \code{bands} JSON form (e.g. \code{list(data_type = "uint16", "raster:scale" = 0.0001)}). Each band describes the characteristics of a
+single raster band (or layer). If the asset has multiple bands, provide a
+list with one entry per band in order.}
 
 \item{asset_key}{(character, optional) If provided, adds the bands to a
 specific asset rather than to the item properties. Useful when different
-assets have different band structures.}
+assets have different band structures. Note that under STAC 1.1.0 core,
+\code{bands} in item \code{properties} is only valid when at least one asset also
+declares \code{bands}, so passing \code{asset_key} is recommended; a warning is
+raised when bands are written to properties with no asset bands.}
 }
 \value{
 The modified STAC Item with raster extension fields added.

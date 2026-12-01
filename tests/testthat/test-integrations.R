@@ -77,7 +77,7 @@ test_that("item_from_terra adds raster extension with 6 band objects", {
   bands <- item$assets$data$extra_fields$bands
   expect_length(bands, 6)
   expect_equal(bands[[1]]$data_type, "uint8")
-  expect_equal(bands[[1]]$spatial_resolution, 28.5)
+  expect_equal(bands[[1]][["raster:spatial_resolution"]], 28.5)
 })
 
 test_that("item_from_terra skips raster extension when add_raster_bands is FALSE", {

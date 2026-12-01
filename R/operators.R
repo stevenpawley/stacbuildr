@@ -119,6 +119,7 @@ compact_nulls <- function(x) {
 #
 # @keywords internal
 set_bands <- function(item, bands, asset_key = NULL) {
+  bands <- stac_plain_bands(bands)
   if (!is.null(asset_key)) {
     if (is.null(item$assets[[asset_key]])) {
       cli::cli_abort("Asset '{asset_key}' does not exist in item")

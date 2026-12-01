@@ -15,9 +15,10 @@ add_eo_extension(
 \arguments{
 \item{item}{A STAC Item object created with \code{stac_item()}.}
 
-\item{bands}{(list, optional) A list of band objects created with \code{eo_band()}.
-Each band describes the characteristics of a spectral band. If the asset has
-multiple bands, provide a list with one entry per band in order.}
+\item{bands}{(list, optional) A list of band objects created with \code{eo_band()},
+or plain lists in the \code{bands} JSON form (e.g. \code{list(name = "B1", "eo:common_name" = "coastal")}). Each band describes the characteristics of
+a spectral band. If the asset has multiple bands, provide a list with one
+entry per band in order.}
 
 \item{cloud_cover}{(numeric, optional) Estimate of cloud cover as a
 percentage (0-100). Should only include valid data regions, excluding nodata
@@ -30,7 +31,10 @@ available, should not be provided.}
 \item{asset_key}{(character, optional) If provided, adds the bands to a specific
 asset rather than to the item properties. The cloud_cover and snow_cover
 properties will always be added to item properties (not assets) as they
-typically apply to the entire scene.}
+typically apply to the entire scene. Note that under STAC 1.1.0 core,
+\code{bands} in item \code{properties} is only valid when at least one asset also
+declares \code{bands}, so passing \code{asset_key} is recommended; a warning is
+raised when bands are written to properties with no asset bands.}
 }
 \value{
 The modified STAC Item with EO extension fields added.

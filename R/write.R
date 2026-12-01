@@ -8,12 +8,12 @@
 #'   or `stac_collection()`.
 #' @param path (character, required) Root directory path where the catalog should
 #'   be written. Will be created if it doesn't exist.
-#' @param catalog_type (character, optional) Link layout: 
+#' @param catalog_type (character, optional) Link layout:
 #'   - `"self-contained"` uses relative links without `self` links. This makes the
 #'     catalog portable because `self` has to refer to an absolute file path;
-#'   - `"relative"`  adds an absolute `self` link to the root. Identical to 
+#'   - `"relative"`  adds an absolute `self` link to the root. Identical to
 #'     `"self-contained"` except the root catalog gets one absolute `self` link
-#'     built from the `base_url`; 
+#'     built from the `base_url`;
 #'   - `"absolute"` uses absolute URLs throughout. This is where every link is a
 #'     full URL starting at `base_url`. Remote clients need absolute.
 #'   The latter two require `base_url`. Default is `"self-contained"`.
@@ -112,7 +112,7 @@ write_stac <- function(
     is_root = TRUE,
     parent_href = NULL
   )
-  
+
   cli::cli_alert_success("STAC catalog written to {.file {path}}")
   return(invisible(path))
 }
@@ -287,7 +287,7 @@ write_catalog_recursive <- function(
   } else {
     "catalog.json"
   }
-  
+
   # The root_href is:
   # - base_url/catalog.json for absolute
   # - ./catalog.json for relative and self-contained
@@ -300,7 +300,7 @@ write_catalog_recursive <- function(
       paste0("./", catalog_file)
     }
   } else if (catalog_type != "absolute") {
-    # for non-absolute catalog type, the children's href is ../ (repeated by depth) 
+    # for non-absolute catalog type, the children's href is ../ (repeated by depth)
     root_href <- paste0(strrep("../", depth), root_file)
   }
 
@@ -454,7 +454,9 @@ update_catalog_links <- function(
     catalog_file <- "catalog.json"
   }
 
-  self_href <- if (catalog_type == "absolute" || (catalog_type == "relative" && is_root)) {
+  self_href <- if (
+    catalog_type == "absolute" || (catalog_type == "relative" && is_root)
+  ) {
     paste0(base_url, "/", catalog_file)
   } else {
     NULL
@@ -466,18 +468,18 @@ update_catalog_links <- function(
     },
     catalog$links
   )
-  
+
   if (!is.null(self_href)) {
     catalog <- add_self_link(catalog, self_href)
   }
-  
+
   catalog$links <- Filter(
     function(x) {
       return(x$rel != "root")
     },
     catalog$links
   )
-  
+
   catalog <- add_root_link(catalog, root_href, title = root_title)
 
   if (!is_root && !is.null(parent_href)) {
@@ -489,7 +491,7 @@ update_catalog_links <- function(
     )
     catalog <- add_parent_link(catalog, parent_href, title = parent_title)
   }
-  
+
   stored_children <- attr(catalog, "stac_children")
   if (!is.null(stored_children) && length(stored_children) > 0) {
     attached_ids <- names(stored_children)
@@ -497,14 +499,14 @@ update_catalog_links <- function(
     # were never attached (e.g. read back from disk) are kept as-is.
     catalog$links <- Filter(
       function(x) {
-        return(!(
-          x$rel == "child" &&
-            stac_child_id_from_link(x) %in% attached_ids
-        ))
+        return(
+          !(x$rel == "child" &&
+            stac_child_id_from_link(x) %in% attached_ids)
+        )
       },
       catalog$links
     )
-    
+
     for (child_id in names(stored_children)) {
       child <- stored_children[[child_id]]
       if (inherits(child, "stac_collection")) {
@@ -512,13 +514,13 @@ update_catalog_links <- function(
       } else {
         child_file <- "catalog.json"
       }
-      
+
       if (catalog_type == "absolute") {
         child_href <- paste0(base_url, "/", child_id, "/", child_file)
       } else {
         child_href <- paste0("./", child_id, "/", child_file)
       }
-      
+
       catalog <- add_link(
         catalog,
         rel = "child",
@@ -528,9 +530,9 @@ update_catalog_links <- function(
       )
     }
   }
-  
+
   stored_items <- attr(catalog, "stac_items")
-  
+
   if (!is.null(stored_items) && length(stored_items) > 0) {
     attached_ids <- vapply(
       stored_items,
@@ -539,19 +541,19 @@ update_catalog_links <- function(
       },
       character(1)
     )
-    
+
     # Only remove item links for attached items; links to resources that were
     # never attached (e.g. read back from disk) are kept as-is.
     catalog$links <- Filter(
       function(x) {
-        return(!(
-          x$rel == "item" &&
-            stac_id_from_link(x) %in% attached_ids
-        ))
+        return(
+          !(x$rel == "item" &&
+            stac_id_from_link(x) %in% attached_ids)
+        )
       },
       catalog$links
     )
-    
+
     for (item in stored_items) {
       if (catalog_type == "absolute") {
         item_href <- paste0(base_url, "/", item$id, "/", item$id, ".json")
@@ -905,6 +907,24 @@ strip_stored_objects <- function(stac_obj) {
 #' The returned object is fully usable with all package functions, completing
 #' the write/read round-trip.
 #'
+#' @details
+#' Reading is a parse and nothing more. The objects inside an extension field --
+#' the entries of `bands`, `table:columns`, `classification:classes`,
+#' `pc:schemas`, `cube:dimensions`, `renders`, `sci:publications` and so on --
+#' are held as the plain lists that serialise to their JSON form, exactly as
+#' [write_stac()] stores them, so every field comes back as it was written:
+#'
+#' * fields of any extension, including ones this package does not model, are
+#'   preserved verbatim at any nesting depth;
+#' * a file whose entries would not satisfy a constructor still reads without
+#'   error or loss -- nothing is rebuilt, so nothing can be silently dropped;
+#' * re-writing a read object reproduces the file.
+#'
+#' The typed layer is an input and display view. `eo_band()`, `table_column()`
+#' and friends are what the `add_*_extension()` functions validate against, and
+#' `print()` on an Item lists the bands and other extension entries it holds;
+#' the stored values themselves stay plain.
+#'
 #' @param file (character, required) Path to the STAC JSON file.
 #'
 #' @return An S3 object of class `stac_catalog`, `stac_collection`, or
@@ -945,7 +965,10 @@ read_stac <- function(file) {
 #'
 #' @noRd
 parse_stac_item <- function(parsed) {
-  props <- parsed$properties %||% list()
+  # A JSON array of scalars parses as a list of length-1 values while the
+  # writers hold such fields as vectors, so flatten them back: the read model
+  # then matches the built model, and re-writing the item reproduces the file.
+  props <- flatten_json_scalars(parsed$properties) %||% list()
 
   # Extract datetime fields for the constructor's validation, but leave them
   # in `props` as well: assigning an existing key keeps its position, so the
@@ -975,9 +998,9 @@ parse_stac_item <- function(parsed) {
     collection = parsed$collection
   )
 
-  # JSON carries no S3 classes, so rebuild the extension objects (bands,
-  # table:columns, ...) that the writers serialised from them
-  return(restore_read_classes(item))
+  # Extension sub-objects are stored as plain lists (see extension-objects.R),
+  # so the parsed JSON *is* the in-memory form and nothing has to be rebuilt
+  return(item)
 }
 
 
@@ -1091,9 +1114,7 @@ parse_stac_collection <- function(parsed) {
     )
   )
 
-  # JSON carries no S3 classes, so rebuild the extension objects that the
-  # writers serialised from them (in assets and item_assets)
-  return(restore_read_classes(collection))
+  return(collection)
 }
 
 

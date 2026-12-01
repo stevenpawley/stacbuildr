@@ -8,11 +8,13 @@
 #'
 #' @param item A STAC Item object created with `stac_item()`.
 #' @param dimensions (named list, optional) A named list of dimension objects
-#'   created with `cube_dimension()`. Names are used as the dimension keys
-#'   (e.g. `"x"`, `"y"`, `"time"`) and must be unique.
+#'   created with `cube_dimension()`, or plain lists in the `cube:dimensions`
+#'   JSON form. Names are used as the dimension keys (e.g. `"x"`, `"y"`,
+#'   `"time"`) and must be unique.
 #' @param variables (named list, optional) A named list of variable objects
-#'   created with `cube_variable()`. Names are used as the variable keys and
-#'   must be unique, and must not clash with any name used in `dimensions`.
+#'   created with `cube_variable()`, or plain lists in the `cube:variables` JSON
+#'   form. Names are used as the variable keys and must be unique, and must not
+#'   clash with any name used in `dimensions`.
 #' @param asset_key (character, optional) If provided, adds the datacube
 #'   fields to a specific asset rather than to the item properties. Useful
 #'   when different assets within an item (e.g. separate NetCDF files)
@@ -102,6 +104,7 @@ add_datacube_extension <- function(
     dimensions <- validate_cube_named_list(
       dimensions,
       "dimensions",
+      as_cube_dimension,
       "cube_dimension"
     )
   }
@@ -109,6 +112,7 @@ add_datacube_extension <- function(
     variables <- validate_cube_named_list(
       variables,
       "variables",
+      as_cube_variable,
       "cube_variable"
     )
   }
@@ -147,7 +151,7 @@ add_datacube_extension <- function(
 
 
 #' @noRd
-validate_cube_named_list <- function(x, arg_name, class_name) {
+validate_cube_named_list <- function(x, arg_name, as_object, what) {
   if (!is.list(x) || length(x) == 0) {
     cli::cli_abort("'{arg_name}' must be a non-empty named list")
   }
@@ -158,11 +162,7 @@ validate_cube_named_list <- function(x, arg_name, class_name) {
   if (any(duplicated(nms))) {
     cli::cli_abort("'{arg_name}' must not contain duplicate names")
   }
-  not_cls <- !vapply(x, inherits, logical(1), class_name)
-  if (any(not_cls)) {
-    cli::cli_abort("All elements of '{arg_name}' must be {class_name} objects")
-  }
-  return(x)
+  return(stac_plain_objects(x, as_object, arg_name, what))
 }
 
 

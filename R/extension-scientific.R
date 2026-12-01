@@ -26,8 +26,8 @@
 #'   specific citation style is required, but the citation should contain
 #'   enough information to uniquely identify the publication.
 #' @param publications (list, optional) A list of [scientific_publication()]
-#'   objects describing related publications that reference or describe the
-#'   data.
+#'   objects, or plain lists in the `sci:publications` JSON form, describing
+#'   related publications that reference or describe the data.
 #'
 #' @details
 #' ## Extension Schema URI
@@ -114,22 +114,12 @@ add_scientific_extension <- function(
     }
   }
   if (!is.null(publications)) {
-    if (!is.list(publications) || length(publications) == 0) {
-      cli::cli_abort(
-        "'publications' must be a non-empty list of scientific_publication objects"
-      )
-    }
-    not_pub <- !vapply(
+    publications <- stac_plain_objects(
       publications,
-      inherits,
-      logical(1),
+      as_scientific_publication,
+      "publications",
       "scientific_publication"
     )
-    if (any(not_pub)) {
-      cli::cli_abort(
-        "All elements of 'publications' must be scientific_publication objects"
-      )
-    }
   }
   item <- add_stac_extension(item, "scientific")
   if (!is.null(doi)) {

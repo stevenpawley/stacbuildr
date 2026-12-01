@@ -13,7 +13,7 @@ test_that("eo_band exposes standard fields with $ and extensions via extra_field
   expect_equal(band$extra_fields$`raster:scale`, 1e-4)
 })
 
-test_that("EO bands remain S3 until serialization", {
+test_that("EO bands are stored as their plain JSON form", {
   item <- stac_item(
     id = "eo",
     geometry = list(type = "Point", coordinates = c(0, 0)),
@@ -22,7 +22,11 @@ test_that("EO bands remain S3 until serialization", {
   ) |>
     add_eo_extension(bands = list(eo_band("B4", "red")))
 
-  expect_true(inherits(item$properties$bands[[1]], "eo_band"))
+  # The class is an input and display view only: extension sub-objects live in
+  # the item as the plain lists that serialise to the same JSON a reader gets
+  # back, so a round-trip needs no class reconstruction.
+  expect_false(inherits(item$properties$bands[[1]], "eo_band"))
+  expect_named(item$properties$bands[[1]], c("name", "eo:common_name"))
 
   json <- jsonlite::fromJSON(
     jsonlite::toJSON(as.list(item), auto_unbox = TRUE),

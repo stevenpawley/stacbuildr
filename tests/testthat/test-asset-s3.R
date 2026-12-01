@@ -12,7 +12,7 @@ test_that("assets remain S3 through extensions and disk round trips", {
     asset_key = "data"
   )
   expect_true(inherits(item$assets$data, "stac_asset"))
-  expect_equal(item$assets$data$extra_fields$bands[[1]]$scale, 0.1)
+  expect_equal(item$assets$data$extra_fields$bands[[1]][["raster:scale"]], 0.1)
   path <- withr::local_tempfile(fileext = ".json")
   write_item(item, path)
   restored <- read_stac(path)

@@ -9,9 +9,11 @@
 #' transforms, and statistics.
 #'
 #' @param item A STAC Item object created with `stac_item()`.
-#' @param bands A list of band objects created with `raster_band()`. Each band
-#'   describes the characteristics of a single raster band (or layer). If the
-#'   asset has multiple bands, provide a list with one entry per band in order.
+#' @param bands A list of band objects created with `raster_band()`, or plain
+#'   lists in the `bands` JSON form (e.g. `list(data_type = "uint16",
+#'   "raster:scale" = 0.0001)`). Each band describes the characteristics of a
+#'   single raster band (or layer). If the asset has multiple bands, provide a
+#'   list with one entry per band in order.
 #' @param asset_key (character, optional) If provided, adds the bands to a
 #'   specific asset rather than to the item properties. Useful when different
 #'   assets have different band structures. Note that under STAC 1.1.0 core,
@@ -141,19 +143,6 @@
 add_raster_extension <- function(item, bands, asset_key = NULL) {
   if (!inherits(item, "stac_item")) {
     cli::cli_abort("'item' must be a stac_item object")
-  }
-  if (!is.list(bands)) {
-    cli::cli_abort("'bands' must be a list of band objects")
-  }
-  if (
-    length(bands) == 1 &&
-      is.list(bands[[1]]) &&
-      !inherits(bands[[1]], "raster_band")
-  ) {
-    cli::cli_abort(c(
-      "'bands' appears to be double-wrapped.",
-      i = "Use bands = band_from_file(...), not bands = list(band_from_file(...))."
-    ))
   }
   item <- add_stac_extension(item, "raster")
   return(set_bands(item, bands, asset_key = asset_key))

@@ -17,7 +17,8 @@ add_table_extension(
 \item{item}{A STAC Item object created with \code{stac_item()}.}
 
 \item{columns}{(list, optional) A list of column objects created with
-\code{table_column()}, one entry per column in the table.}
+\code{table_column()}, or plain lists in the \code{table:columns} JSON form (e.g.
+\code{list(name = "id", type = "int64")}), one entry per column in the table.}
 
 \item{primary_geometry}{(character, optional) The name of the column that
 holds the primary geometry, for use by libraries such as geopandas or

@@ -8,7 +8,8 @@
 #'
 #' @param item A STAC Item object created with `stac_item()`.
 #' @param columns (list, optional) A list of column objects created with
-#'   `table_column()`, one entry per column in the table.
+#'   `table_column()`, or plain lists in the `table:columns` JSON form (e.g.
+#'   `list(name = "id", type = "int64")`), one entry per column in the table.
 #' @param primary_geometry (character, optional) The name of the column that
 #'   holds the primary geometry, for use by libraries such as geopandas or
 #'   `sf` when a table has multiple geometry columns.
@@ -124,15 +125,12 @@ add_table_extension <- function(
     )
   }
   if (!is.null(columns)) {
-    if (!is.list(columns) || length(columns) == 0) {
-      cli::cli_abort(
-        "'columns' must be a non-empty list of table_column objects"
-      )
-    }
-    not_col <- !vapply(columns, inherits, logical(1), "table_column")
-    if (any(not_col)) {
-      cli::cli_abort("All elements of 'columns' must be table_column objects")
-    }
+    columns <- stac_plain_objects(
+      columns,
+      as_table_column,
+      "columns",
+      "table_column"
+    )
   }
   if (!is.null(primary_geometry)) {
     if (!is.character(primary_geometry) || length(primary_geometry) != 1) {

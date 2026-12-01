@@ -22,11 +22,14 @@
 #'
 #' @param item A STAC Item object created with `stac_item()`.
 #' @param classes (list, optional) A list of class objects created with
-#'   `classification_class()`. Use this for simple thematic classifications
-#'   where each integer pixel value maps to a named category.
+#'   `classification_class()`, or plain lists in the `classification:classes`
+#'   JSON form. Use this for simple thematic classifications where each integer
+#'   pixel value maps to a named category.
 #' @param bitfields (list, optional) A list of bitfield objects created with
-#'   `classification_bitfield()`. Use this for packed bitmask bands where
-#'   multiple classification flags are encoded within a single integer value.
+#'   `classification_bitfield()`, or plain lists in the
+#'   `classification:bitfields` JSON form. Use this for packed bitmask bands
+#'   where multiple classification flags are encoded within a single integer
+#'   value.
 #' @param asset_key (character, optional) If provided, attaches the
 #'   classification metadata to a specific asset rather than to the item-level
 #'   properties. The asset must already exist in the item.
@@ -135,25 +138,20 @@ add_classification_extension <- function(
   if (is.null(classes) && is.null(bitfields)) {
     cli::cli_abort("At least one of 'classes' or 'bitfields' must be provided")
   }
-  if (
-    !is.null(classes) &&
-      (!is.list(classes) ||
-        !all(vapply(classes, inherits, logical(1), "classification_class")))
-  ) {
-    cli::cli_abort("'classes' must be a list of classification_class objects")
+  if (!is.null(classes)) {
+    classes <- stac_plain_objects(
+      classes,
+      as_classification_class,
+      "classes",
+      "classification_class"
+    )
   }
-  if (
-    !is.null(bitfields) &&
-      (!is.list(bitfields) ||
-        !all(vapply(
-          bitfields,
-          inherits,
-          logical(1),
-          "classification_bitfield"
-        )))
-  ) {
-    cli::cli_abort(
-      "'bitfields' must be a list of classification_bitfield objects"
+  if (!is.null(bitfields)) {
+    bitfields <- stac_plain_objects(
+      bitfields,
+      as_classification_bitfield,
+      "bitfields",
+      "classification_bitfield"
     )
   }
   item <- add_stac_extension(item, "classification")

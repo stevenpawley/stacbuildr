@@ -142,7 +142,7 @@ test_that("add_render_extension errors on duplicate render keys", {
 test_that("add_render_extension errors when elements are not render objects", {
   expect_error(
     add_render_extension(make_item(), renders = list(rgb = "not a render")),
-    "All elements of 'renders' must be render_object objects"
+    "is not a valid render_object object"
   )
 })
 
@@ -184,7 +184,7 @@ test_that("add_render_extension writes renders to item properties", {
     )
 
   expect_length(item$properties$renders, 1)
-  expect_equal(item$properties$renders$rgb$assets, c("B4", "B3", "B2"))
+  expect_equal(item$properties$renders$rgb$assets, list("B4", "B3", "B2"))
 })
 
 test_that("add_render_extension writes renders to collection extra_fields", {
@@ -196,7 +196,7 @@ test_that("add_render_extension writes renders to collection extra_fields", {
     )
 
   expect_length(collection$extra_fields$renders, 1)
-  expect_equal(collection$extra_fields$renders$rgb$assets, c("B4", "B3", "B2"))
+  expect_equal(collection$extra_fields$renders$rgb$assets, list("B4", "B3", "B2"))
 })
 
 test_that("add_render_extension merges and overwrites render objects", {
@@ -214,6 +214,6 @@ test_that("add_render_extension merges and overwrites render objects", {
     )
 
   expect_length(item$properties$renders, 2)
-  expect_equal(item$properties$renders$rgb$assets, c("B4", "B3", "B2"))
-  expect_equal(item$properties$renders$ndvi$assets, c("B5", "B4"))
+  expect_equal(item$properties$renders$rgb$assets, list("B4", "B3", "B2"))
+  expect_equal(item$properties$renders$ndvi$assets, list("B5", "B4"))
 })

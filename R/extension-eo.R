@@ -12,9 +12,11 @@
 #' EO-specific band fields carry an `eo:` prefix.
 #'
 #' @param item A STAC Item object created with `stac_item()`.
-#' @param bands (list, optional) A list of band objects created with `eo_band()`.
-#'   Each band describes the characteristics of a spectral band. If the asset has
-#'   multiple bands, provide a list with one entry per band in order.
+#' @param bands (list, optional) A list of band objects created with `eo_band()`,
+#'   or plain lists in the `bands` JSON form (e.g. `list(name = "B1",
+#'   "eo:common_name" = "coastal")`). Each band describes the characteristics of
+#'   a spectral band. If the asset has multiple bands, provide a list with one
+#'   entry per band in order.
 #' @param cloud_cover (numeric, optional) Estimate of cloud cover as a
 #'   percentage (0-100). Should only include valid data regions, excluding nodata
 #'   areas. If not available or cannot be calculated, should not be provided.
@@ -204,9 +206,6 @@ add_eo_extension <- function(
     item$properties[["eo:snow_cover"]] <- snow_cover
   }
   if (!is.null(bands)) {
-    if (!is.list(bands)) {
-      cli::cli_abort("'bands' must be a list of band objects")
-    }
     item <- set_bands(item, bands, asset_key = asset_key)
   }
   return(item)
