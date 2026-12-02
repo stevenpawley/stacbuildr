@@ -122,7 +122,7 @@ test_that("add_scientific_extension errors when publications is an empty list", 
 test_that("add_scientific_extension errors when publications contains non-publication objects", {
   expect_error(
     add_scientific_extension(make_item(), publications = list("not a pub")),
-    "scientific_publication objects"
+    "not a valid scientific_publication object"
   )
 })
 

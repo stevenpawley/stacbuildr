@@ -78,7 +78,7 @@ test_that("add_table_extension errors when all fields are NULL", {
 test_that("add_table_extension errors when columns is not a list of table_column objects", {
   expect_error(
     add_table_extension(make_item(), columns = list("not a column")),
-    "table_column objects"
+    "not a valid table_column object"
   )
   expect_error(
     add_table_extension(make_item(), columns = list()),

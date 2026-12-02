@@ -229,7 +229,7 @@ test_that("add_datacube_extension errors when elements are not cube_dimension ob
       make_item(),
       dimensions = list(x = "not a dimension")
     ),
-    "must be cube_dimension objects"
+    "not a valid cube_dimension object"
   )
 })
 
