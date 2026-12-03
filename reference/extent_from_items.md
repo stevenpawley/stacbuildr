@@ -3,6 +3,11 @@
 Calculates the spatial and temporal extent for a collection from a list
 of items.
 
+Non-spatial items (those with `geometry = NULL` and therefore no `bbox`)
+are skipped for the spatial extent with a message; their datetimes still
+count towards the temporal extent. If no item has a `bbox`, an error is
+raised.
+
 ## Usage
 
 ``` r

@@ -39,6 +39,18 @@ item <- stac_item(
 
 catalog <- catalog |>
   add_item(item)
+
+print(catalog, expand = TRUE)
+#> <STAC Catalog>
+#>   id           : environmental-data
+#>   title        : Environmental Data Catalog
+#>   stac_version : 1.1.0
+#>   description  : A collection of environmental data
+#>   ▾ links      : 1
+#>       └─ item       ./temperature/temperature.json
+#>     children   : 0
+#>   ▾ items      : 1
+#>       └─ temperature 2023-07-06T08:00:00Z
 ```
 
 ### PySTAC
@@ -92,7 +104,7 @@ online home.
 
 r_path <- file.path(tempdir(), "r-stac")
 write_stac(catalog, r_path, catalog_type = "self-contained", overwrite = TRUE)
-#> ✔ STAC catalog written to /tmp/RtmpidqNWq/r-stac
+#> ✔ STAC catalog written to /tmp/RtmpNQ5shY/r-stac
 catalog_rjson <- jsonlite::read_json(file.path(r_path, "catalog.json"))
 
 py_path <- file.path(tempdir(), "py-stac")
@@ -128,6 +140,9 @@ jsonlite::toJSON(catalog_rjson, pretty = TRUE, auto_unbox = TRUE)
 #>     }
 #>   ]
 #> }
+```
+
+``` r
 
 cat("\nPython json output: \n")
 #> 
@@ -162,6 +177,8 @@ jsonlite::toJSON(catalog_pyjson, pretty = TRUE, auto_unbox = TRUE)
 r_item <- jsonlite::read_json(file.path(r_path, "temperature", "temperature.json"))
 py_item <- jsonlite::read_json(file.path(py_path, "temperature", "temperature.json"))
 
+cat("R json output: \n")
+#> R json output:
 jsonlite::toJSON(r_item, pretty = TRUE, auto_unbox = TRUE)
 #> {
 #>   "type": "Feature",
@@ -199,6 +216,12 @@ jsonlite::toJSON(r_item, pretty = TRUE, auto_unbox = TRUE)
 #>     55
 #>   ]
 #> }
+```
+
+``` r
+
+cat("Pystac json output: \n")
+#> Pystac json output:
 jsonlite::toJSON(py_item, pretty = TRUE, auto_unbox = TRUE)
 #> {
 #>   "type": "Feature",
@@ -296,7 +319,7 @@ JSON:
 ``` r
 
 write_stac(catalog, r_path, catalog_type = "self-contained", overwrite = TRUE)
-#> ✔ STAC catalog written to /tmp/RtmpidqNWq/r-stac
+#> ✔ STAC catalog written to /tmp/RtmpNQ5shY/r-stac
 catalog_rjson <- jsonlite::read_json(file.path(r_path, "catalog.json"))
 
 catalog_py$normalize_hrefs(py_path)
@@ -357,6 +380,9 @@ jsonlite::toJSON(r_item, pretty = TRUE, auto_unbox = TRUE)
 #>     55
 #>   ]
 #> }
+```
+
+``` r
 
 cat("\nPython json output: \n")
 #> 

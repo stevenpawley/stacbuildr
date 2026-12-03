@@ -80,7 +80,10 @@ regenerated for `catalog_type` and the output layout, so custom child or
 Item hrefs already in the catalog are not preserved.
 
 `write_stac()` writes JSON only; it does not copy or move asset files.
-See
+Relative asset hrefs are interpreted relative to the new Item location
+and may no longer point to the original assets when a loaded tree is
+rewritten. Adjust the hrefs or arrange the asset files for the new
+layout before writing. See
 [`vignette("stac-catalog")`](https://stevenpawley.github.io/stacbuildr/articles/stac-catalog.md)
 for the complete writing model, directory layout, asset handling, and
 catalog-type comparison.

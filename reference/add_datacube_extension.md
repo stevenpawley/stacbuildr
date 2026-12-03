@@ -27,16 +27,17 @@ add_datacube_extension(
 - dimensions:
 
   (named list, optional) A named list of dimension objects created with
-  [`cube_dimension()`](https://stevenpawley.github.io/stacbuildr/reference/cube_dimension.md).
-  Names are used as the dimension keys (e.g. `"x"`, `"y"`, `"time"`) and
-  must be unique.
+  [`cube_dimension()`](https://stevenpawley.github.io/stacbuildr/reference/cube_dimension.md),
+  or plain lists in the `cube:dimensions` JSON form. Names are used as
+  the dimension keys (e.g. `"x"`, `"y"`, `"time"`) and must be unique.
 
 - variables:
 
   (named list, optional) A named list of variable objects created with
-  [`cube_variable()`](https://stevenpawley.github.io/stacbuildr/reference/cube_variable.md).
-  Names are used as the variable keys and must be unique, and must not
-  clash with any name used in `dimensions`.
+  [`cube_variable()`](https://stevenpawley.github.io/stacbuildr/reference/cube_variable.md),
+  or plain lists in the `cube:variables` JSON form. Names are used as
+  the variable keys and must be unique, and must not clash with any name
+  used in `dimensions`.
 
 - asset_key:
 

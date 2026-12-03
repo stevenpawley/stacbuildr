@@ -1,7 +1,7 @@
 # Create Raster Statistics Object
 
 Creates a statistics object for describing the distribution of pixel
-values in a raster band.
+values in a raster band. Supply at least one statistic.
 
 ## Usage
 
@@ -40,8 +40,8 @@ raster_statistics(
 
 ## Value
 
-An S3 raster statistics object. Access its fields with `$`, for example
-`stats$minimum` and `stats$valid_percent`.
+A plain named list in the statistics JSON form, with `NULL` fields
+dropped, for example `stats$minimum` and `stats$valid_percent`.
 
 ## Examples
 

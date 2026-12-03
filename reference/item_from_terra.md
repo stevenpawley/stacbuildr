@@ -102,6 +102,9 @@ A STAC Item object with the raster metadata.
 geometry and bbox. If your raster uses a different CRS, the geometry
 will be reprojected automatically when `reproject_to_wgs84 = TRUE`.
 
+Raster band nodata values are read from local source files when their
+original band indices can be determined. Otherwise, nodata is omitted.
+
 ## Examples
 
 ``` r

@@ -2,9 +2,9 @@
 
 Validates a STAC Catalog, Collection, or Item against the STAC
 specification. Checks for required fields, proper structure, and valid
-values. This is a fast, offline, hand-written validator; it deliberately
-covers things the published JSON schemas cannot express (see
-[`validate_stac_schema()`](https://stevenpawley.github.io/stacbuildr/reference/validate_stac_schema.md)):
+values. This is a fast, offline, hand-written validator; it checks
+selected rules, including requirements not enforced by the published
+JSON schemas:
 
 - GeoJSON geometry correctness per RFC 7946: position arity, finite
   numbers, WGS 84 longitude/latitude ranges, linear-ring closure, and
@@ -28,6 +28,18 @@ covers things the published JSON schemas cannot express (see
 - link and asset `href` values must be non-empty strings without
   whitespace or control characters (the schemas' `iri` formats are not
   enforced by ajv, so schema validation never checks href shape).
+
+- STAC 1.1 Item `properties$bands` is allowed only if an Item asset has
+  the exact `bands` key. Core `bands` arrays on Item properties, Item
+  and Collection assets, and Collection `item_assets` are checked for
+  shape, `name`, and fields from the common data-values schema. Empty
+  arrays are allowed; empty band objects are rejected by the
+  specification prose even though the schema permits them. Item Asset
+  templates may not have `href`. This check does not validate band
+  extension fields, other common metadata in bands, or all Item Asset
+  template requirements. The Item-level placement check follows the
+  published 1.1 schema, whose condition differs from the wording in the
+  STAC asset documentation.
 
 For authoritative validation against the exact JSON Schemas that define
 the specification, use

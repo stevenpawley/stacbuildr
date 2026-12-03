@@ -99,7 +99,8 @@ cube_dimension(
 
 ## Value
 
-A `cube_dimension` S3 object. Access fields with `$`.
+A plain named list in the dimension's JSON form, ready to store in the
+`cube:dimensions` field. Access fields with `$`.
 
 ## Details
 

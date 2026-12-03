@@ -45,6 +45,7 @@ automatically appended to the item's links list (per RFC 8574)."></head><body>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/stac-catalog.html">Building a STAC Catalog</a></li>
+    <li><a class="dropdown-item" href="../articles/stac-vector.html">Building a STAC Item from Vector Data</a></li>
     <li><a class="dropdown-item" href="../articles/stac-extensions.html">Describing Data with STAC Extensions</a></li>
     <li><a class="dropdown-item" href="../articles/pystac.html">Comparison with PySTAC</a></li>
   </ul></li>
@@ -112,8 +113,8 @@ enough information to uniquely identify the publication.</p></dd>
 
 <dt id="arg-publications">publications<a class="anchor" aria-label="anchor" href="#arg-publications"></a></dt>
 <dd><p>(list, optional) A list of <code><a href="scientific_publication.html">scientific_publication()</a></code>
-objects describing related publications that reference or describe the
-data.</p></dd>
+objects, or plain lists in the <code>sci:publications</code> JSON form, describing
+related publications that reference or describe the data.</p></dd>
 
 </dl></div>
     <div class="section level2">

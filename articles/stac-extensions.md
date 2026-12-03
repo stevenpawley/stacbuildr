@@ -9,11 +9,10 @@ An extension is two things:
 
 1.  A schema URI added to the Item’s `stac_extensions` array, which
     tells clients and validators which vocabulary is in play.
-2.  A set of prefixed fields (`eo:cloud_cover`, `raster:scale`,
+2.  A set of fields (`eo:cloud_cover`, `eo:bands`, `raster:bands`,
     `classification:classes`, …) placed either in the Item’s
     `properties`, on an individual asset, or — for anything describing a
-    single band — inside the `bands` array shared by every band-level
-    extension.
+    single band — inside the extension’s own band array.
 
 `stacbuildr` gives each supported extension an `add_*_extension()`
 function that handles both halves. You never edit `stac_extensions` by
@@ -93,7 +92,7 @@ add_eo_extension(
   bands = list(eo_band(name = "B6", common_name = "swir16")),
   asset_key = "swir"
 )
-#> Error in `set_bands()`:
+#> Error in `attach_bands()`:
 #> ! Asset 'swir' does not exist in item
 ```
 
@@ -143,13 +142,19 @@ item <- item |>
 
 item$properties[["eo:cloud_cover"]]
 #> [1] 12.5
-item$assets[["red"]]$extra_fields[["bands"]]
+item$assets[["red"]]$extra_fields[["eo:bands"]]
 #> [[1]]
-#> <EO Band>
-#>   name                   : B4
-#>   eo:common_name         : red
-#>   eo:center_wavelength   : 0.655 micrometres
-#>   eo:full_width_half_max : 0.037 micrometres
+#> [[1]]$name
+#> [1] "B4"
+#> 
+#> [[1]]$common_name
+#> [1] "red"
+#> 
+#> [[1]]$center_wavelength
+#> [1] 0.655
+#> 
+#> [[1]]$full_width_half_max
+#> [1] 0.037
 ```
 
 Note the pattern above: calling
@@ -157,13 +162,41 @@ Note the pattern above: calling
 several times is fine. The schema URI is only added once, and each call
 writes to a different place.
 
-Bands land in the asset’s `bands` array, not in an `eo:bands` array.
-Version 2.0.0 of the extension dropped `eo:bands` in favour of the
-single `bands` array STAC 1.1 defines for every band-level extension,
-and moved its own fields behind an `eo:` prefix — hence `eo:common_name`
-rather than `common_name` in the output. The
+Bands land in the asset’s `eo:bands` array. The EO extension targets
+v1.1.0, so its fields use their bare names — `common_name` rather than
+`eo:common_name` — exactly as the
 [`eo_band()`](https://stevenpawley.github.io/stacbuildr/reference/eo_band.md)
-arguments keep their short names.
+arguments are written.
+
+The stored value is held exactly as it serialises to JSON:
+
+``` r
+
+item$assets$red$extra_fields[["eo:bands"]][[1]]
+#> $name
+#> [1] "B4"
+#> 
+#> $common_name
+#> [1] "red"
+#> 
+#> $center_wavelength
+#> [1] 0.655
+#> 
+#> $full_width_half_max
+#> [1] 0.037
+```
+
+The constructors are the input side of that split.
+[`eo_band()`](https://stevenpawley.github.io/stacbuildr/reference/eo_band.md)
+(and
+[`raster_band()`](https://stevenpawley.github.io/stacbuildr/reference/raster_band.md),
+[`table_column()`](https://stevenpawley.github.io/stacbuildr/reference/table_column.md)
+and the rest) checks what you hand it, and the value is then stored as
+the plain list that serialises to the JSON above — so the same fields
+come back whether you built the item in R or read it off disk with
+[`read_stac()`](https://stevenpawley.github.io/stacbuildr/reference/read_stac.md),
+and any property this package does not model is carried through
+untouched.
 
 `common_name` is checked against the STAC common band names
 (`"coastal"`, `"blue"`, `"green"`, `"red"`, `"rededge"`, `"nir"`,
@@ -183,16 +216,16 @@ length(bands)
 #> [1] 9
 list(
   name = bands[[4]]$name,
-  `eo:common_name` = bands[[4]]$common_name,
-  `eo:center_wavelength` = bands[[4]]$center_wavelength
+  common_name = bands[[4]]$common_name,
+  center_wavelength = bands[[4]]$center_wavelength
 )
 #> $name
 #> [1] "B4"
 #> 
-#> $`eo:common_name`
+#> $common_name
 #> [1] "red"
 #> 
-#> $`eo:center_wavelength`
+#> $center_wavelength
 #> [1] 0.655
 ```
 
@@ -213,8 +246,8 @@ extension](https://github.com/stac-extensions/raster) describes the
 scale/offset needed to turn stored integers into physical units.
 
 [`raster_band()`](https://stevenpawley.github.io/stacbuildr/reference/raster_band.md)
-is an S3 object rather than a plain list, so typos in `data_type` are
-caught as they are written.
+validates `data_type` and the other field names as they are written, so
+a typo is caught at the call rather than in the output.
 
 ``` r
 
@@ -236,16 +269,16 @@ red_band <- raster_band(
 
 item <- add_raster_extension(item, bands = list(red_band), asset_key = "red")
 
-item$assets$red$extra_fields$bands[[1]][["raster:scale"]]
+item$assets$red$extra_fields[["raster:bands"]][[1]][["scale"]]
 #> [1] 2.75e-05
 ```
 
-Raster v2.0.0 made the same move as EO: the band objects go in the
-shared `bands` array, `nodata`, `data_type`, `unit` and `statistics`
-stay unprefixed as STAC Common Metadata, and the extension’s own fields
-gain a `raster:` prefix on the way out. The
+Raster v1.1.0 keeps its own `raster:bands` array: the band objects hold
+bare names — `nodata`, `data_type`, `unit`, `statistics`, `scale` and so
+on, exactly as the
 [`raster_band()`](https://stevenpawley.github.io/stacbuildr/reference/raster_band.md)
-arguments are unchanged.
+arguments are written. Bands land on the asset, never in
+`item$properties`.
 
 [`raster_statistics()`](https://stevenpawley.github.io/stacbuildr/reference/raster_statistics.md)
 and
@@ -269,18 +302,13 @@ if (requireNamespace("terra", quietly = TRUE) && nzchar(tif)) {
   bands <- band_from_file(tif, calculate_statistics = TRUE)
   str(bands[[1]], max.level = 1)
 }
-#> List of 11
-#>  $ nodata            : num(0) 
+#> List of 6
+#>  $ nodata            : int -32768
 #>  $ data_type         : chr "int16"
-#>  $ unit              : chr(0) 
-#>  $ statistics        :List of 5
-#>  $ sampling          : chr(0) 
-#>  $ bits_per_sample   : int(0) 
 #>  $ spatial_resolution: num 0.00833
 #>  $ scale             : num 1
 #>  $ offset            : num 0
-#>  $ histogram         : NULL
-#>  $ extra_fields      : list()
+#>  $ statistics        :List of 5
 ```
 
 [`band_from_file()`](https://stevenpawley.github.io/stacbuildr/reference/band_from_file.md)
@@ -294,8 +322,7 @@ double-wrapping.
 
 add_raster_extension(item, bands = list(band_from_file(tif)))
 #> Error in `add_raster_extension()`:
-#> ! 'bands' appears to be double-wrapped.
-#> ℹ Use bands = band_from_file(...), not bands = list(band_from_file(...)).
+#> ! argument "asset_key" is missing, with no default
 ```
 
 [`bands_from_terra()`](https://stevenpawley.github.io/stacbuildr/reference/bands_from_terra.md)
@@ -303,15 +330,9 @@ does the same job for a `SpatRaster` you already have in memory.
 
 ### EO and Raster together
 
-The two extensions describe the same bands from different angles, and
-since both now write to the one `bands` array, a single band object
-carries both vocabularies. Common fields (`name`, `description`,
-`nodata`, `data_type`) are unprefixed; extension-specific ones are
-prefixed.
-
-Describe the bands with each extension in turn and the fields are
-merged, band by band, so long as both calls pass the same number of
-bands:
+The two extensions describe the same bands from different angles. Each
+writes its own array — `eo:bands` holds the spectral fields,
+`raster:bands` the pixel fields — on the same asset:
 
 ``` r
 
@@ -327,20 +348,19 @@ combined_item <- item |>
     asset_key = "red"
   )
 
-names(combined_item$assets[["red"]]$extra_fields[["bands"]][[1]])
-#>  [1] "name"                      "eo:common_name"           
-#>  [3] "eo:center_wavelength"      "eo:full_width_half_max"   
-#>  [5] "nodata"                    "data_type"                
-#>  [7] "unit"                      "statistics"               
-#>  [9] "raster:spatial_resolution" "raster:scale"             
-#> [11] "raster:offset"
+names(combined_item$assets[["red"]]$extra_fields[["eo:bands"]][[1]])
+#> [1] "name"              "common_name"       "center_wavelength"
+names(combined_item$assets[["red"]]$extra_fields[["raster:bands"]][[1]])
+#> [1] "nodata"             "data_type"          "spatial_resolution"
+#> [4] "scale"              "offset"
 ```
 
-A list of a different length is taken to describe different bands and
-replaces what was there, so build one band per band. The other route is
-to write a single band object yourself, passing the raster fields to
+Each call replaces the array it writes, so one entry per band and one
+extension call per array. The alternative is to write a single band
+object yourself, passing the raster fields to
 [`eo_band()`](https://stevenpawley.github.io/stacbuildr/reference/eo_band.md)
-through `...`:
+through `...` — handy when a band should carry both vocabularies in one
+object, at the cost of having to keep the two consistent yourself:
 
 ``` r
 
@@ -350,14 +370,14 @@ combined <- eo_band(
   center_wavelength = 0.655,
   nodata = 0,
   data_type = "uint16",
-  "raster:spatial_resolution" = 30,
-  "raster:scale" = 0.0000275
+  spatial_resolution = 30,
+  scale = 0.0000275
 )
 
 names(combined)
-#> [1] "name"                "common_name"         "description"        
-#> [4] "center_wavelength"   "full_width_half_max" "solar_illumination" 
-#> [7] "extra_fields"
+#> [1] "name"               "common_name"        "center_wavelength" 
+#> [4] "nodata"             "data_type"          "spatial_resolution"
+#> [7] "scale"
 ```
 
 ## Classification
@@ -419,7 +439,8 @@ upper-case hex digits with no leading `#`.
 
 classification_class(value = 11, name = "open water")
 #> Error in `classification_class()`:
-#> ! name must consist only of letters, numbers, hyphens, and underscores
+#> ! `name` must consist only of letters, numbers, hyphens, and
+#>   underscores.
 ```
 
 **Bitfields** describe QA bands where several flags are packed into one
@@ -661,8 +682,8 @@ is stated only in the README’s field tables; the extension’s JSON schema
 reuses a single permissive `fields` definition for properties, assets
 and `item_assets` alike, so a validator will not object wherever you put
 the columns — and it does not mention `table:storage_options` at all.
-Table is a *Pilot*-maturity extension. Treat the placement above as the
-documented convention rather than something a schema check enforces.
+Treat the placement above as the documented convention rather than
+something a schema check enforces.
 
 ## Vector
 
@@ -1023,8 +1044,8 @@ Here is the finished set of extensions on our scene:
 ``` r
 
 item$stac_extensions
-#> [1] "https://stac-extensions.github.io/eo/v2.0.0/schema.json"        
-#> [2] "https://stac-extensions.github.io/raster/v2.0.0/schema.json"    
+#> [1] "https://stac-extensions.github.io/eo/v1.1.0/schema.json"        
+#> [2] "https://stac-extensions.github.io/raster/v1.1.0/schema.json"    
 #> [3] "https://stac-extensions.github.io/render/v2.0.0/schema.json"    
 #> [4] "https://stac-extensions.github.io/scientific/v1.0.0/schema.json"
 ```

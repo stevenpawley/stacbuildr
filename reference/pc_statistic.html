@@ -21,6 +21,7 @@ Extension, giving statistics for one dimension (channel) of the point cloud."></
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/stac-catalog.html">Building a STAC Catalog</a></li>
+    <li><a class="dropdown-item" href="../articles/stac-vector.html">Building a STAC Item from Vector Data</a></li>
     <li><a class="dropdown-item" href="../articles/stac-extensions.html">Describing Data with STAC Extensions</a></li>
     <li><a class="dropdown-item" href="../articles/pystac.html">Comparison with PySTAC</a></li>
   </ul></li>
@@ -100,7 +101,8 @@ within <code>pc:schemas</code>.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A <code>pc_statistic</code> S3 object. Access fields with <code>$</code>.</p>
+    <p>A plain named list in the statistic's JSON form, with <code>NULL</code> fields
+dropped. Access fields with <code>$</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -115,11 +117,18 @@ supplying <code>name</code> alone is an error.</p>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">pc_statistic</span><span class="op">(</span><span class="st">"Z"</span>, position <span class="op">=</span> <span class="fl">2</span>, minimum <span class="op">=</span> <span class="fl">406.14</span>, maximum <span class="op">=</span> <span class="fl">615.26</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB; font-weight: bold;">&lt;Point Cloud Statistics&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #555555;">name        </span> : <span style="color: #00BB00; font-weight: bold;">Z</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #555555;">position    </span> : 2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #555555;">maximum     </span> : 615.26</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #555555;">minimum     </span> : 406.14</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $name</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "Z"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $position</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $maximum</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 615.26</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $minimum</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 406.14</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

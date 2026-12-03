@@ -30,7 +30,9 @@ add_table_extension(
 
   (list, optional) A list of column objects created with
   [`table_column()`](https://stevenpawley.github.io/stacbuildr/reference/table_column.md),
-  one entry per column in the table.
+  or plain lists in the `table:columns` JSON form (e.g.
+  `list(name = "id", type = "int64")`), one entry per column in the
+  table.
 
 - primary_geometry:
 

@@ -33,7 +33,8 @@ table_column(name, description = NULL, type = NULL, ...)
 
 ## Value
 
-A `table_column` S3 object. Access fields with `$`.
+A plain named list in the column's JSON form, with `NULL` fields
+dropped. Access fields with `$`.
 
 ## Examples
 

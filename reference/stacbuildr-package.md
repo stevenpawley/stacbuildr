@@ -38,7 +38,7 @@ fields:
 | [`cube_variable()`](https://stevenpawley.github.io/stacbuildr/reference/cube_variable.md) | `cube_variable` | `variable$dimensions` |
 | [`classification_class()`](https://stevenpawley.github.io/stacbuildr/reference/classification_class.md) | `classification_class` | `class$value` |
 | [`classification_bitfield()`](https://stevenpawley.github.io/stacbuildr/reference/classification_bitfield.md) | `classification_bitfield` | `bitfield$classes` |
-| [`stac_summaries()`](https://stevenpawley.github.io/stacbuildr/reference/stac_summaries.md) | `stac_summaries` | `summaries$extra_fields` |
+| [`stac_summaries()`](https://stevenpawley.github.io/stacbuildr/reference/stac_summaries.md) | `stac_summaries` | `summaries$platform` |
 | [`validate_stac()`](https://stevenpawley.github.io/stacbuildr/reference/validate_stac.md) | `stac_validation` | `result$valid`, `result$errors` |
 | [`stac_extent()`](https://stevenpawley.github.io/stacbuildr/reference/stac_extent.md) | `Extent` | `extent$spatial`, `extent$temporal` |
 
@@ -55,7 +55,7 @@ ordinary literal names:
 
     item$properties[["datetime"]]
     item$assets[["B4"]]$href
-    item$assets[["B4"]]$extra_fields[["bands"]]
+    item$assets[["B4"]]$extra_fields[["raster:bands"]]
 
 Both access styles are idiomatic R: `$` is convenient for known names
 and `[[ ]]` is the right choice for computed names.
@@ -65,7 +65,7 @@ and `[[ ]]` is the right choice for computed names.
 Catalogs, Collections and Items print a coloured summary. Fields that
 hold more than one value (assets, links, properties, children, items,
 extensions, providers, summaries) are shown as collapsed sections marked
-with a `▸` arrow, listing a count and a short preview. Expand them with
+with a `>` arrow, listing a count and a short preview. Expand them with
 the `expand` argument:
 
     print(item)                          # everything collapsed
@@ -82,7 +82,7 @@ Two options change the defaults:
 
 Extension metadata is shown wherever it is stored: item-level fields
 such as `"sci:doi"` or `"eo:cloud_cover"` appear in the `properties`
-section, asset-level fields such as `"bands"` or
+section, asset-level fields such as `"raster:bands"` or
 `"classification:classes"` appear under the asset that carries them, and
 the declared schema URIs are listed in the `extensions` section by name
 and version. Arrays of objects are summarised by the name of each
@@ -134,8 +134,8 @@ automatically when the console does not support them (log files, knitr,
     write_item(item, "my-scene.json")
 
 \[ \]: R:%20 \[ \]: R:%20 \["datetime"\]: R:%22datetime%22 \["B4"\]:
-R:%22B4%22 \["B4"\]: R:%22B4%22 \["bands"\]: R:%22bands%22 \[ \]: R:%20
-\[B4, B5\]: R:B4,%20B5 \[ \]: R:%20 \["B4"\]: R:%22B4%22
+R:%22B4%22 \["B4"\]: R:%22B4%22 \["raster:bands"\]: R:%22raster:bands%22
+\[ \]: R:%20 \[B4, B5\]: R:B4,%20B5 \[ \]: R:%20 \["B4"\]: R:%22B4%22
 
 ## References
 

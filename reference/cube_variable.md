@@ -70,7 +70,8 @@ cube_variable(
 
 ## Value
 
-A `cube_variable` S3 object. Access fields with `$`.
+A plain named list in the variable's JSON form, ready to store in the
+`cube:variables` field. Access fields with `$`.
 
 ## Examples
 

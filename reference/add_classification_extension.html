@@ -51,6 +51,7 @@ supplied the function will error."></head><body>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/stac-catalog.html">Building a STAC Catalog</a></li>
+    <li><a class="dropdown-item" href="../articles/stac-vector.html">Building a STAC Item from Vector Data</a></li>
     <li><a class="dropdown-item" href="../articles/stac-extensions.html">Describing Data with STAC Extensions</a></li>
     <li><a class="dropdown-item" href="../articles/pystac.html">Comparison with PySTAC</a></li>
   </ul></li>
@@ -108,14 +109,17 @@ supplied the function will error.</p>
 
 <dt id="arg-classes">classes<a class="anchor" aria-label="anchor" href="#arg-classes"></a></dt>
 <dd><p>(list, optional) A list of class objects created with
-<code><a href="classification_class.html">classification_class()</a></code>. Use this for simple thematic classifications
-where each integer pixel value maps to a named category.</p></dd>
+<code><a href="classification_class.html">classification_class()</a></code>, or plain lists in the <code>classification:classes</code>
+JSON form. Use this for simple thematic classifications where each integer
+pixel value maps to a named category.</p></dd>
 
 
 <dt id="arg-bitfields">bitfields<a class="anchor" aria-label="anchor" href="#arg-bitfields"></a></dt>
 <dd><p>(list, optional) A list of bitfield objects created with
-<code><a href="classification_bitfield.html">classification_bitfield()</a></code>. Use this for packed bitmask bands where
-multiple classification flags are encoded within a single integer value.</p></dd>
+<code><a href="classification_bitfield.html">classification_bitfield()</a></code>, or plain lists in the
+<code>classification:bitfields</code> JSON form. Use this for packed bitmask bands
+where multiple classification flags are encoded within a single integer
+value.</p></dd>
 
 
 <dt id="arg-asset-key">asset_key<a class="anchor" aria-label="anchor" href="#arg-asset-key"></a></dt>

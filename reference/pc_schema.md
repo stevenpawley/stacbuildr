@@ -34,7 +34,7 @@ pc_schema(
 
 ## Value
 
-A `pc_schema` S3 object. Access fields with `$`.
+A plain named list in the schema's JSON form. Access fields with `$`.
 
 ## Details
 
@@ -53,13 +53,23 @@ does.
 
 ``` r
 pc_schema("X", size = 8, type = "floating")
-#> <Point Cloud Schema>
-#>   name         : X
-#>   size         : 8 bytes
-#>   type         : floating
+#> $name
+#> [1] "X"
+#> 
+#> $size
+#> [1] 8
+#> 
+#> $type
+#> [1] "floating"
+#> 
 pc_schema("Intensity", size = 2, type = "unsigned")
-#> <Point Cloud Schema>
-#>   name         : Intensity
-#>   size         : 2 bytes
-#>   type         : unsigned
+#> $name
+#> [1] "Intensity"
+#> 
+#> $size
+#> [1] 2
+#> 
+#> $type
+#> [1] "unsigned"
+#> 
 ```

@@ -85,7 +85,8 @@ render_object(
 
 ## Value
 
-A `render_object` S3 object. Access fields with `$`.
+A plain named list in the render object's JSON form, ready to store in
+the `renders` field. Access fields with `$`.
 
 ## Details
 

@@ -7,7 +7,7 @@ x[[i]] returns a single Item.
 
 Both accept a character index, matched against Item ids. Subsetting reads
 the Items held in memory; it does not follow item links to disk, so it
-returns nothing for a catalog read back with read_stac(). Use
+returns nothing for a catalog read with read_stac(recursive = FALSE). Use
 get_items() with resolve = TRUE for that."><meta property="og:description" content="Treats a Catalog or Collection as the container of Items that length()
 reports, so Items can be pulled out by position or by id.
 x[i] returns a list of Items.
@@ -16,7 +16,7 @@ x[[i]] returns a single Item.
 
 Both accept a character index, matched against Item ids. Subsetting reads
 the Items held in memory; it does not follow item links to disk, so it
-returns nothing for a catalog read back with read_stac(). Use
+returns nothing for a catalog read with read_stac(recursive = FALSE). Use
 get_items() with resolve = TRUE for that."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -37,6 +37,7 @@ get_items() with resolve = TRUE for that."></head><body>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/stac-catalog.html">Building a STAC Catalog</a></li>
+    <li><a class="dropdown-item" href="../articles/stac-vector.html">Building a STAC Item from Vector Data</a></li>
     <li><a class="dropdown-item" href="../articles/stac-extensions.html">Describing Data with STAC Extensions</a></li>
     <li><a class="dropdown-item" href="../articles/pystac.html">Comparison with PySTAC</a></li>
   </ul></li>
@@ -63,7 +64,7 @@ reports, so Items can be pulled out by position or by <code>id</code>.</p><ul><l
 <li><p><code>x[[i]]</code> returns a single Item.</p></li>
 </ul><p>Both accept a character index, matched against Item <code>id</code>s. Subsetting reads
 the Items held in memory; it does not follow <code>item</code> links to disk, so it
-returns nothing for a catalog read back with <code><a href="read_stac.html">read_stac()</a></code>. Use
+returns nothing for a catalog read with <code>read_stac(recursive = FALSE)</code>. Use
 <code><a href="get_items.html">get_items()</a></code> with <code>resolve = TRUE</code> for that.</p>
     </div>
 

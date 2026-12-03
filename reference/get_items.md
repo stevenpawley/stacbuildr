@@ -3,9 +3,8 @@
 Retrieves complete Item objects retained in the internal `"stac_items"`
 attribute of a catalog or collection. The catalog's `links` property
 contains only links to those Items, not the Items themselves. When items
-are not in memory (e.g. after
-[`read_stac()`](https://stevenpawley.github.io/stacbuildr/reference/read_stac.md)),
-set `resolve = TRUE` to follow the `item` links and load them from disk.
+are not in memory (e.g. after `read_stac(recursive = FALSE)`), set
+`resolve = TRUE` to follow the `item` links and load them from disk.
 
 ## Usage
 
@@ -42,7 +41,7 @@ if (FALSE) { # \dontrun{
 items <- get_items(collection)
 
 # After read_stac(), follow links from disk
-collection <- read_stac("path/to/collection.json")
+collection <- read_stac("path/to/collection.json", recursive = FALSE)
 items <- get_items(collection, resolve = TRUE, base_path = "path/to")
 length(items)
 } # }

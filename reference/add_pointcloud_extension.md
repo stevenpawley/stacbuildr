@@ -45,7 +45,8 @@ add_pointcloud_extension(
 
   (list, optional) A list of Schema objects created with
   [`pc_schema()`](https://stevenpawley.github.io/stacbuildr/reference/pc_schema.md),
-  defining the dimensions/channels of the point cloud in order.
+  or plain lists in the `pc:schemas` JSON form, defining the
+  dimensions/channels of the point cloud in order.
 
 - density:
 
@@ -57,7 +58,8 @@ add_pointcloud_extension(
 
   (list, optional) A list of Stats objects created with
   [`pc_statistic()`](https://stevenpawley.github.io/stacbuildr/reference/pc_statistic.md),
-  giving per-channel statistics.
+  or plain lists in the `pc:statistics` JSON form, giving per-channel
+  statistics.
 
 - asset_key:
 

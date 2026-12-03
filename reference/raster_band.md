@@ -1,7 +1,7 @@
 # Creates a band object for use with the Raster Extension. Describes the characteristics of a single raster band including data type, nodata values, scale/offset transforms, and statistics.
 
-`raster_band()` is an S3 object that is used to construct an entry in
-the `bands` array, carrying the Raster extension's fields
+`raster_band()` validates and returns a plain list used as an entry in
+the `raster:bands` array, carrying the Raster extension's fields
 
 ## Usage
 
@@ -25,9 +25,9 @@ raster_band(
 
 - nodata:
 
-  (numeric or NULL, optional) Pixel value(s) that should be interpreted
-  as "no data". Can be a single value or vector of values. Common
-  values: 0, -9999, NaN.
+  (optional) A single numeric nodata value, one of the strings `"nan"`,
+  `"inf"`, or `"-inf"`, or `NULL` to omit the field. R's `NaN`, `Inf`,
+  and `-Inf` are converted to the corresponding strings.
 
 - data_type:
 
@@ -90,4 +90,5 @@ raster_band(
 
 ## Value
 
-An S3 class representing a raster band object.
+A plain named list in the band's JSON form, with fields matching this
+function's arguments, ready to store in the `raster:bands` array.

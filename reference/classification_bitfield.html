@@ -27,6 +27,7 @@ into one integer (e.g., Landsat QA_PIXEL, Sentinel-2 SCL masks)."></head><body>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/stac-catalog.html">Building a STAC Catalog</a></li>
+    <li><a class="dropdown-item" href="../articles/stac-vector.html">Building a STAC Item from Vector Data</a></li>
     <li><a class="dropdown-item" href="../articles/stac-extensions.html">Describing Data with STAC Extensions</a></li>
     <li><a class="dropdown-item" href="../articles/pystac.html">Comparison with PySTAC</a></li>
   </ul></li>
@@ -106,7 +107,8 @@ bitfield. Uses the same role vocabulary as STAC asset roles.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A <code>classification_bitfield</code> S3 object. Access fields with <code>$</code>.</p>
+    <p>A plain named list in the bitfield's JSON form, with <code>NULL</code> fields
+dropped. Access fields with <code>$</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

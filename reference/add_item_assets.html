@@ -45,6 +45,7 @@ and does not point to the data itself."></head><body>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/stac-catalog.html">Building a STAC Catalog</a></li>
+    <li><a class="dropdown-item" href="../articles/stac-vector.html">Building a STAC Item from Vector Data</a></li>
     <li><a class="dropdown-item" href="../articles/stac-extensions.html">Describing Data with STAC Extensions</a></li>
     <li><a class="dropdown-item" href="../articles/pystac.html">Comparison with PySTAC</a></li>
   </ul></li>
@@ -103,7 +104,10 @@ and does not point to the data itself.</p>
 collection, so they include every asset key found on any item. Because a
 single shared definition is derived per key (from the first item that
 contains it), fields such as <code>title</code>, <code>description</code>, <code>type</code>, and <code>roles</code>
-should ideally be consistent across all items in a collection.</p>
+should ideally be consistent across all items in a collection.
+Per-asset raster statistics are excluded. If that leaves an empty band,
+the whole <code>raster:bands</code> field is omitted with a warning rather than
+changing band positions.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

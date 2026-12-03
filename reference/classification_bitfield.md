@@ -59,7 +59,8 @@ classification_bitfield(
 
 ## Value
 
-A `classification_bitfield` S3 object. Access fields with `$`.
+A plain named list in the bitfield's JSON form, with `NULL` fields
+dropped. Access fields with `$`.
 
 ## Details
 

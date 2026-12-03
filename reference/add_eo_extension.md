@@ -5,10 +5,12 @@ considered to be data that represents a snapshot of the Earth for a
 single date and time. It could consist of multiple spectral bands in any
 part of the electromagnetic spectrum.
 
-Bands are stored in the common `bands` field in item properties or asset
-metadata. EO extension v2.0.0 removed the older `eo:bands` field in
-favour of the unified `bands` array introduced by STAC 1.1.0, where the
-EO-specific band fields carry an `eo:` prefix.
+Bands are stored in the `eo:bands` field on assets. Item properties can
+also include `eo:bands` as a summary, but only if at least one asset
+already has a valid `eo:bands` array. Prefer the asset's bands when
+interpreting an asset. The EO-specific band fields use their bare names,
+matching the arguments of
+[`eo_band()`](https://stevenpawley.github.io/stacbuildr/reference/eo_band.md).
 
 ## Usage
 
@@ -31,11 +33,11 @@ add_eo_extension(
 
 - bands:
 
-  (list, optional) A list of band objects created with
-  [`eo_band()`](https://stevenpawley.github.io/stacbuildr/reference/eo_band.md).
-  Each band describes the characteristics of a spectral band. If the
-  asset has multiple bands, provide a list with one entry per band in
-  order.
+  (list, optional) A non-empty list of band objects created with
+  [`eo_band()`](https://stevenpawley.github.io/stacbuildr/reference/eo_band.md),
+  or plain lists in the `eo:bands` JSON form (e.g.
+  `list(name = "B1", common_name = "coastal")`). Each band must contain
+  at least one field. For a multiband asset, list its bands in order.
 
 - cloud_cover:
 
@@ -64,90 +66,37 @@ The modified STAC Item with EO extension fields added.
 
 ### Extension Schema URI
 
-The EO Extension v2.0.0 schema URI is:
-`https://stac-extensions.github.io/eo/v2.0.0/schema.json`
+The EO Extension v1.1.0 schema URI is:
+`https://stac-extensions.github.io/eo/v1.1.0/schema.json`
 
 ### Band Object Fields
 
-Inside `bands`, the general fields come from STAC Common Metadata and
-the EO-specific ones carry an `eo:` prefix:
+Inside `eo:bands`, the general fields come from STAC Common Metadata and
+the EO-specific ones use their bare names:
 
 - `name`: Name of the band (e.g., "B01", "B02", "B1", "B5")
 
 - `description`: Description of the band
 
-- `eo:common_name`: Common name of the band (e.g., "red", "green",
-  "blue", "nir")
+- `common_name`: Common name of the band (e.g., "red", "green", "blue",
+  "nir")
 
-- `eo:center_wavelength`: Center wavelength in micrometers
+- `center_wavelength`: Center wavelength in micrometers.
 
-- `eo:full_width_half_max`: Full width at half maximum (FWHM) in
+- `full_width_half_max`: Full width at half maximum (FWHM) in
   micrometers
 
-- `eo:solar_illumination`: Solar illumination at the band's wavelength
-
-Because `bands` is shared with the other band-level extensions,
-[`add_raster_extension()`](https://stevenpawley.github.io/stacbuildr/reference/add_raster_extension.md)
-can describe the same bands: passing a list of the same length merges
-its fields into the bands already present rather than replacing them.
-
-### Common Band Names
-
-The EO extension defines standard common names for typical spectral
-bands:
-
-- **Visible**: `"coastal"`, `"blue"`, `"green"`, `"red"`
-
-- **Red Edge**: `"rededge"`, `"rededge071"`, `"rededge075"`,
-  `"rededge078"`
-
-- **Near Infrared**: `"nir"`, `"nir08"`, `"nir09"`
-
-- **Short-wave Infrared**: `"cirrus"`, `"swir16"`, `"swir22"`
-
-- **Long-wave Infrared**: `"lwir"`, `"lwir11"`, `"lwir12"`
-
-- **Panchromatic**: `"pan"`
-
-### Coverage Percentages
-
-It is important to consider only the valid data regions, excluding any
-"nodata" areas while calculating both the coverages. Usually,
-cloud_cover and snow_cover should be used in Item Properties rather than
-Item Assets, as an Item from an electro-optical source is a single
-snapshot of the Earth, so the coverages usually apply to all assets.
+- `solar_illumination`: Solar illumination at the band's wavelength
 
 ### Wavelength Units
 
 For example, if we were given a band described as (0.4um - 0.5um) the
-`eo:center_wavelength` would be 0.45um and the `eo:full_width_half_max`
-would be 0.1um.
-
-### Recommended Companion Extensions
-
-The EO extension is often used with:
-
-- **Instrument Fields** (common metadata): platform, instruments,
-  constellation
-
-- **View Extension**: For view geometry (off-nadir, azimuth, sun angles)
-
-- **Raster Extension**: For data type, nodata, scale/offset
+`center_wavelength` would be 0.45um and the `full_width_half_max` would
+be 0.1um.
 
 ## References
 
 EO Extension Specification: <https://github.com/stac-extensions/eo>
-
-## See also
-
-- [`eo_band()`](https://stevenpawley.github.io/stacbuildr/reference/eo_band.md)
-  for creating EO band objects
-
-- [`add_raster_extension()`](https://stevenpawley.github.io/stacbuildr/reference/add_raster_extension.md)
-  for adding raster metadata
-
-- [`stac_item()`](https://stevenpawley.github.io/stacbuildr/reference/stac_item.md)
-  for creating STAC Items
 
 ## Examples
 
@@ -205,7 +154,7 @@ nir_band <- eo_band(
   full_width_half_max = 0.033
 )
 
-# Add bands to the item
+# Add bands to the asset, then optionally summarize them on the item
 item <- item |>
   add_asset(
     "visual",
@@ -217,7 +166,8 @@ item <- item |>
     bands = list(red_band, green_band, blue_band, nir_band),
     cloud_cover = 5.2,
     asset_key = "visual"
-  )
+  ) |>
+  add_eo_extension(bands = list(red_band, green_band, blue_band, nir_band))
 
 # Combine EO and Raster extensions
 combined_band <- eo_band(
@@ -228,14 +178,14 @@ combined_band <- eo_band(
   description = "Red band (0.64-0.67)"
 )
 
-# Describe the same band with the Raster extension; both extensions write
-# to `bands`, so the raster fields are merged into the EO band object
+# Describe the same band with the Raster extension on the same asset
 item <- item |>
-  add_eo_extension(bands = list(combined_band)) |>
+  add_eo_extension(bands = list(combined_band), asset_key = "visual") |>
   add_raster_extension(
     bands = list(raster_band(
       nodata = 0, data_type = "uint16",
       spatial_resolution = 30, scale = 0.0001
-    ))
+    )),
+    asset_key = "visual"
   )
 ```

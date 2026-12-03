@@ -21,6 +21,7 @@ directory tree of STAC JSON files."></head><body>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/stac-catalog.html">Building a STAC Catalog</a></li>
+    <li><a class="dropdown-item" href="../articles/stac-vector.html">Building a STAC Item from Vector Data</a></li>
     <li><a class="dropdown-item" href="../articles/stac-extensions.html">Describing Data with STAC Extensions</a></li>
     <li><a class="dropdown-item" href="../articles/pystac.html">Comparison with PySTAC</a></li>
   </ul></li>
@@ -116,7 +117,10 @@ the objects themselves. Complete objects attached by <code><a href="add_child.ht
 <code><a href="add_item.html">add_item()</a></code> are retained internally and written recursively. Structural
 links are regenerated for <code>catalog_type</code> and the output layout, so custom
 child or Item hrefs already in the catalog are not preserved.</p>
-<p><code>write_stac()</code> writes JSON only; it does not copy or move asset files. See
+<p><code>write_stac()</code> writes JSON only; it does not copy or move asset files. Relative
+asset hrefs are interpreted relative to the new Item location and may no
+longer point to the original assets when a loaded tree is rewritten. Adjust
+the hrefs or arrange the asset files for the new layout before writing. See
 <code><a href="../articles/stac-catalog.html">vignette("stac-catalog")</a></code> for the complete writing model, directory layout,
 asset handling, and catalog-type comparison.</p>
 </div>

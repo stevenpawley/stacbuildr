@@ -49,8 +49,8 @@ stac_asset(
 - ...:
 
   Additional fields for the asset. This allows for common metadata such
-  as `"bands"` and extension-specific properties like `"proj:shape"`,
-  etc.
+  as `"raster:bands"` and extension-specific properties like
+  `"proj:shape"`, etc.
 
 ## Value
 
@@ -94,18 +94,18 @@ asset <- stac_asset(
   href = "./data/multispectral.tif",
   type = "image/tiff; application=geotiff; profile=cloud-optimized",
   roles = c("data"),
-  bands = list(
+  `eo:bands` = list(
     list(
-      name = "B1", "eo:common_name" = "red",
-      "eo:center_wavelength" = 0.665, data_type = "uint16"
+      name = "B1", common_name = "red",
+      center_wavelength = 0.665, data_type = "uint16"
     ),
     list(
-      name = "B2", "eo:common_name" = "green",
-      "eo:center_wavelength" = 0.560, data_type = "uint16"
+      name = "B2", common_name = "green",
+      center_wavelength = 0.560, data_type = "uint16"
     ),
     list(
-      name = "B3", "eo:common_name" = "blue",
-      "eo:center_wavelength" = 0.490, data_type = "uint16"
+      name = "B3", common_name = "blue",
+      center_wavelength = 0.490, data_type = "uint16"
     )
   )
 )

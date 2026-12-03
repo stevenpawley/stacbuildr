@@ -19,8 +19,9 @@ add_render_extension(item, renders)
 - renders:
 
   (named list, required) A named list of render objects created with
-  [`render_object()`](https://stevenpawley.github.io/stacbuildr/reference/render_object.md).
-  Names are used as render keys and must be unique.
+  [`render_object()`](https://stevenpawley.github.io/stacbuildr/reference/render_object.md),
+  or plain lists in the `renders` JSON form. Names are used as render
+  keys and must be unique.
 
 ## Value
 

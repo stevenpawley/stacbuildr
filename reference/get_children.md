@@ -2,9 +2,8 @@
 
 Retrieves the stored child catalogs/collections from a catalog object.
 When children are not in memory (e.g. after
-[`read_stac()`](https://stevenpawley.github.io/stacbuildr/reference/read_stac.md)),
-set `resolve = TRUE` to follow the `child` links and load them from
-disk.
+`read_stac(recursive = FALSE)`), set `resolve = TRUE` to follow the
+`child` links and load them from disk.
 
 ## Usage
 
@@ -41,7 +40,7 @@ if (FALSE) { # \dontrun{
 children <- get_children(catalog)
 
 # After read_stac(), follow links from disk
-catalog <- read_stac("path/to/catalog.json")
+catalog <- read_stac("path/to/catalog.json", recursive = FALSE)
 children <- get_children(catalog, resolve = TRUE, base_path = "path/to")
 names(children)
 } # }

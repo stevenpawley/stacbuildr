@@ -25,6 +25,7 @@ present, which column holds the primary geometry, and the number of rows."></hea
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/stac-catalog.html">Building a STAC Catalog</a></li>
+    <li><a class="dropdown-item" href="../articles/stac-vector.html">Building a STAC Item from Vector Data</a></li>
     <li><a class="dropdown-item" href="../articles/stac-extensions.html">Describing Data with STAC Extensions</a></li>
     <li><a class="dropdown-item" href="../articles/pystac.html">Comparison with PySTAC</a></li>
   </ul></li>
@@ -74,7 +75,8 @@ present, which column holds the primary geometry, and the number of rows.</p>
 
 <dt id="arg-columns">columns<a class="anchor" aria-label="anchor" href="#arg-columns"></a></dt>
 <dd><p>(list, optional) A list of column objects created with
-<code><a href="table_column.html">table_column()</a></code>, one entry per column in the table.</p></dd>
+<code><a href="table_column.html">table_column()</a></code>, or plain lists in the <code>table:columns</code> JSON form (e.g.
+<code>list(name = "id", type = "int64")</code>), one entry per column in the table.</p></dd>
 
 
 <dt id="arg-primary-geometry">primary_geometry<a class="anchor" aria-label="anchor" href="#arg-primary-geometry"></a></dt>

@@ -2,7 +2,7 @@
 
 Creates a band object for use with the Electro-Optical (EO) Extension.
 Describes the characteristics of a spectral band including wavelength
-information and common names.
+information and common names. At least one field must be supplied.
 
 ## Usage
 
@@ -27,11 +27,10 @@ eo_band(
 
 - common_name:
 
-  (character, optional) Common name of the band. Should be one of the
-  standard names if applicable: "coastal", "blue", "green", "red",
-  "rededge", "rededge071", "rededge075", "rededge078", "nir", "nir08",
-  "nir09", "cirrus", "swir16", "swir22", "lwir", "lwir11", "lwir12",
-  "pan".
+  (character, optional) Common name of the band. If supplied, must be
+  one of the EO v1.1 names: "coastal", "blue", "green", "red",
+  "rededge", "yellow", "pan", "nir", "nir08", "nir09", "cirrus",
+  "swir16", "swir22", "lwir", "lwir11", "lwir12".
 
 - description:
 
@@ -58,15 +57,15 @@ eo_band(
 - ...:
 
   Additional fields for the band object. Can include fields from other
-  extensions like raster fields (`nodata`, `data_type`, `raster:scale`,
-  etc.).
+  extensions like raster fields (`nodata`, `data_type`,
+  `spatial_resolution`, `scale`, etc.).
 
 ## Value
 
-An `eo_band` S3 object. Access fields with `$`. The EO-specific fields
-are written with an `eo:` prefix, as required by version 2.0.0 of the
-extension; `name` and `description` come from STAC Common Metadata and
-stay unprefixed.
+A plain named list in the band's JSON form, ready to store in an item or
+asset. The EO-specific fields keep their bare names, matching the
+arguments of this function; `name` and `description` also come from STAC
+Common Metadata.
 
 ## Details
 
@@ -91,13 +90,10 @@ Wavelengths should be specified in micrometers. For example:
 
 ### Combining with Raster Extension
 
-Every band-level extension shares the one `bands` array, so a band
-object may hold raster metadata too. Add it via `...`, or describe the
-same bands with
-[`add_raster_extension()`](https://stevenpawley.github.io/stacbuildr/reference/add_raster_extension.md)
-and let the fields be merged. Common raster fields are `nodata`,
-`data_type`, `"raster:scale"`, `"raster:offset"` and
-`"raster:spatial_resolution"`.
+The Raster extension describes the same bands in its own `raster:bands`
+array. A band object may hold raster metadata too, added via `...`:
+raster fields use bare names — `nodata`, `data_type`, `scale`, `offset`
+and `spatial_resolution` are the common ones.
 
 ## Examples
 
@@ -132,12 +128,10 @@ band <- eo_band(
   common_name = "red",
   center_wavelength = 0.665,
   full_width_half_max = 0.038,
-  # Raster fields (no prefix for common fields)
   nodata = 0,
   data_type = "uint16",
-  # Raster-specific fields (with prefix)
-  "raster:spatial_resolution" = 30,
-  "raster:scale" = 0.0001,
-  "raster:offset" = 0
+  spatial_resolution = 30,
+  scale = 0.0001,
+  offset = 0
 )
 ```

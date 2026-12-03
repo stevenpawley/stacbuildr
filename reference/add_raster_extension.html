@@ -25,6 +25,7 @@ transforms, and statistics."></head><body>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/stac-catalog.html">Building a STAC Catalog</a></li>
+    <li><a class="dropdown-item" href="../articles/stac-vector.html">Building a STAC Item from Vector Data</a></li>
     <li><a class="dropdown-item" href="../articles/stac-extensions.html">Describing Data with STAC Extensions</a></li>
     <li><a class="dropdown-item" href="../articles/pystac.html">Comparison with PySTAC</a></li>
   </ul></li>
@@ -54,7 +55,7 @@ transforms, and statistics.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">add_raster_extension</span><span class="op">(</span><span class="va">item</span>, <span class="va">bands</span>, asset_key <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">add_raster_extension</span><span class="op">(</span><span class="va">item</span>, <span class="va">bands</span>, <span class="va">asset_key</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -66,15 +67,18 @@ transforms, and statistics.</p>
 
 
 <dt id="arg-bands">bands<a class="anchor" aria-label="anchor" href="#arg-bands"></a></dt>
-<dd><p>A list of band objects created with <code><a href="raster_band.html">raster_band()</a></code>. Each band
-describes the characteristics of a single raster band (or layer). If the
-asset has multiple bands, provide a list with one entry per band in order.</p></dd>
+<dd><p>A list of band objects created with <code><a href="raster_band.html">raster_band()</a></code>, or plain
+lists in the <code>raster:bands</code> JSON form (e.g. <code>list(data_type = "uint16", scale = 0.0001)</code>). Each band describes the characteristics of a
+single raster band (or layer). If the asset has multiple bands, provide a
+list with one entry per band in order.</p></dd>
 
 
 <dt id="arg-asset-key">asset_key<a class="anchor" aria-label="anchor" href="#arg-asset-key"></a></dt>
-<dd><p>(character, optional) If provided, adds the bands to a
-specific asset rather than to the item properties. Useful when different
-assets have different band structures.</p></dd>
+<dd><p>(character, required) Key of the asset to add the bands
+to. Under the Raster extension, <code>raster:bands</code> is defined on assets (and
+on collection <code>item_assets</code>), not on item properties, so bands always
+land on an asset. Useful when different assets have different band
+structures.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -88,34 +92,26 @@ assets have different band structures.</p></dd>
 <h3 id="extension-schema-uri">Extension Schema URI<a class="anchor" aria-label="anchor" href="#extension-schema-uri"></a></h3>
 
 
-<p>The Raster Extension v2.0.0 schema URI is:
-<code>https://stac-extensions.github.io/raster/v2.0.0/schema.json</code></p>
+<p>The Raster Extension v1.1.0 schema URI is:
+<code>https://stac-extensions.github.io/raster/v1.1.0/schema.json</code></p>
 </div>
 
 <div class="section">
 <h3 id="band-object-fields">Band Object Fields<a class="anchor" aria-label="anchor" href="#band-object-fields"></a></h3>
 
 
-<p>Version 2.0.0 removed the older <code>raster:bands</code> field in favour of the
-unified <code>bands</code> array introduced by STAC 1.1.0. Each band holds both common
-metadata fields and raster-specific ones:</p>
-<p><strong>Common Metadata:</strong></p><ul><li><p><code>nodata</code>: Pixel values to be interpreted as nodata</p></li>
+<p>The band objects in <code>raster:bands</code> use their bare names, matching the
+arguments of <code><a href="raster_band.html">raster_band()</a></code>:</p><ul><li><p><code>nodata</code>: Pixel values to be interpreted as nodata</p></li>
 <li><p><code>data_type</code>: Data type of the band (e.g., "uint8", "int16", "float32")</p></li>
 <li><p><code>unit</code>: Unit of measurement for pixel values</p></li>
 <li><p><code>statistics</code>: Object with min, max, mean, stddev, valid_percent</p></li>
-</ul><p><strong>Raster-specific (prefixed):</strong></p><ul><li><p><code>raster:sampling</code>: Pixel sampling method ("area" or "point")</p></li>
-<li><p><code>raster:bits_per_sample</code>: Actual number of bits used per sample</p></li>
-<li><p><code>raster:spatial_resolution</code>: Average spatial resolution in meters</p></li>
-<li><p><code>raster:scale</code>: Multiplicative scaling factor to convert DN to values</p></li>
-<li><p><code>raster:offset</code>: Additive offset to convert DN to values</p></li>
-<li><p><code>raster:histogram</code>: Histogram distribution of pixel values</p></li>
-</ul><p>The arguments of <code><a href="raster_band.html">raster_band()</a></code> keep their unprefixed names; the prefix is
-applied when the band is written out.</p>
-<p>Because <code>bands</code> is shared with the other band-level extensions,
-<code><a href="add_eo_extension.html">add_eo_extension()</a></code> can describe the same bands: passing a list of the same
-length merges its fields into the bands already present rather than
-replacing them.</p>
-</div>
+<li><p><code>sampling</code>: Pixel sampling method ("area" or "point")</p></li>
+<li><p><code>bits_per_sample</code>: Actual number of bits used per sample</p></li>
+<li><p><code>spatial_resolution</code>: Average spatial resolution in meters</p></li>
+<li><p><code>scale</code>: Multiplicative scaling factor to convert DN to values</p></li>
+<li><p><code>offset</code>: Additive offset to convert DN to values</p></li>
+<li><p><code>histogram</code>: Histogram distribution of pixel values</p></li>
+</ul></div>
 
 <div class="section">
 <h3 id="scale-and-offset">Scale and Offset<a class="anchor" aria-label="anchor" href="#scale-and-offset"></a></h3>
@@ -175,11 +171,9 @@ scale=0.0001.</p>
 <span class="r-in"><span>  offset <span class="op">=</span> <span class="fl">0</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="va">item</span> <span class="op">&lt;-</span> <span class="fu">add_raster_extension</span><span class="op">(</span><span class="va">item</span>, bands <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">band</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Writing <span style="color: #00BB00;">bands</span> to item <span style="color: #00BB00;">properties</span>.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> STAC 1.1.0 only allows <span style="color: #00BB00;">properties$bands</span> when at least one asset also declares</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span>   <span style="color: #00BB00;">bands</span>; otherwise the item fails core schema validation.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> → Pass `asset_key` to place the bands on an asset instead.</span>
+<span class="r-in"><span><span class="va">item</span> <span class="op">&lt;-</span> <span class="va">item</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="add_asset.html">add_asset</a></span><span class="op">(</span><span class="st">"data"</span>, href <span class="op">=</span> <span class="st">"https://example.com/image.tif"</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu">add_raster_extension</span><span class="op">(</span>bands <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">band</span><span class="op">)</span>, asset_key <span class="op">=</span> <span class="st">"data"</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Add multi-band raster with statistics</span></span></span>
 <span class="r-in"><span><span class="va">red_band</span> <span class="op">&lt;-</span> <span class="fu"><a href="raster_band.html">raster_band</a></span><span class="op">(</span></span></span>

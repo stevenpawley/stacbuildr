@@ -28,8 +28,8 @@ gets an empty geometry rather than being dropped.
 - resolve:
 
   (logical) When the Items are not held in memory — as after
-  [`read_stac()`](https://stevenpawley.github.io/stacbuildr/reference/read_stac.md)
-  — read each one from its `item` link. Default `FALSE`.
+  `read_stac(recursive = FALSE)` — read each one from its `item` link.
+  Default `FALSE`.
 
 - base_path:
 

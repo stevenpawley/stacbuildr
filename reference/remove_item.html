@@ -21,6 +21,7 @@ href, or remove all items."></head><body>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/stac-catalog.html">Building a STAC Catalog</a></li>
+    <li><a class="dropdown-item" href="../articles/stac-vector.html">Building a STAC Item from Vector Data</a></li>
     <li><a class="dropdown-item" href="../articles/stac-extensions.html">Describing Data with STAC Extensions</a></li>
     <li><a class="dropdown-item" href="../articles/pystac.html">Comparison with PySTAC</a></li>
   </ul></li>
@@ -60,9 +61,9 @@ href, or remove all items.</p>
 
 
 <dt id="arg-item-id">item_id<a class="anchor" aria-label="anchor" href="#arg-item-id"></a></dt>
-<dd><p>(character, optional) ID(s) of the item(s) to remove. The
-function will attempt to match these IDs from the href (e.g., if href is
-"./items/my-item.json", it will match item_id "my-item").</p></dd>
+<dd><p>(character, optional) ID(s) of the item(s) to remove.
+Loaded Items are matched by ID; otherwise IDs are inferred from the href
+(e.g., "./items/my-item.json" matches "my-item").</p></dd>
 
 
 <dt id="arg-href">href<a class="anchor" aria-label="anchor" href="#arg-href"></a></dt>

@@ -33,7 +33,7 @@ cube_dimension()cube_dimensiondimension$axis
 cube_variable()cube_variablevariable$dimensions
 classification_class()classification_classclass$value
 classification_bitfield()classification_bitfieldbitfield$classes
-stac_summaries()stac_summariessummaries$extra_fields
+stac_summaries()stac_summariessummaries$platform
 validate_stac()stac_validationresult$valid, result$errors
 stac_extent()Extentextent$spatial, extent$temporal
 
@@ -54,7 +54,7 @@ lists. Use [[ ]] when the key is held in a variable or is not a syntactic
 R name; $ is also available for ordinary literal names:
 item$properties[[&quot;datetime&quot;]]
 item$assets[[&quot;B4&quot;]]$href
-item$assets[[&quot;B4&quot;]]$extra_fields[[&quot;bands&quot;]]
+item$assets[[&quot;B4&quot;]]$extra_fields[[&quot;raster:bands&quot;]]
 
 Both access styles are idiomatic R: $ is convenient for known names and
 [[ ]] is the right choice for computed names.
@@ -70,7 +70,7 @@ Printing
 Catalogs, Collections and Items print a coloured summary. Fields that hold
 more than one value (assets, links, properties, children, items,
 extensions, providers, summaries) are shown as collapsed sections marked
-with a ▸ arrow, listing a count and a short preview. Expand them with
+with a &amp;gt; arrow, listing a count and a short preview. Expand them with
 the expand argument:
 print(item)                          # everything collapsed
 print(item, expand = TRUE)           # expand every section
@@ -85,7 +85,7 @@ reports how many sections were collapsed.
 
 Extension metadata is shown wherever it is stored: item-level fields such
 as &quot;sci:doi&quot; or &quot;eo:cloud_cover&quot; appear in the properties section,
-asset-level fields such as &quot;bands&quot; or &quot;classification:classes&quot; appear
+asset-level fields such as &quot;raster:bands&quot; or &quot;classification:classes&quot; appear
 under the asset that carries them, and the declared schema URIs are listed
 in the extensions section by name and version. Arrays of objects are
 summarised by the name of each object, e.g. bands [B4, B5].
@@ -142,7 +142,7 @@ write_item(item, &quot;my-scene.json&quot;)
 [&quot;datetime&quot;]: R:%22datetime%22
 [&quot;B4&quot;]: R:%22B4%22
 [&quot;B4&quot;]: R:%22B4%22
-[&quot;bands&quot;]: R:%22bands%22
+[&quot;raster:bands&quot;]: R:%22raster:bands%22
 [ ]: R:%20
 [B4, B5]: R:B4,%20B5
 [ ]: R:%20
@@ -182,7 +182,7 @@ cube_dimension()cube_dimensiondimension$axis
 cube_variable()cube_variablevariable$dimensions
 classification_class()classification_classclass$value
 classification_bitfield()classification_bitfieldbitfield$classes
-stac_summaries()stac_summariessummaries$extra_fields
+stac_summaries()stac_summariessummaries$platform
 validate_stac()stac_validationresult$valid, result$errors
 stac_extent()Extentextent$spatial, extent$temporal
 
@@ -203,7 +203,7 @@ lists. Use [[ ]] when the key is held in a variable or is not a syntactic
 R name; $ is also available for ordinary literal names:
 item$properties[[&quot;datetime&quot;]]
 item$assets[[&quot;B4&quot;]]$href
-item$assets[[&quot;B4&quot;]]$extra_fields[[&quot;bands&quot;]]
+item$assets[[&quot;B4&quot;]]$extra_fields[[&quot;raster:bands&quot;]]
 
 Both access styles are idiomatic R: $ is convenient for known names and
 [[ ]] is the right choice for computed names.
@@ -219,7 +219,7 @@ Printing
 Catalogs, Collections and Items print a coloured summary. Fields that hold
 more than one value (assets, links, properties, children, items,
 extensions, providers, summaries) are shown as collapsed sections marked
-with a ▸ arrow, listing a count and a short preview. Expand them with
+with a &amp;gt; arrow, listing a count and a short preview. Expand them with
 the expand argument:
 print(item)                          # everything collapsed
 print(item, expand = TRUE)           # expand every section
@@ -234,7 +234,7 @@ reports how many sections were collapsed.
 
 Extension metadata is shown wherever it is stored: item-level fields such
 as &quot;sci:doi&quot; or &quot;eo:cloud_cover&quot; appear in the properties section,
-asset-level fields such as &quot;bands&quot; or &quot;classification:classes&quot; appear
+asset-level fields such as &quot;raster:bands&quot; or &quot;classification:classes&quot; appear
 under the asset that carries them, and the declared schema URIs are listed
 in the extensions section by name and version. Arrays of objects are
 summarised by the name of each object, e.g. bands [B4, B5].
@@ -291,7 +291,7 @@ write_item(item, &quot;my-scene.json&quot;)
 [&quot;datetime&quot;]: R:%22datetime%22
 [&quot;B4&quot;]: R:%22B4%22
 [&quot;B4&quot;]: R:%22B4%22
-[&quot;bands&quot;]: R:%22bands%22
+[&quot;raster:bands&quot;]: R:%22raster:bands%22
 [ ]: R:%20
 [B4, B5]: R:B4,%20B5
 [ ]: R:%20
@@ -317,6 +317,7 @@ write_item(item, &quot;my-scene.json&quot;)
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/stac-catalog.html">Building a STAC Catalog</a></li>
+    <li><a class="dropdown-item" href="../articles/stac-vector.html">Building a STAC Item from Vector Data</a></li>
     <li><a class="dropdown-item" href="../articles/stac-extensions.html">Describing Data with STAC Extensions</a></li>
     <li><a class="dropdown-item" href="../articles/pystac.html">Comparison with PySTAC</a></li>
   </ul></li>
@@ -350,7 +351,7 @@ metadata helper objects.</p><div class="section">
 
 
 <p>The primary STAC document types and most extension helper objects are S3
-objects backed by named lists. Use <code>$</code> to read or modify declared fields:</p><table class="table table"><tr><td>Constructor</td><td>Class</td><td>Example access</td></tr><tr><td><code><a href="stac_asset.html">stac_asset()</a></code></td><td><code>stac_asset</code></td><td><code>asset$href</code>, <code>asset$extra_fields</code></td></tr><tr><td><code><a href="stac_provider.html">stac_provider()</a></code></td><td><code>stac_provider</code></td><td><code>provider$name</code>, <code>provider$roles</code></td></tr><tr><td><code><a href="stac_item.html">stac_item()</a></code></td><td><code>stac_item</code></td><td><code>item$id</code>, <code>item$assets</code></td></tr><tr><td><code><a href="stac_geometry.html">stac_geometry()</a></code></td><td><code>stac_geometry</code></td><td><code>geometry$type</code></td></tr><tr><td><code><a href="stac_link.html">stac_link()</a></code></td><td><code>stac_link</code></td><td><code>link$rel</code>, <code>link$href</code></td></tr><tr><td><code><a href="stac_catalog.html">stac_catalog()</a></code></td><td><code>stac_catalog</code></td><td><code>catalog$title</code></td></tr><tr><td><code><a href="stac_collection.html">stac_collection()</a></code></td><td><code>stac_collection</code></td><td><code>collection$description</code></td></tr><tr><td><code><a href="raster_band.html">raster_band()</a></code></td><td><code>raster_band</code></td><td><code>band$data_type</code>, <code>band$scale</code></td></tr><tr><td><code><a href="raster_statistics.html">raster_statistics()</a></code></td><td><code>raster_statistics</code></td><td><code>stats$minimum</code></td></tr><tr><td><code><a href="raster_histogram.html">raster_histogram()</a></code></td><td><code>raster_histogram</code></td><td><code>hist$buckets</code></td></tr><tr><td><code><a href="eo_band.html">eo_band()</a></code></td><td><code>eo_band</code></td><td><code>band$common_name</code></td></tr><tr><td><code><a href="scientific_publication.html">scientific_publication()</a></code></td><td><code>scientific_publication</code></td><td><code>publication$doi</code></td></tr><tr><td><code><a href="table_column.html">table_column()</a></code></td><td><code>table_column</code></td><td><code>column$name</code></td></tr><tr><td><code><a href="pc_schema.html">pc_schema()</a></code></td><td><code>pc_schema</code></td><td><code>schema$size</code></td></tr><tr><td><code><a href="pc_statistic.html">pc_statistic()</a></code></td><td><code>pc_statistic</code></td><td><code>statistic$minimum</code></td></tr><tr><td><code><a href="render_object.html">render_object()</a></code></td><td><code>render_object</code></td><td><code>render$assets</code></td></tr><tr><td><code><a href="cube_dimension.html">cube_dimension()</a></code></td><td><code>cube_dimension</code></td><td><code>dimension$axis</code></td></tr><tr><td><code><a href="cube_variable.html">cube_variable()</a></code></td><td><code>cube_variable</code></td><td><code>variable$dimensions</code></td></tr><tr><td><code><a href="classification_class.html">classification_class()</a></code></td><td><code>classification_class</code></td><td><code>class$value</code></td></tr><tr><td><code><a href="classification_bitfield.html">classification_bitfield()</a></code></td><td><code>classification_bitfield</code></td><td><code>bitfield$classes</code></td></tr><tr><td><code><a href="stac_summaries.html">stac_summaries()</a></code></td><td><code>stac_summaries</code></td><td><code>summaries$extra_fields</code></td></tr><tr><td><code><a href="validate_stac.html">validate_stac()</a></code></td><td><code>stac_validation</code></td><td><code>result$valid</code>, <code>result$errors</code></td></tr><tr><td><code><a href="stac_extent.html">stac_extent()</a></code></td><td><code>Extent</code></td><td><code>extent$spatial</code>, <code>extent$temporal</code></td></tr></table><p>Note that <code>stac_collection</code> extends <code>stac_catalog</code>, so
+objects backed by named lists. Use <code>$</code> to read or modify declared fields:</p><table class="table table"><tr><td>Constructor</td><td>Class</td><td>Example access</td></tr><tr><td><code><a href="stac_asset.html">stac_asset()</a></code></td><td><code>stac_asset</code></td><td><code>asset$href</code>, <code>asset$extra_fields</code></td></tr><tr><td><code><a href="stac_provider.html">stac_provider()</a></code></td><td><code>stac_provider</code></td><td><code>provider$name</code>, <code>provider$roles</code></td></tr><tr><td><code><a href="stac_item.html">stac_item()</a></code></td><td><code>stac_item</code></td><td><code>item$id</code>, <code>item$assets</code></td></tr><tr><td><code><a href="stac_geometry.html">stac_geometry()</a></code></td><td><code>stac_geometry</code></td><td><code>geometry$type</code></td></tr><tr><td><code><a href="stac_link.html">stac_link()</a></code></td><td><code>stac_link</code></td><td><code>link$rel</code>, <code>link$href</code></td></tr><tr><td><code><a href="stac_catalog.html">stac_catalog()</a></code></td><td><code>stac_catalog</code></td><td><code>catalog$title</code></td></tr><tr><td><code><a href="stac_collection.html">stac_collection()</a></code></td><td><code>stac_collection</code></td><td><code>collection$description</code></td></tr><tr><td><code><a href="raster_band.html">raster_band()</a></code></td><td><code>raster_band</code></td><td><code>band$data_type</code>, <code>band$scale</code></td></tr><tr><td><code><a href="raster_statistics.html">raster_statistics()</a></code></td><td><code>raster_statistics</code></td><td><code>stats$minimum</code></td></tr><tr><td><code><a href="raster_histogram.html">raster_histogram()</a></code></td><td><code>raster_histogram</code></td><td><code>hist$buckets</code></td></tr><tr><td><code><a href="eo_band.html">eo_band()</a></code></td><td><code>eo_band</code></td><td><code>band$common_name</code></td></tr><tr><td><code><a href="scientific_publication.html">scientific_publication()</a></code></td><td><code>scientific_publication</code></td><td><code>publication$doi</code></td></tr><tr><td><code><a href="table_column.html">table_column()</a></code></td><td><code>table_column</code></td><td><code>column$name</code></td></tr><tr><td><code><a href="pc_schema.html">pc_schema()</a></code></td><td><code>pc_schema</code></td><td><code>schema$size</code></td></tr><tr><td><code><a href="pc_statistic.html">pc_statistic()</a></code></td><td><code>pc_statistic</code></td><td><code>statistic$minimum</code></td></tr><tr><td><code><a href="render_object.html">render_object()</a></code></td><td><code>render_object</code></td><td><code>render$assets</code></td></tr><tr><td><code><a href="cube_dimension.html">cube_dimension()</a></code></td><td><code>cube_dimension</code></td><td><code>dimension$axis</code></td></tr><tr><td><code><a href="cube_variable.html">cube_variable()</a></code></td><td><code>cube_variable</code></td><td><code>variable$dimensions</code></td></tr><tr><td><code><a href="classification_class.html">classification_class()</a></code></td><td><code>classification_class</code></td><td><code>class$value</code></td></tr><tr><td><code><a href="classification_bitfield.html">classification_bitfield()</a></code></td><td><code>classification_bitfield</code></td><td><code>bitfield$classes</code></td></tr><tr><td><code><a href="stac_summaries.html">stac_summaries()</a></code></td><td><code>stac_summaries</code></td><td><code>summaries$platform</code></td></tr><tr><td><code><a href="validate_stac.html">validate_stac()</a></code></td><td><code>stac_validation</code></td><td><code>result$valid</code>, <code>result$errors</code></td></tr><tr><td><code><a href="stac_extent.html">stac_extent()</a></code></td><td><code>Extent</code></td><td><code>extent$spatial</code>, <code>extent$temporal</code></td></tr></table><p>Note that <code>stac_collection</code> extends <code>stac_catalog</code>, so
 <code>inherits(x, "stac_catalog")</code> is also true for a Collection.</p>
 </div>
 
@@ -364,7 +365,7 @@ lists. Use <code>[[ ]]</code> when the key is held in a variable or is not a syn
 R name; <code>$</code> is also available for ordinary literal names:</p>
 <p></p><div class="sourceCode r"><pre><code><span><span class="va">item</span><span class="op">$</span><span class="va">properties</span><span class="op">[[</span><span class="st">"datetime"</span><span class="op">]</span><span class="op">]</span></span>
 <span><span class="va">item</span><span class="op">$</span><span class="va">assets</span><span class="op">[[</span><span class="st">"B4"</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">href</span></span>
-<span><span class="va">item</span><span class="op">$</span><span class="va">assets</span><span class="op">[[</span><span class="st">"B4"</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">extra_fields</span><span class="op">[[</span><span class="st">"bands"</span><span class="op">]</span><span class="op">]</span></span></code></pre><p></p></div>
+<span><span class="va">item</span><span class="op">$</span><span class="va">assets</span><span class="op">[[</span><span class="st">"B4"</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">extra_fields</span><span class="op">[[</span><span class="st">"raster:bands"</span><span class="op">]</span><span class="op">]</span></span></code></pre><p></p></div>
 <p>Both access styles are idiomatic R: <code>$</code> is convenient for known names and
 <code>[[ ]]</code> is the right choice for computed names.</p>
 </div>
@@ -379,7 +380,7 @@ R name; <code>$</code> is also available for ordinary literal names:</p>
 <p>Catalogs, Collections and Items print a coloured summary. Fields that hold
 more than one value (assets, links, properties, children, items,
 extensions, providers, summaries) are shown as collapsed sections marked
-with a <code>▸</code> arrow, listing a count and a short preview. Expand them with
+with a <code>&gt;</code> arrow, listing a count and a short preview. Expand them with
 the <code>expand</code> argument:</p>
 <p></p><div class="sourceCode r"><pre><code><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">item</span><span class="op">)</span>                          <span class="co"># everything collapsed</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">item</span>, expand <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>           <span class="co"># expand every section</span></span>
@@ -390,7 +391,7 @@ the <code>expand</code> argument:</p>
 reports how many sections were collapsed.</p></li>
 </ul><p>Extension metadata is shown wherever it is stored: item-level fields such
 as <code>"sci:doi"</code> or <code>"eo:cloud_cover"</code> appear in the <code>properties</code> section,
-asset-level fields such as <code>"bands"</code> or <code>"classification:classes"</code> appear
+asset-level fields such as <code>"raster:bands"</code> or <code>"classification:classes"</code> appear
 under the asset that carries them, and the declared schema URIs are listed
 in the <code>extensions</code> section by name and version. Arrays of objects are
 summarised by the name of each object, e.g. <code>bands [B4, B5]</code>.</p>
@@ -446,7 +447,7 @@ automatically when the console does not support them (log files, knitr,
 ["datetime"]: R:%22datetime%22
 ["B4"]: R:%22B4%22
 ["B4"]: R:%22B4%22
-["bands"]: R:%22bands%22
+["raster:bands"]: R:%22raster:bands%22
 [ ]: R:%20
 [B4, B5]: R:B4,%20B5
 [ ]: R:%20

@@ -28,7 +28,8 @@ scientific_publication(doi = NULL, citation = NULL)
 
 ## Value
 
-A `scientific_publication` S3 object. Access fields with `$`.
+A plain named list in the publication's JSON form, with `NULL` fields
+dropped. Access fields with `$`.
 
 ## Examples
 

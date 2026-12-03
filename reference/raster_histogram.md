@@ -32,12 +32,12 @@ raster_histogram(
 - buckets:
 
   (integer vector, required) Array of counts for each bucket. Length
-  must equal `count`.
+  must equal `count` and be at least three.
 
 ## Value
 
-An S3 raster histogram object. Access its fields with `$`, for example
-`hist$count` and `hist$buckets`.
+A plain named list in the histogram JSON form, for example `hist$count`
+and `hist$buckets`.
 
 ## Examples
 

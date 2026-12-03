@@ -3,17 +3,19 @@
 considered to be data that represents a snapshot of the Earth for a single date
 and time. It could consist of multiple spectral bands in any part of the
 electromagnetic spectrum.
-Bands are stored in the common bands field in item properties or asset
-metadata. EO extension v2.0.0 removed the older eo:bands field in favour
-of the unified bands array introduced by STAC 1.1.0, where the
-EO-specific band fields carry an eo: prefix."><meta property="og:description" content="Adds the Electro-Optical (EO) Extension to a STAC Item. EO data is
+Bands are stored in the eo:bands field on assets. Item properties can also
+include eo:bands as a summary, but only if at least one asset already has a
+valid eo:bands array. Prefer the asset's bands when interpreting an asset.
+The EO-specific band fields use their bare names, matching the arguments of
+eo_band()."><meta property="og:description" content="Adds the Electro-Optical (EO) Extension to a STAC Item. EO data is
 considered to be data that represents a snapshot of the Earth for a single date
 and time. It could consist of multiple spectral bands in any part of the
 electromagnetic spectrum.
-Bands are stored in the common bands field in item properties or asset
-metadata. EO extension v2.0.0 removed the older eo:bands field in favour
-of the unified bands array introduced by STAC 1.1.0, where the
-EO-specific band fields carry an eo: prefix."></head><body>
+Bands are stored in the eo:bands field on assets. Item properties can also
+include eo:bands as a summary, but only if at least one asset already has a
+valid eo:bands array. Prefer the asset's bands when interpreting an asset.
+The EO-specific band fields use their bare names, matching the arguments of
+eo_band()."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -33,6 +35,7 @@ EO-specific band fields carry an eo: prefix."></head><body>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/stac-catalog.html">Building a STAC Catalog</a></li>
+    <li><a class="dropdown-item" href="../articles/stac-vector.html">Building a STAC Item from Vector Data</a></li>
     <li><a class="dropdown-item" href="../articles/stac-extensions.html">Describing Data with STAC Extensions</a></li>
     <li><a class="dropdown-item" href="../articles/pystac.html">Comparison with PySTAC</a></li>
   </ul></li>
@@ -58,10 +61,11 @@ EO-specific band fields carry an eo: prefix."></head><body>
 considered to be data that represents a snapshot of the Earth for a single date
 and time. It could consist of multiple spectral bands in any part of the
 electromagnetic spectrum.</p>
-<p>Bands are stored in the common <code>bands</code> field in item properties or asset
-metadata. EO extension v2.0.0 removed the older <code>eo:bands</code> field in favour
-of the unified <code>bands</code> array introduced by STAC 1.1.0, where the
-EO-specific band fields carry an <code>eo:</code> prefix.</p>
+<p>Bands are stored in the <code>eo:bands</code> field on assets. Item properties can also
+include <code>eo:bands</code> as a summary, but only if at least one asset already has a
+valid <code>eo:bands</code> array. Prefer the asset's bands when interpreting an asset.
+The EO-specific band fields use their bare names, matching the arguments of
+<code><a href="eo_band.html">eo_band()</a></code>.</p>
     </div>
 
     <div class="section level2">
@@ -84,9 +88,10 @@ EO-specific band fields carry an <code>eo:</code> prefix.</p>
 
 
 <dt id="arg-bands">bands<a class="anchor" aria-label="anchor" href="#arg-bands"></a></dt>
-<dd><p>(list, optional) A list of band objects created with <code><a href="eo_band.html">eo_band()</a></code>.
-Each band describes the characteristics of a spectral band. If the asset has
-multiple bands, provide a list with one entry per band in order.</p></dd>
+<dd><p>(list, optional) A non-empty list of band objects created with
+<code><a href="eo_band.html">eo_band()</a></code>, or plain lists in the <code>eo:bands</code> JSON form (e.g.
+<code>list(name = "B1", common_name = "coastal")</code>). Each band must contain at
+least one field. For a multiband asset, list its bands in order.</p></dd>
 
 
 <dt id="arg-cloud-cover">cloud_cover<a class="anchor" aria-label="anchor" href="#arg-cloud-cover"></a></dt>
@@ -119,81 +124,37 @@ typically apply to the entire scene.</p></dd>
 <h3 id="extension-schema-uri">Extension Schema URI<a class="anchor" aria-label="anchor" href="#extension-schema-uri"></a></h3>
 
 
-<p>The EO Extension v2.0.0 schema URI is:
-<code>https://stac-extensions.github.io/eo/v2.0.0/schema.json</code></p>
+<p>The EO Extension v1.1.0 schema URI is:
+<code>https://stac-extensions.github.io/eo/v1.1.0/schema.json</code></p>
 </div>
 
 <div class="section">
 <h3 id="band-object-fields">Band Object Fields<a class="anchor" aria-label="anchor" href="#band-object-fields"></a></h3>
 
 
-<p>Inside <code>bands</code>, the general fields come from STAC Common Metadata and the
-EO-specific ones carry an <code>eo:</code> prefix:</p><ul><li><p><code>name</code>: Name of the band (e.g., "B01", "B02", "B1", "B5")</p></li>
+<p>Inside <code>eo:bands</code>, the general fields come from STAC Common Metadata and
+the EO-specific ones use their bare names:</p><ul><li><p><code>name</code>: Name of the band (e.g., "B01", "B02", "B1", "B5")</p></li>
 <li><p><code>description</code>: Description of the band</p></li>
-<li><p><code>eo:common_name</code>: Common name of the band (e.g., "red", "green", "blue", "nir")</p></li>
-<li><p><code>eo:center_wavelength</code>: Center wavelength in micrometers</p></li>
-<li><p><code>eo:full_width_half_max</code>: Full width at half maximum (FWHM) in micrometers</p></li>
-<li><p><code>eo:solar_illumination</code>: Solar illumination at the band's wavelength</p></li>
-</ul><p>Because <code>bands</code> is shared with the other band-level extensions,
-<code><a href="add_raster_extension.html">add_raster_extension()</a></code> can describe the same bands: passing a list of the
-same length merges its fields into the bands already present rather than
-replacing them.</p>
-</div>
-
-<div class="section">
-<h3 id="common-band-names">Common Band Names<a class="anchor" aria-label="anchor" href="#common-band-names"></a></h3>
-
-
-<p>The EO extension defines standard common names for typical spectral bands:</p><ul><li><p><strong>Visible</strong>: <code>"coastal"</code>, <code>"blue"</code>, <code>"green"</code>, <code>"red"</code></p></li>
-<li><p><strong>Red Edge</strong>: <code>"rededge"</code>, <code>"rededge071"</code>, <code>"rededge075"</code>, <code>"rededge078"</code></p></li>
-<li><p><strong>Near Infrared</strong>: <code>"nir"</code>, <code>"nir08"</code>, <code>"nir09"</code></p></li>
-<li><p><strong>Short-wave Infrared</strong>: <code>"cirrus"</code>, <code>"swir16"</code>, <code>"swir22"</code></p></li>
-<li><p><strong>Long-wave Infrared</strong>: <code>"lwir"</code>, <code>"lwir11"</code>, <code>"lwir12"</code></p></li>
-<li><p><strong>Panchromatic</strong>: <code>"pan"</code></p></li>
+<li><p><code>common_name</code>: Common name of the band (e.g., "red", "green", "blue", "nir")</p></li>
+<li><p><code>center_wavelength</code>: Center wavelength in micrometers.</p></li>
+<li><p><code>full_width_half_max</code>: Full width at half maximum (FWHM) in micrometers</p></li>
+<li><p><code>solar_illumination</code>: Solar illumination at the band's wavelength</p></li>
 </ul></div>
-
-<div class="section">
-<h3 id="coverage-percentages">Coverage Percentages<a class="anchor" aria-label="anchor" href="#coverage-percentages"></a></h3>
-
-
-<p>It is important to consider only the valid data regions, excluding
-any "nodata" areas while calculating both the coverages. Usually, cloud_cover
-and snow_cover should be used in Item Properties rather than Item Assets, as an
-Item from an electro-optical source is a single snapshot of the Earth, so the
-coverages usually apply to all assets.</p>
-</div>
 
 <div class="section">
 <h3 id="wavelength-units">Wavelength Units<a class="anchor" aria-label="anchor" href="#wavelength-units"></a></h3>
 
 
 <p>For example, if we were given a band described as (0.4um - 0.5um) the
-<code>eo:center_wavelength</code> would be 0.45um and the <code>eo:full_width_half_max</code>
+<code>center_wavelength</code> would be 0.45um and the <code>full_width_half_max</code>
 would be 0.1um.</p>
 </div>
-
-<div class="section">
-<h3 id="recommended-companion-extensions">Recommended Companion Extensions<a class="anchor" aria-label="anchor" href="#recommended-companion-extensions"></a></h3>
-
-
-<p>The EO extension is often used with:</p><ul><li><p><strong>Instrument Fields</strong> (common metadata): platform, instruments, constellation</p></li>
-<li><p><strong>View Extension</strong>: For view geometry (off-nadir, azimuth, sun angles)</p></li>
-<li><p><strong>Raster Extension</strong>: For data type, nodata, scale/offset</p></li>
-</ul></div>
 
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>EO Extension Specification:
 <a href="https://github.com/stac-extensions/eo" class="external-link">https://github.com/stac-extensions/eo</a></p>
-    </div>
-    <div class="section level2">
-    <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index">
-<ul><li><p><code><a href="eo_band.html">eo_band()</a></code> for creating EO band objects</p></li>
-<li><p><code><a href="add_raster_extension.html">add_raster_extension()</a></code> for adding raster metadata</p></li>
-<li><p><code><a href="stac_item.html">stac_item()</a></code> for creating STAC Items</p></li>
-</ul></div>
     </div>
 
     <div class="section level2">
@@ -251,7 +212,7 @@ would be 0.1um.</p>
 <span class="r-in"><span>  full_width_half_max <span class="op">=</span> <span class="fl">0.033</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Add bands to the item</span></span></span>
+<span class="r-in"><span><span class="co"># Add bands to the asset, then optionally summarize them on the item</span></span></span>
 <span class="r-in"><span><span class="va">item</span> <span class="op">&lt;-</span> <span class="va">item</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="add_asset.html">add_asset</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>    <span class="st">"visual"</span>,</span></span>
@@ -263,7 +224,8 @@ would be 0.1um.</p>
 <span class="r-in"><span>    bands <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">red_band</span>, <span class="va">green_band</span>, <span class="va">blue_band</span>, <span class="va">nir_band</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>    cloud_cover <span class="op">=</span> <span class="fl">5.2</span>,</span></span>
 <span class="r-in"><span>    asset_key <span class="op">=</span> <span class="st">"visual"</span></span></span>
-<span class="r-in"><span>  <span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu">add_eo_extension</span><span class="op">(</span>bands <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">red_band</span>, <span class="va">green_band</span>, <span class="va">blue_band</span>, <span class="va">nir_band</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Combine EO and Raster extensions</span></span></span>
 <span class="r-in"><span><span class="va">combined_band</span> <span class="op">&lt;-</span> <span class="fu"><a href="eo_band.html">eo_band</a></span><span class="op">(</span></span></span>
@@ -274,15 +236,15 @@ would be 0.1um.</p>
 <span class="r-in"><span>  description <span class="op">=</span> <span class="st">"Red band (0.64-0.67)"</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Describe the same band with the Raster extension; both extensions write</span></span></span>
-<span class="r-in"><span><span class="co"># to `bands`, so the raster fields are merged into the EO band object</span></span></span>
+<span class="r-in"><span><span class="co"># Describe the same band with the Raster extension on the same asset</span></span></span>
 <span class="r-in"><span><span class="va">item</span> <span class="op">&lt;-</span> <span class="va">item</span> <span class="op">|&gt;</span></span></span>
-<span class="r-in"><span>  <span class="fu">add_eo_extension</span><span class="op">(</span>bands <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">combined_band</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu">add_eo_extension</span><span class="op">(</span>bands <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">combined_band</span><span class="op">)</span>, asset_key <span class="op">=</span> <span class="st">"visual"</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="add_raster_extension.html">add_raster_extension</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>    bands <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="raster_band.html">raster_band</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>      nodata <span class="op">=</span> <span class="fl">0</span>, data_type <span class="op">=</span> <span class="st">"uint16"</span>,</span></span>
 <span class="r-in"><span>      spatial_resolution <span class="op">=</span> <span class="fl">30</span>, scale <span class="op">=</span> <span class="fl">0.0001</span></span></span>
-<span class="r-in"><span>    <span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>    asset_key <span class="op">=</span> <span class="st">"visual"</span></span></span>
 <span class="r-in"><span>  <span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

@@ -21,6 +21,7 @@ MultiSpectral Instrument (MSI) sensors."></head><body>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/stac-catalog.html">Building a STAC Catalog</a></li>
+    <li><a class="dropdown-item" href="../articles/stac-vector.html">Building a STAC Item from Vector Data</a></li>
     <li><a class="dropdown-item" href="../articles/stac-extensions.html">Describing Data with STAC Extensions</a></li>
     <li><a class="dropdown-item" href="../articles/pystac.html">Comparison with PySTAC</a></li>
   </ul></li>
@@ -75,11 +76,8 @@ MultiSpectral Instrument (MSI) sensors.</p>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">item</span> <span class="op">&lt;-</span> <span class="va">item</span> <span class="op">|&gt;</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="add_eo_extension.html">add_eo_extension</a></span><span class="op">(</span>bands <span class="op">=</span> <span class="va">bands</span><span class="op">)</span></span></span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Writing <span style="color: #00BB00;">bands</span> to item <span style="color: #00BB00;">properties</span>.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> STAC 1.1.0 only allows <span style="color: #00BB00;">properties$bands</span> when at least one asset also declares</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span>   <span style="color: #00BB00;">bands</span>; otherwise the item fails core schema validation.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> → Pass `asset_key` to place the bands on an asset instead.</span>
+<span class="r-in"><span>  <span class="fu"><a href="add_asset.html">add_asset</a></span><span class="op">(</span><span class="st">"data"</span>, href <span class="op">=</span> <span class="st">"https://example.com/sentinel2.tif"</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="add_eo_extension.html">add_eo_extension</a></span><span class="op">(</span>bands <span class="op">=</span> <span class="va">bands</span>, asset_key <span class="op">=</span> <span class="st">"data"</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

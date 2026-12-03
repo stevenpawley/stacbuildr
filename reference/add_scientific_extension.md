@@ -54,8 +54,8 @@ add_scientific_extension(
 
   (list, optional) A list of
   [`scientific_publication()`](https://stevenpawley.github.io/stacbuildr/reference/scientific_publication.md)
-  objects describing related publications that reference or describe the
-  data.
+  objects, or plain lists in the `sci:publications` JSON form,
+  describing related publications that reference or describe the data.
 
 ## Value
 

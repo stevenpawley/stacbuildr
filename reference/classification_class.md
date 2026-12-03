@@ -64,7 +64,8 @@ classification_class(
 
 ## Value
 
-A `classification_class` S3 object. Access fields with `$`.
+A plain named list in the class's JSON form, with `NULL` fields dropped.
+Access fields with `$`.
 
 ## Details
 

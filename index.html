@@ -35,6 +35,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="articles/stac-catalog.html">Building a STAC Catalog</a></li>
+    <li><a class="dropdown-item" href="articles/stac-vector.html">Building a STAC Item from Vector Data</a></li>
     <li><a class="dropdown-item" href="articles/stac-extensions.html">Describing Data with STAC Extensions</a></li>
     <li><a class="dropdown-item" href="articles/pystac.html">Comparison with PySTAC</a></li>
   </ul>
@@ -212,11 +213,12 @@
 <span></span>
 <span><span class="co"># Pre-built band definitions for common sensors</span></span>
 <span><span class="va">item</span> <span class="op">&lt;-</span> <span class="va">item</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/add_eo_extension.html">add_eo_extension</a></span><span class="op">(</span>bands <span class="op">=</span> <span class="fu"><a href="reference/sentinel2_msi_bands.html">sentinel2_msi_bands</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="reference/add_eo_extension.html">add_eo_extension</a></span><span class="op">(</span>bands <span class="op">=</span> <span class="fu"><a href="reference/sentinel2_msi_bands.html">sentinel2_msi_bands</a></span><span class="op">(</span><span class="op">)</span>, asset_key <span class="op">=</span> <span class="st">"visual"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">item</span> <span class="op">&lt;-</span> <span class="va">item</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/add_eo_extension.html">add_eo_extension</a></span><span class="op">(</span>bands <span class="op">=</span> <span class="fu"><a href="reference/landsat_oli_bands.html">landsat_oli_bands</a></span><span class="op">(</span>include_thermal <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>Following v2.0.0 of the EO and Raster extensions, band objects are written to the <code>bands</code> array that STAC 1.1 shares between all band-level extensions, with each extension’s own fields prefixed (<code>eo:common_name</code>, <code>raster:scale</code>). Both <code>add_*_extension()</code> functions write to the same array, so describing the same bands with each in turn merges their fields.</p>
+<span>  <span class="fu"><a href="reference/add_eo_extension.html">add_eo_extension</a></span><span class="op">(</span>bands <span class="op">=</span> <span class="fu"><a href="reference/landsat_oli_bands.html">landsat_oli_bands</a></span><span class="op">(</span>include_thermal <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
+<span>                   asset_key <span class="op">=</span> <span class="st">"visual"</span><span class="op">)</span></span></code></pre></div>
+<p>Following v1.1.0 of the EO and Raster extensions, band objects are written to each extension’s own array — <code>eo:bands</code> and <code>raster:bands</code> — with bare field names (<code>common_name</code>, <code>center_wavelength</code>, <code>scale</code>, …). Both functions write to the same asset, but they keep their own arrays: describing the same bands with each in turn does not merge fields. An Item-level <code>eo:bands</code> summary is optional and requires at least one asset that already has EO bands; add the bands to an asset first.</p>
 </div>
 <div class="section level4">
 <h4 id="raster-extension">Raster extension<a class="anchor" aria-label="anchor" href="#raster-extension"></a>
@@ -307,12 +309,12 @@
 <span></span>
 <span><span class="co"># Write as a relative catalog: relative links, plus one absolute self link on</span></span>
 <span><span class="co"># the root recording where the catalog is published</span></span>
-<span><span class="fu"><a href="reference/write_stac.html">write_stac</a></span><span class="op">(</span><span class="va">catalog</span>, path <span class="op">=</span> <span class="st">"output/stac"</span>,</span>
+<span><span class="fu"><a href="reference/write_stac.html">write_stac</a></span><span class="op">(</span><span class="va">catalog</span>, path <span class="op">=</span> <span class="st">"output/stac-relative"</span>,</span>
 <span>           catalog_type <span class="op">=</span> <span class="st">"relative"</span>,</span>
 <span>           base_url <span class="op">=</span> <span class="st">"https://example.com/stac"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Write as an absolute-URL catalog (for web hosting)</span></span>
-<span><span class="fu"><a href="reference/write_stac.html">write_stac</a></span><span class="op">(</span><span class="va">catalog</span>, path <span class="op">=</span> <span class="st">"output/stac"</span>,</span>
+<span><span class="fu"><a href="reference/write_stac.html">write_stac</a></span><span class="op">(</span><span class="va">catalog</span>, path <span class="op">=</span> <span class="st">"output/stac-absolute"</span>,</span>
 <span>           catalog_type <span class="op">=</span> <span class="st">"absolute"</span>,</span>
 <span>           base_url <span class="op">=</span> <span class="st">"https://example.com/stac"</span><span class="op">)</span></span>
 <span></span>
@@ -320,9 +322,14 @@
 <span><span class="fu"><a href="reference/write_catalog.html">write_catalog</a></span><span class="op">(</span><span class="va">collection</span>, file <span class="op">=</span> <span class="st">"collection.json"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/write_item.html">write_item</a></span><span class="op">(</span><span class="va">item</span>, file <span class="op">=</span> <span class="st">"items/my-item.json"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Read back from disk</span></span>
+<span><span class="co"># Read back from disk, including linked local children and Items</span></span>
 <span><span class="va">catalog</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/read_stac.html">read_stac</a></span><span class="op">(</span><span class="st">"output/stac/catalog.json"</span><span class="op">)</span></span>
-<span><span class="va">collection</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/read_stac.html">read_stac</a></span><span class="op">(</span><span class="st">"output/stac/collection/collection.json"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">collection</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/read_stac.html">read_stac</a></span><span class="op">(</span><span class="st">"output/stac/sentinel-2-l2a/collection.json"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Read only the specified file, retaining links without loading their targets</span></span>
+<span><span class="va">collection_links</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/read_stac.html">read_stac</a></span><span class="op">(</span><span class="st">"output/stac/sentinel-2-l2a/collection.json"</span>,</span>
+<span>                              recursive <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+<p><code><a href="reference/read_stac.html">read_stac()</a></code> supports local filesystem paths only. Recursive reading follows <code>child</code> and <code>item</code> links relative to the containing file; remote links, missing files and cycles cause errors. Other links are retained but not followed.</p>
 <p>The <code>catalog_type</code> values correspond one-to-one with the link layouts in <a href="https://github.com/radiantearth/stac-spec/blob/master/best-practices.md#use-of-links" class="external-link">Use of links</a> in the STAC best-practices document, and with PySTAC’s <code>CatalogType</code>:</p>
 <table class="table">
 <colgroup>
@@ -389,9 +396,12 @@
 <span><span class="va">scenes</span> <span class="op">&lt;-</span> <span class="fu">sf</span><span class="fu">::</span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_as_sf.html" class="external-link">st_as_sf</a></span><span class="op">(</span><span class="va">collection</span><span class="op">)</span></span>
 <span><span class="va">scenes</span><span class="op">[</span><span class="va">scenes</span><span class="op">$</span><span class="va">`eo:cloud_cover`</span> <span class="op">&lt;</span> <span class="fl">20</span>, <span class="op">]</span></span>
 <span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="fu">sf</span><span class="fu">::</span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_geometry.html" class="external-link">st_geometry</a></span><span class="op">(</span><span class="va">scenes</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>Items missing a property get <code>NA</code> for it, and properties that hold vectors or objects (<code>proj:transform</code>, <code>bands</code>) become list columns. For a catalog read back from disk with <code><a href="reference/read_stac.html">read_stac()</a></code>, pass <code>resolve = TRUE</code> to follow the item links.</p>
-<p>An Item is a GeoJSON Feature, so the <code>sf</code> accessors work on one directly:</p>
+<p>Items missing a property get <code>NA</code> for it, and properties that hold vectors or objects (<code>proj:transform</code>, <code>eo:bands</code>, <code>raster:bands</code>) become list columns. The default recursive <code><a href="reference/read_stac.html">read_stac()</a></code> already loads linked Items. If you used <code>recursive = FALSE</code>, pass <code>resolve = TRUE</code> and the directory containing the file as <code>base_path</code> to follow its Item links:</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">collection_links</span>, resolve <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>              base_path <span class="op">=</span> <span class="st">"output/stac/sentinel-2-l2a"</span><span class="op">)</span></span></code></pre></div>
+<p>An Item is a GeoJSON Feature, so the <code>sf</code> accessors work on one directly:</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">sf</span><span class="fu">::</span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_geometry.html" class="external-link">st_geometry</a></span><span class="op">(</span><span class="va">item</span><span class="op">)</span>   <span class="co"># the footprint as an sfc</span></span>
 <span><span class="fu">sf</span><span class="fu">::</span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_bbox.html" class="external-link">st_bbox</a></span><span class="op">(</span><span class="va">item</span><span class="op">)</span>       <span class="co"># its bounding box</span></span>
 <span><span class="fu">sf</span><span class="fu">::</span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_crs.html" class="external-link">st_crs</a></span><span class="op">(</span><span class="va">item</span><span class="op">)</span>        <span class="co"># EPSG:4326 -- native CRS is in proj:code</span></span></code></pre></div>
@@ -399,7 +409,7 @@
 <div class="section level3">
 <h3 id="inspecting-catalog-contents">Inspecting catalog contents<a class="anchor" aria-label="anchor" href="#inspecting-catalog-contents"></a>
 </h3>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/count_items.html">count_items</a></span><span class="op">(</span><span class="va">collection</span><span class="op">)</span>                          <span class="co"># integer count of item links</span></span>
 <span><span class="fu"><a href="reference/get_item_links.html">get_item_links</a></span><span class="op">(</span><span class="va">collection</span>, as_dataframe <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>  <span class="co"># data.frame of item hrefs</span></span>
 <span><span class="fu"><a href="reference/get_items.html">get_items</a></span><span class="op">(</span><span class="va">collection</span><span class="op">)</span>                            <span class="co"># list of stored item objects</span></span>

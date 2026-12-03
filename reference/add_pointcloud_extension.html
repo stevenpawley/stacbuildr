@@ -27,6 +27,7 @@ dimensions (channels) each point carries, and per-channel statistics."></head><b
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/stac-catalog.html">Building a STAC Catalog</a></li>
+    <li><a class="dropdown-item" href="../articles/stac-vector.html">Building a STAC Item from Vector Data</a></li>
     <li><a class="dropdown-item" href="../articles/stac-extensions.html">Describing Data with STAC Extensions</a></li>
     <li><a class="dropdown-item" href="../articles/pystac.html">Comparison with PySTAC</a></li>
   </ul></li>
@@ -91,8 +92,8 @@ other value is accepted with a warning.</p></dd>
 
 <dt id="arg-schemas">schemas<a class="anchor" aria-label="anchor" href="#arg-schemas"></a></dt>
 <dd><p>(list, optional) A list of Schema objects created with
-<code><a href="pc_schema.html">pc_schema()</a></code>, defining the dimensions/channels of the point cloud in
-order.</p></dd>
+<code><a href="pc_schema.html">pc_schema()</a></code>, or plain lists in the <code>pc:schemas</code> JSON form, defining the
+dimensions/channels of the point cloud in order.</p></dd>
 
 
 <dt id="arg-density">density<a class="anchor" aria-label="anchor" href="#arg-density"></a></dt>
@@ -103,7 +104,8 @@ greater than or equal to 0.</p></dd>
 
 <dt id="arg-statistics">statistics<a class="anchor" aria-label="anchor" href="#arg-statistics"></a></dt>
 <dd><p>(list, optional) A list of Stats objects created with
-<code><a href="pc_statistic.html">pc_statistic()</a></code>, giving per-channel statistics.</p></dd>
+<code><a href="pc_statistic.html">pc_statistic()</a></code>, or plain lists in the <code>pc:statistics</code> JSON form, giving
+per-channel statistics.</p></dd>
 
 
 <dt id="arg-asset-key">asset_key<a class="anchor" aria-label="anchor" href="#arg-asset-key"></a></dt>

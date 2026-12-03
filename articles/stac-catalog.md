@@ -93,24 +93,20 @@ item <- r |>
     type = "image/tiff; application=geotiff; profile=cloud-optimized",
     roles = "data"
   )
-#> Warning: Writing bands to item properties.
-#> ℹ STAC 1.1.0 only allows properties$bands when at least one asset also declares
-#>   bands; otherwise the item fails core schema validation.
-#> → Pass `asset_key` to place the bands on an asset instead.
+#> Warning: Cannot add raster bands: `href` was not provided.
+#> ℹ raster:bands is defined on assets, so the raster must be attached to the
+#>   item.
 
 item
 #> <STAC Item>
 #>   id           : dem-001
 #>   stac_version : 1.1.0
-#>   datetime     : 2026-12-01T01:53:47Z
+#>   datetime     : 2026-12-03T23:21:38Z
 #>   geometry     : Polygon
 #>   bbox         : [-120.0000, 48.0000, -119.0000, 49.0000]
-#>   ▸ properties : 1 [bands]
 #>   ▸ assets     : 1 [dem]
-#>   ▸ extensions : 1 [raster]
 #>     links      : 0
-#>   ℹ 3 collapsed sections - use print(x, expand = TRUE) to show
-#> 
+#>   ℹ 1 collapsed section - use print(x, expand = TRUE) to show
 ```
 
 ## Create a Collection and Catalog
@@ -225,15 +221,12 @@ get_items(collection)
 #>   id           : dem-001
 #>   collection   : terrain
 #>   stac_version : 1.1.0
-#>   datetime     : 2026-12-01T01:53:47Z
+#>   datetime     : 2026-12-03T23:21:38Z
 #>   geometry     : Polygon
 #>   bbox         : [-120.0000, 48.0000, -119.0000, 49.0000]
-#>   ▸ properties : 1 [bands]
 #>   ▸ assets     : 1 [dem]
-#>   ▸ extensions : 1 [raster]
 #>     links      : 0
-#>   ℹ 3 collapsed sections - use print(x, expand = TRUE) to show
-#> 
+#>   ℹ 1 collapsed section - use print(x, expand = TRUE) to show
 ```
 
 [`add_child()`](https://stevenpawley.github.io/stacbuildr/reference/add_child.md)
@@ -333,7 +326,7 @@ write_stac(
   catalog_type = "self-contained",
   overwrite = TRUE
 )
-#> ✔ STAC catalog written to /tmp/Rtmp9kdLgm/catalog
+#> ✔ STAC catalog written to /tmp/RtmpvD9GMp/catalog
 ```
 
 The resulting directory structure looks like:
@@ -363,13 +356,10 @@ item_read
 #>   id           : dem-001
 #>   collection   : terrain
 #>   stac_version : 1.1.0
-#>   datetime     : 2026-12-01T01:53:47Z
+#>   datetime     : 2026-12-03T23:21:38Z
 #>   geometry     : Polygon
 #>   bbox         : [-120.0000, 48.0000, -119.0000, 49.0000]
-#>   ▸ properties : 1 [bands]
 #>   ▸ assets     : 1 [dem]
-#>   ▸ extensions : 1 [raster]
 #>   ▸ links      : 3 [parent, collection, root]
-#>   ℹ 4 collapsed sections - use print(x, expand = TRUE) to show
-#> 
+#>   ℹ 2 collapsed sections - use print(x, expand = TRUE) to show
 ```

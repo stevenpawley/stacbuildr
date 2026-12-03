@@ -2,6 +2,65 @@
 
 ## stacbuildr 0.1.0
 
+### Breaking changes
+
+- Nested extension constructors such as
+  [`eo_band()`](https://stevenpawley.github.io/stacbuildr/reference/eo_band.md),
+  [`raster_band()`](https://stevenpawley.github.io/stacbuildr/reference/raster_band.md),
+  and
+  [`table_column()`](https://stevenpawley.github.io/stacbuildr/reference/table_column.md)
+  now return plain lists rather than S3 objects; replace class-based
+  dispatch or [`inherits()`](https://rdrr.io/r/base/class.html) checks
+  with list-based handling.
+
+- [`read_stac()`](https://stevenpawley.github.io/stacbuildr/reference/read_stac.md)
+  now recursively loads local child catalogs and Items by default; use
+  `recursive = FALSE` for the previous single-file behavior.
+
+- The EO and Raster extensions now target v1.1.0 instead of v2.0.0.
+  Bands live in each extension’s own array (`eo:bands`, `raster:bands`)
+  rather than the unified `bands` array of STAC 1.1 core, and band
+  fields use their bare names (`common_name`, `center_wavelength`,
+  `sampling`, `scale`, …), matching the constructor arguments — the
+  prefixed spellings (`eo:common_name`, `raster:scale`, …) are no longer
+  accepted. Reading existing documents still works: bands are stored as
+  plain lists, so fields round-trip under whatever spelling a file uses.
+
+- [`add_eo_extension()`](https://stevenpawley.github.io/stacbuildr/reference/add_eo_extension.md)
+  requires an asset with EO bands before adding an Item-level band
+  summary. EO common names and Raster band, statistics, and histogram
+  inputs are validated against the v1.1 schemas.
+
+- [`add_eo_extension()`](https://stevenpawley.github.io/stacbuildr/reference/add_eo_extension.md)
+  and
+  [`add_raster_extension()`](https://stevenpawley.github.io/stacbuildr/reference/add_raster_extension.md)
+  reject conflicting extension versions rather than mixing declarations;
+  legacy fields and declarations must be migrated together. Their schema
+  version is pinned to v1.1.0 even when the extension version option
+  specifies another version.
+
+- [`add_raster_extension()`](https://stevenpawley.github.io/stacbuildr/reference/add_raster_extension.md)
+  now requires `asset_key`: under the Raster extension, `raster:bands`
+  is defined on assets, not item properties.
+  [`item_from_terra()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_terra.md)
+  warns and skips the bands when no `href` was given.
+
+- EO and Raster bands are no longer merged into one object when both
+  extensions describe the same bands; each extension keeps its own
+  array.
+
+- [`stac_summaries()`](https://stevenpawley.github.io/stacbuildr/reference/stac_summaries.md)
+  no longer wraps its fields in `extra_fields`: summaries are stored
+  directly on the object, so `summaries$platform` replaces
+  `summaries$extra_fields$platform` (matching how `item$properties`
+  works). The JSON output is unchanged. The unexported `SpatialExtent`
+  and `TemporalExtent` classes are removed —
+  [`stac_extent()`](https://stevenpawley.github.io/stacbuildr/reference/stac_extent.md)
+  now validates the spatial and temporal halves itself, and
+  `extent$spatial` and `extent$temporal` are plain lists. `Extent`
+  objects no longer have separate print methods; they print through
+  `print.Extent()` only.
+
 ### New features
 
 - Datetimes can now be given as R date/time objects anywhere a STAC
@@ -21,8 +80,13 @@
 
 ### Improvements
 
+- [`read_stac()`](https://stevenpawley.github.io/stacbuildr/reference/read_stac.md)
+  keeps extension sub-objects as plain lists rather than inferring their
+  constructors from JSON.
+
 - [`validate_stac()`](https://stevenpawley.github.io/stacbuildr/reference/validate_stac.md)
   now validates much more thoroughly, offline:
+
   - GeoJSON positions must be finite numbers — `NA`/`NaN`/`Inf`
     coordinates used to pass but serialise to JSON `null`, which the
     official schemas reject. A malformed (multi-value or non-string)
@@ -45,6 +109,7 @@
   - Link and asset `href` values must be non-empty strings without
     whitespace or control characters (the schemas’ `iri` formats are not
     enforced by ajv, so schema validation never checks href shape).
+
 - [`validate_stac_schema()`](https://stevenpawley.github.io/stacbuildr/reference/validate_stac_schema.md)
   reports a malformed `stac_version` with a clear error instead of a
   schema-download failure. Its docs now state explicitly what the
@@ -55,7 +120,61 @@
   [`validate_stac()`](https://stevenpawley.github.io/stacbuildr/reference/validate_stac.md)
   catches the bad geometries the schema lets through.
 
+- Message and label construction now uses {glue} interpolation instead
+  of [`sprintf()`](https://rdrr.io/r/base/sprintf.html) format strings
+  throughout the package, so a message template and its values are read
+  together instead of matched positionally.
+  [glue](https://glue.tidyverse.org/) is a new dependency; rendered
+  output and message text are unchanged.
+
 ### Bug fixes
+
+- [`write_stac()`](https://stevenpawley.github.io/stacbuildr/reference/write_stac.md)
+  checks for conflicting output paths before writing, preventing one
+  tree object from overwriting another.
+
+- [`extent_from_items()`](https://stevenpawley.github.io/stacbuildr/reference/extent_from_items.md)
+  orders fractional-second timestamps by their actual values when
+  calculating temporal extents.
+
+- Plain-list extension inputs now serialize validated array fields
+  correctly, reject partial field-name matches, and preserve omitted
+  defaults and extra fields.
+
+- [`validate_stac()`](https://stevenpawley.github.io/stacbuildr/reference/validate_stac.md)
+  checks core `bands` placement and band metadata on Items, Collection
+  assets, and Item Asset templates.
+
+- [`stac_item()`](https://stevenpawley.github.io/stacbuildr/reference/stac_item.md),
+  [`stac_extent()`](https://stevenpawley.github.io/stacbuildr/reference/stac_extent.md),
+  and
+  [`validate_stac()`](https://stevenpawley.github.io/stacbuildr/reference/validate_stac.md)
+  compare fractional-second time ranges accurately, including leap
+  seconds.
+
+- [`add_item_assets()`](https://stevenpawley.github.io/stacbuildr/reference/add_item_assets.md)
+  declares EO and Raster schemas for copied band metadata and omits
+  `raster:bands` with a warning if removing per-asset statistics would
+  leave an empty band.
+
+- [`item_from_terra()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_terra.md)
+  and
+  [`band_from_file()`](https://stevenpawley.github.io/stacbuildr/reference/band_from_file.md)
+  place available nodata values on their corresponding Raster bands,
+  including reordered layers and nonfinite sentinels.
+
+- [`raster_band()`](https://stevenpawley.github.io/stacbuildr/reference/raster_band.md)
+  accepts one numeric nodata value or the Raster v1.1 strings `nan`,
+  `inf`, and `-inf`, converting R’s nonfinite values to those strings.
+
+- [`item_from_sf()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_sf.md)
+  calculates its bounding box from the resulting geometry, avoiding
+  containment failures caused by coordinate changes during union.
+
+- [`read_stac()`](https://stevenpawley.github.io/stacbuildr/reference/read_stac.md)
+  preserves an Item’s non-null datetime when a range is also present,
+  and retains unknown top-level Item fields in `extra_fields` for
+  serialization.
 
 - [`extent_from_items()`](https://stevenpawley.github.io/stacbuildr/reference/extent_from_items.md)
   no longer crashes when an Item has no bounding box: non-spatial Items
@@ -66,32 +185,14 @@
   positions. Non-Item input is rejected up front.
 
 - [`add_item_assets()`](https://stevenpawley.github.io/stacbuildr/reference/add_item_assets.md)
-  now serialises band objects in `item_assets` in their proper JSON
-  form:
-  [`eo_band()`](https://stevenpawley.github.io/stacbuildr/reference/eo_band.md)/[`raster_band()`](https://stevenpawley.github.io/stacbuildr/reference/raster_band.md)
-  fields keep their prefixed names (`eo:common_name`, `raster:scale`),
-  unset optional fields are omitted rather than written as empty arrays,
-  and no stray `extra_fields` key is emitted. The output passes the
-  official STAC JSON schemas.
+  serialises band objects in `item_assets` in their proper JSON form,
+  without stray `extra_fields` keys.
 
 - [`as.list()`](https://rspatial.github.io/terra/reference/as.list.html)
   on a Catalog now runs `extra_fields` through the same conversion as
   Collections, so a Catalog built with an stacbuildr object via `...`
   (e.g. `stac_catalog(..., foo = stac_link(...))`) no longer crashes at
   write time with “No method asJSON S3 class: stac_object”.
-
-- `set_bands()` (behind
-  [`add_eo_extension()`](https://stevenpawley.github.io/stacbuildr/reference/add_eo_extension.md)/[`add_raster_extension()`](https://stevenpawley.github.io/stacbuildr/reference/add_raster_extension.md))
-  warns when bands land in Item `properties` while no asset declares
-  `bands`, a shape STAC 1.1.0 core forbids;
-  [`validate_stac()`](https://stevenpawley.github.io/stacbuildr/reference/validate_stac.md)
-  reports the same rule offline. Pass `asset_key` to place the bands on
-  an asset instead.
-
-- `gdal_nodata()` no longer returns `NA` — which serialised as the
-  string `"NA"` instead of a JSON number — when `gdalinfo` wraps its
-  output across lines. Non-finite values such as `nan` return `NULL`,
-  since they cannot be represented in JSON.
 
 - [`geometry_from_sf()`](https://stevenpawley.github.io/stacbuildr/reference/geometry_from_sf.md)
   wraps mixed geometry types (e.g. a polygon plus a point) in an

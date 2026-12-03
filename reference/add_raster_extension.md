@@ -8,7 +8,7 @@ scale/offset transforms, and statistics.
 ## Usage
 
 ``` r
-add_raster_extension(item, bands, asset_key = NULL)
+add_raster_extension(item, bands, asset_key)
 ```
 
 ## Arguments
@@ -21,16 +21,19 @@ add_raster_extension(item, bands, asset_key = NULL)
 - bands:
 
   A list of band objects created with
-  [`raster_band()`](https://stevenpawley.github.io/stacbuildr/reference/raster_band.md).
-  Each band describes the characteristics of a single raster band (or
-  layer). If the asset has multiple bands, provide a list with one entry
-  per band in order.
+  [`raster_band()`](https://stevenpawley.github.io/stacbuildr/reference/raster_band.md),
+  or plain lists in the `raster:bands` JSON form (e.g.
+  `list(data_type = "uint16", scale = 0.0001)`). Each band describes the
+  characteristics of a single raster band (or layer). If the asset has
+  multiple bands, provide a list with one entry per band in order.
 
 - asset_key:
 
-  (character, optional) If provided, adds the bands to a specific asset
-  rather than to the item properties. Useful when different assets have
-  different band structures.
+  (character, required) Key of the asset to add the bands to. Under the
+  Raster extension, `raster:bands` is defined on assets (and on
+  collection `item_assets`), not on item properties, so bands always
+  land on an asset. Useful when different assets have different band
+  structures.
 
 ## Value
 
@@ -40,16 +43,14 @@ The modified STAC Item with raster extension fields added.
 
 ### Extension Schema URI
 
-The Raster Extension v2.0.0 schema URI is:
-`https://stac-extensions.github.io/raster/v2.0.0/schema.json`
+The Raster Extension v1.1.0 schema URI is:
+`https://stac-extensions.github.io/raster/v1.1.0/schema.json`
 
 ### Band Object Fields
 
-Version 2.0.0 removed the older `raster:bands` field in favour of the
-unified `bands` array introduced by STAC 1.1.0. Each band holds both
-common metadata fields and raster-specific ones:
-
-**Common Metadata:**
+The band objects in `raster:bands` use their bare names, matching the
+arguments of
+[`raster_band()`](https://stevenpawley.github.io/stacbuildr/reference/raster_band.md):
 
 - `nodata`: Pixel values to be interpreted as nodata
 
@@ -59,29 +60,17 @@ common metadata fields and raster-specific ones:
 
 - `statistics`: Object with min, max, mean, stddev, valid_percent
 
-**Raster-specific (prefixed):**
+- `sampling`: Pixel sampling method ("area" or "point")
 
-- `raster:sampling`: Pixel sampling method ("area" or "point")
+- `bits_per_sample`: Actual number of bits used per sample
 
-- `raster:bits_per_sample`: Actual number of bits used per sample
+- `spatial_resolution`: Average spatial resolution in meters
 
-- `raster:spatial_resolution`: Average spatial resolution in meters
+- `scale`: Multiplicative scaling factor to convert DN to values
 
-- `raster:scale`: Multiplicative scaling factor to convert DN to values
+- `offset`: Additive offset to convert DN to values
 
-- `raster:offset`: Additive offset to convert DN to values
-
-- `raster:histogram`: Histogram distribution of pixel values
-
-The arguments of
-[`raster_band()`](https://stevenpawley.github.io/stacbuildr/reference/raster_band.md)
-keep their unprefixed names; the prefix is applied when the band is
-written out.
-
-Because `bands` is shared with the other band-level extensions,
-[`add_eo_extension()`](https://stevenpawley.github.io/stacbuildr/reference/add_eo_extension.md)
-can describe the same bands: passing a list of the same length merges
-its fields into the bands already present rather than replacing them.
+- `histogram`: Histogram distribution of pixel values
 
 ### Scale and Offset
 
@@ -148,11 +137,9 @@ band <- raster_band(
   offset = 0
 )
 
-item <- add_raster_extension(item, bands = list(band))
-#> Warning: Writing bands to item properties.
-#> ℹ STAC 1.1.0 only allows properties$bands when at least one asset also declares
-#>   bands; otherwise the item fails core schema validation.
-#> → Pass `asset_key` to place the bands on an asset instead.
+item <- item |>
+  add_asset("data", href = "https://example.com/image.tif") |>
+  add_raster_extension(bands = list(band), asset_key = "data")
 
 # Add multi-band raster with statistics
 red_band <- raster_band(

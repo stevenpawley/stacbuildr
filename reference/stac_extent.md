@@ -32,7 +32,8 @@ stac_extent(spatial_bbox, temporal_interval)
 
 ## Value
 
-An `Extent` S3 object formatted for STAC Collections.
+An `Extent` S3 object formatted for STAC Collections, with
+`extent$spatial$bbox` and `extent$temporal$interval`.
 
 ## Examples
 

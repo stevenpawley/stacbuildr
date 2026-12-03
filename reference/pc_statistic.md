@@ -59,7 +59,8 @@ pc_statistic(
 
 ## Value
 
-A `pc_statistic` S3 object. Access fields with `$`.
+A plain named list in the statistic's JSON form, with `NULL` fields
+dropped. Access fields with `$`.
 
 ## Details
 
@@ -75,9 +76,16 @@ so supplying `name` alone is an error.
 
 ``` r
 pc_statistic("Z", position = 2, minimum = 406.14, maximum = 615.26)
-#> <Point Cloud Statistics>
-#>   name         : Z
-#>   position     : 2
-#>   maximum      : 615.26
-#>   minimum      : 406.14
+#> $name
+#> [1] "Z"
+#> 
+#> $position
+#> [1] 2
+#> 
+#> $maximum
+#> [1] 615.26
+#> 
+#> $minimum
+#> [1] 406.14
+#> 
 ```

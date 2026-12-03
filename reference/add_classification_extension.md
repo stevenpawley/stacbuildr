@@ -40,16 +40,18 @@ add_classification_extension(
 - classes:
 
   (list, optional) A list of class objects created with
-  [`classification_class()`](https://stevenpawley.github.io/stacbuildr/reference/classification_class.md).
-  Use this for simple thematic classifications where each integer pixel
-  value maps to a named category.
+  [`classification_class()`](https://stevenpawley.github.io/stacbuildr/reference/classification_class.md),
+  or plain lists in the `classification:classes` JSON form. Use this for
+  simple thematic classifications where each integer pixel value maps to
+  a named category.
 
 - bitfields:
 
   (list, optional) A list of bitfield objects created with
-  [`classification_bitfield()`](https://stevenpawley.github.io/stacbuildr/reference/classification_bitfield.md).
-  Use this for packed bitmask bands where multiple classification flags
-  are encoded within a single integer value.
+  [`classification_bitfield()`](https://stevenpawley.github.io/stacbuildr/reference/classification_bitfield.md),
+  or plain lists in the `classification:bitfields` JSON form. Use this
+  for packed bitmask bands where multiple classification flags are
+  encoded within a single integer value.
 
 - asset_key:
 

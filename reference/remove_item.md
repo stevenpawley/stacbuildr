@@ -17,9 +17,9 @@ remove_item(catalog, item_id = NULL, href = NULL, all = FALSE)
 
 - item_id:
 
-  (character, optional) ID(s) of the item(s) to remove. The function
-  will attempt to match these IDs from the href (e.g., if href is
-  "./items/my-item.json", it will match item_id "my-item").
+  (character, optional) ID(s) of the item(s) to remove. Loaded Items are
+  matched by ID; otherwise IDs are inferred from the href (e.g.,
+  "./items/my-item.json" matches "my-item").
 
 - href:
 

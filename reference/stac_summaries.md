@@ -24,8 +24,8 @@ stac_summaries(...)
 
 ## Value
 
-A `stac_summaries` S3 object. Summary fields are stored in
-`summaries$extra_fields`.
+A `stac_summaries` S3 object. Each summary is accessed directly, as in
+`summaries$platform`.
 
 ## Examples
 
@@ -35,8 +35,8 @@ summaries <- stac_summaries(
   instruments = c("oli", "tirs"),
   gsd = list(minimum = 15, maximum = 30),
   bands = list(
-    list(name = "B1", `eo:common_name` = "coastal"),
-    list(name = "B2", `eo:common_name` = "blue")
+    list(name = "B1", common_name = "coastal"),
+    list(name = "B2", common_name = "blue")
   )
 )
 ```

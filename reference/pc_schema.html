@@ -23,6 +23,7 @@ its name, its size in whole bytes, and how its bytes are interpreted."></head><b
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/stac-catalog.html">Building a STAC Catalog</a></li>
+    <li><a class="dropdown-item" href="../articles/stac-vector.html">Building a STAC Item from Vector Data</a></li>
     <li><a class="dropdown-item" href="../articles/stac-extensions.html">Describing Data with STAC Extensions</a></li>
     <li><a class="dropdown-item" href="../articles/pystac.html">Comparison with PySTAC</a></li>
   </ul></li>
@@ -79,7 +80,7 @@ bytes. Must be a whole number greater than 0.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A <code>pc_schema</code> S3 object. Access fields with <code>$</code>.</p>
+    <p>A plain named list in the schema's JSON form. Access fields with <code>$</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -95,15 +96,25 @@ dimension a reader materialises, which is what <code><a href="item_from_lidr.htm
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">pc_schema</span><span class="op">(</span><span class="st">"X"</span>, size <span class="op">=</span> <span class="fl">8</span>, type <span class="op">=</span> <span class="st">"floating"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB; font-weight: bold;">&lt;Point Cloud Schema&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #555555;">name        </span> : <span style="color: #00BB00; font-weight: bold;">X</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #555555;">size        </span> : 8 bytes</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #555555;">type        </span> : <span style="color: #BB00BB;">floating</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $name</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "X"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $size</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 8</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $type</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "floating"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span><span class="fu">pc_schema</span><span class="op">(</span><span class="st">"Intensity"</span>, size <span class="op">=</span> <span class="fl">2</span>, type <span class="op">=</span> <span class="st">"unsigned"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB; font-weight: bold;">&lt;Point Cloud Schema&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #555555;">name        </span> : <span style="color: #00BB00; font-weight: bold;">Intensity</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #555555;">size        </span> : 2 bytes</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #555555;">type        </span> : <span style="color: #BB00BB;">unsigned</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $name</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "Intensity"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $size</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $type</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "unsigned"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

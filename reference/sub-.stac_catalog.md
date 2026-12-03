@@ -10,9 +10,8 @@ be pulled out by position or by `id`.
 
 Both accept a character index, matched against Item `id`s. Subsetting
 reads the Items held in memory; it does not follow `item` links to disk,
-so it returns nothing for a catalog read back with
-[`read_stac()`](https://stevenpawley.github.io/stacbuildr/reference/read_stac.md).
-Use
+so it returns nothing for a catalog read with
+`read_stac(recursive = FALSE)`. Use
 [`get_items()`](https://stevenpawley.github.io/stacbuildr/reference/get_items.md)
 with `resolve = TRUE` for that.
 

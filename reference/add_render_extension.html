@@ -23,6 +23,7 @@ the item's assets (e.g. on a web map)."></head><body>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/stac-catalog.html">Building a STAC Catalog</a></li>
+    <li><a class="dropdown-item" href="../articles/stac-vector.html">Building a STAC Item from Vector Data</a></li>
     <li><a class="dropdown-item" href="../articles/stac-extensions.html">Describing Data with STAC Extensions</a></li>
     <li><a class="dropdown-item" href="../articles/pystac.html">Comparison with PySTAC</a></li>
   </ul></li>
@@ -65,8 +66,8 @@ object.</p></dd>
 
 <dt id="arg-renders">renders<a class="anchor" aria-label="anchor" href="#arg-renders"></a></dt>
 <dd><p>(named list, required) A named list of render objects
-created with <code><a href="render_object.html">render_object()</a></code>. Names are used as render keys and must
-be unique.</p></dd>
+created with <code><a href="render_object.html">render_object()</a></code>, or plain lists in the <code>renders</code> JSON form.
+Names are used as render keys and must be unique.</p></dd>
 
 </dl></div>
     <div class="section level2">
