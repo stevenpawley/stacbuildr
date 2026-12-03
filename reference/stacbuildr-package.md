@@ -33,7 +33,6 @@ fields:
 | [`table_column()`](https://stevenpawley.github.io/stacbuildr/reference/table_column.md) | `table_column` | `column$name` |
 | [`pc_schema()`](https://stevenpawley.github.io/stacbuildr/reference/pc_schema.md) | `pc_schema` | `schema$size` |
 | [`pc_statistic()`](https://stevenpawley.github.io/stacbuildr/reference/pc_statistic.md) | `pc_statistic` | `statistic$minimum` |
-| [`render_object()`](https://stevenpawley.github.io/stacbuildr/reference/render_object.md) | `render_object` | `render$assets` |
 | [`cube_dimension()`](https://stevenpawley.github.io/stacbuildr/reference/cube_dimension.md) | `cube_dimension` | `dimension$axis` |
 | [`cube_variable()`](https://stevenpawley.github.io/stacbuildr/reference/cube_variable.md) | `cube_variable` | `variable$dimensions` |
 | [`classification_class()`](https://stevenpawley.github.io/stacbuildr/reference/classification_class.md) | `classification_class` | `class$value` |

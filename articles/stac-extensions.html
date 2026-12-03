@@ -485,64 +485,6 @@ carries its own classes:</p>
 <span><span class="co">#&gt; [1] "fill"  "cloud"</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="render">Render<a class="anchor" aria-label="anchor" href="#render"></a>
-</h2>
-<p>The <a href="https://github.com/stac-extensions/render" class="external-link">Render
-extension</a> records how a dataset is <em>meant</em> to be displayed —
-which assets to combine, how to stretch them, which colormap to use.
-Dynamic tilers such as titiler read these directly, so a viewer can
-produce the intended visualization without anyone hardcoding
-parameters.</p>
-<p><code>renders</code> is a <strong>named</strong> list; the names
-become the keys under <code>renders</code> and are what a client shows
-in a layer picker.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">item</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/add_render_extension.html">add_render_extension</a></span><span class="op">(</span></span>
-<span>  <span class="va">item</span>,</span>
-<span>  renders <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    natural_color <span class="op">=</span> <span class="fu"><a href="../reference/render_object.html">render_object</a></span><span class="op">(</span></span>
-<span>      assets <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"red"</span>, <span class="st">"nir"</span><span class="op">)</span>,</span>
-<span>      title <span class="op">=</span> <span class="st">"Natural Color"</span>,</span>
-<span>      rescale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10000</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10000</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>      resampling <span class="op">=</span> <span class="st">"bilinear"</span></span>
-<span>    <span class="op">)</span>,</span>
-<span>    ndvi <span class="op">=</span> <span class="fu"><a href="../reference/render_object.html">render_object</a></span><span class="op">(</span></span>
-<span>      assets <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"nir"</span>, <span class="st">"red"</span><span class="op">)</span>,</span>
-<span>      title <span class="op">=</span> <span class="st">"NDVI"</span>,</span>
-<span>      expression <span class="op">=</span> <span class="st">"(nir-red)/(nir+red)"</span>,</span>
-<span>      rescale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>      colormap_name <span class="op">=</span> <span class="st">"ylgn"</span>,</span>
-<span>      minmax_zoom <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">14</span><span class="op">)</span></span>
-<span>    <span class="op">)</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rspatial.github.io/terra/reference/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">item</span><span class="op">$</span><span class="va">properties</span><span class="op">[[</span><span class="st">"renders"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "natural_color" "ndvi"</span></span></code></pre></div>
-<p><code>rescale</code> is a list of two-element numeric vectors, one
-per band being stretched — a flat <code>c(0, 10000)</code> is rejected.
-Render is the one extension here that also accepts a
-<code><a href="../reference/stac_collection.html">stac_collection()</a></code>, which is usually where it belongs: the
-display recipe rarely varies scene to scene.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">collection</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/stac_collection.html">stac_collection</a></span><span class="op">(</span></span>
-<span>  id <span class="op">=</span> <span class="st">"landsat-c2-l2"</span>,</span>
-<span>  description <span class="op">=</span> <span class="st">"Landsat Collection 2 Level-2 surface reflectance"</span>,</span>
-<span>  license <span class="op">=</span> <span class="st">"CC0-1.0"</span>,</span>
-<span>  extent <span class="op">=</span> <span class="fu"><a href="../reference/stac_extent.html">stac_extent</a></span><span class="op">(</span></span>
-<span>    spatial_bbox <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">180</span>, <span class="op">-</span><span class="fl">90</span>, <span class="fl">180</span>, <span class="fl">90</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>    temporal_interval <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"2013-02-11T00:00:00Z"</span>, <span class="cn">NULL</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/add_render_extension.html">add_render_extension</a></span><span class="op">(</span>renders <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    natural_color <span class="op">=</span> <span class="fu"><a href="../reference/render_object.html">render_object</a></span><span class="op">(</span></span>
-<span>      assets <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"red"</span>, <span class="st">"nir"</span><span class="op">)</span>,</span>
-<span>      title <span class="op">=</span> <span class="st">"Natural Color"</span>,</span>
-<span>      rescale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10000</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10000</span><span class="op">)</span><span class="op">)</span></span>
-<span>    <span class="op">)</span></span>
-<span>  <span class="op">)</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level2">
 <h2 id="scientific-citation">Scientific citation<a class="anchor" aria-label="anchor" href="#scientific-citation"></a>
 </h2>
 <p>The <a href="https://github.com/stac-extensions/scientific" class="external-link">Scientific
@@ -550,7 +492,7 @@ extension</a> records how a dataset should be cited, and which
 publications describe it. Fields go in the item properties — there is no
 <code>asset_key</code>, since a citation applies to the dataset as a
 whole.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">item</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/add_scientific_extension.html">add_scientific_extension</a></span><span class="op">(</span></span>
 <span>  <span class="va">item</span>,</span>
 <span>  doi <span class="op">=</span> <span class="st">"10.5066/P9OGBGM6"</span>,</span>
@@ -567,7 +509,7 @@ whole.</p>
 <span><span class="co">#&gt; [1] "10.5066/P9OGBGM6"</span></span></code></pre></div>
 <p><code>doi</code> must be a bare DOI name, not a URL — clients build
 the resolver link themselves:</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/add_scientific_extension.html">add_scientific_extension</a></span><span class="op">(</span><span class="va">item</span>, doi <span class="op">=</span> <span class="st">"https://doi.org/10.5066/P9OGBGM6"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;"> in `add_scientific_extension()`:</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> 'doi' must be a DOI name (e.g. '10.1000/xyz123'), not a URL</span></span></code></pre></div>
@@ -592,7 +534,7 @@ below omits it for those fields.</p>
 <code>asset_key</code> is mandatory for. The README gives it its own
 “Asset Object fields” section: it holds fsspec-style arguments for
 opening one specific file, so it has no meaning at item level.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">parcels</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/stac_item.html">stac_item</a></span><span class="op">(</span></span>
 <span>  id <span class="op">=</span> <span class="st">"parcels-2023"</span>,</span>
 <span>  geometry <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
@@ -634,7 +576,7 @@ opening one specific file, so it has no meaning at item level.</p>
 <span><span class="co">#&gt; [1] "account_name"</span></span></code></pre></div>
 <p>When one item bundles several tables with different schemas, pass
 <code>asset_key</code> and each asset carries its own column list:</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">multi</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/stac_item.html">stac_item</a></span><span class="op">(</span></span>
 <span>  id <span class="op">=</span> <span class="st">"census-2021"</span>,</span>
 <span>  geometry <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"Point"</span>, coordinates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">121.5</span>, <span class="fl">40</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -679,7 +621,7 @@ which geometry types it contains, the minimum mapping unit and width
 used when it was generalized, and the scale it was digitized for. These
 tell a user whether the data is fit for their purpose — a layer captured
 at 1:50,000 should not be used for parcel-level work.</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">parcels</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/add_vector_extension.html">add_vector_extension</a></span><span class="op">(</span></span>
 <span>  <span class="va">parcels</span>,</span>
 <span>  geometry_types <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Polygon"</span>, <span class="st">"MultiPolygon"</span><span class="op">)</span>,</span>
@@ -716,7 +658,7 @@ has two halves: <code>dimensions</code> names the axes, and
 <p>Both are <strong>named</strong> lists, and the names in a variable’s
 <code>dimensions</code> argument must refer to dimensions you
 defined.</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cube</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/stac_item.html">stac_item</a></span><span class="op">(</span></span>
 <span>  id <span class="op">=</span> <span class="st">"era5-2023-06"</span>,</span>
 <span>  geometry <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
@@ -798,7 +740,7 @@ imagery. Two fields are required, <code>pc:count</code> and
 <code>pc:density</code>, <code>pc:schemas</code> (the dimensions each
 point carries) and <code>pc:statistics</code> (per-channel
 summaries).</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cloud</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/stac_item.html">stac_item</a></span><span class="op">(</span></span>
 <span>  id <span class="op">=</span> <span class="st">"als-tile-042"</span>,</span>
 <span>  geometry <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
@@ -845,7 +787,7 @@ most controlled STAC fields. The specification suggests
 any non-empty string. So an unrecognised value warns and is kept, rather
 than failing the way an invalid <code>vector:geometry_types</code>
 would:</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">photogrammetric</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/add_pointcloud_extension.html">add_pointcloud_extension</a></span><span class="op">(</span></span>
 <span>  <span class="va">cloud</span>, count <span class="op">=</span> <span class="fl">100</span>, type <span class="op">=</span> <span class="st">"structure-from-motion"</span></span>
 <span><span class="op">)</span></span>
@@ -866,7 +808,7 @@ layout is not what the field is for.</p>
 cloud’s header, via the <a href="https://r-lidar.github.io/lidRbook/" class="external-link">lidR</a> package. Everything
 above comes out of the public header block, so no points are read and
 the cost does not grow with the size of the file:</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"Megaplot.laz"</span>, package <span class="op">=</span> <span class="st">"lidR"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">tile</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/item_from_lidr.html">item_from_lidr</a></span><span class="op">(</span><span class="va">f</span>, datetime <span class="op">=</span> <span class="st">"2023-06-15T00:00:00Z"</span><span class="op">)</span></span>
@@ -882,7 +824,7 @@ the cost does not grow with the size of the file:</p>
 <span><span class="co">#&gt; [1] "EPSG:26917"</span></span></code></pre></div>
 <p>The dimension schema is derived from the file’s point data record
 format and from any Extra Bytes record it declares:</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">tile</span><span class="op">$</span><span class="va">properties</span><span class="op">[[</span><span class="st">"pc:schemas"</span><span class="op">]</span><span class="op">]</span>, <span class="kw">function</span><span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="va">s</span><span class="op">$</span><span class="va">name</span>, <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  [1] "X"                 "Y"                 "Z"                </span></span>
 <span><span class="co">#&gt;  [4] "Intensity"         "ReturnNumber"      "NumberOfReturns"  </span></span>
@@ -927,7 +869,7 @@ where <code>proj:bbox</code> is three-dimensional because the LAS header
 carries Z bounds as well.</p>
 <p><code><a href="../reference/add_projection_extension.html">add_projection_extension()</a></code> does it by hand, for an item
 built from something other than a raster or point cloud:</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">proj_item</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/stac_item.html">stac_item</a></span><span class="op">(</span></span>
 <span>  id <span class="op">=</span> <span class="st">"utm-scene"</span>,</span>
 <span>  geometry <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"Point"</span>, coordinates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">113.5</span>, <span class="fl">51.0</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -966,7 +908,7 @@ bbox say everything.</p>
 <p>Two levels of checking are available. <code><a href="../reference/validate_stac.html">validate_stac()</a></code>
 runs the package’s own structural rules and needs no extra
 dependencies:</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/validate_stac.html">validate_stac</a></span><span class="op">(</span><span class="va">item</span><span class="op">)</span></span>
 <span><span class="va">result</span><span class="op">$</span><span class="va">valid</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
@@ -975,7 +917,7 @@ official JSON schemas and validating the serialized item against the
 core spec <em>and</em> against every schema listed in
 <code>stac_extensions</code>. It requires the <code>jsonvalidate</code>
 package and network access, which is why it is not run here:</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/validate_stac_schema.html">validate_stac_schema</a></span><span class="op">(</span><span class="va">item</span>, validate_extensions <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <p>The second form is worth running once over a representative item
 before publishing a catalog. Temper your expectations of it, though:
@@ -998,12 +940,11 @@ checked for type but not for shape, and a malformed URL will pass.
 they say nothing about the object being validated, and lets every other
 warning through.</p>
 <p>Here is the finished set of extensions on our scene:</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">item</span><span class="op">$</span><span class="va">stac_extensions</span></span>
 <span><span class="co">#&gt; [1] "https://stac-extensions.github.io/eo/v1.1.0/schema.json"        </span></span>
 <span><span class="co">#&gt; [2] "https://stac-extensions.github.io/raster/v1.1.0/schema.json"    </span></span>
-<span><span class="co">#&gt; [3] "https://stac-extensions.github.io/render/v2.0.0/schema.json"    </span></span>
-<span><span class="co">#&gt; [4] "https://stac-extensions.github.io/scientific/v1.0.0/schema.json"</span></span></code></pre></div>
+<span><span class="co">#&gt; [3] "https://stac-extensions.github.io/scientific/v1.0.0/schema.json"</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="where-to-go-next">Where to go next<a class="anchor" aria-label="anchor" href="#where-to-go-next"></a>

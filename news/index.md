@@ -246,14 +246,13 @@ commits.
   eight v2.0.0 fields and, like the other extensions, an `asset_key` to
   place them on a single asset.
 
-- Added the Point Cloud, Datacube, Table, Vector and Render extensions,
-  with their supporting constructors
+- Added the Point Cloud, Datacube, Table and Vector extensions, with
+  their supporting constructors
   ([`pc_schema()`](https://stevenpawley.github.io/stacbuildr/reference/pc_schema.md),
   [`pc_statistic()`](https://stevenpawley.github.io/stacbuildr/reference/pc_statistic.md),
   [`cube_dimension()`](https://stevenpawley.github.io/stacbuildr/reference/cube_dimension.md),
   [`cube_variable()`](https://stevenpawley.github.io/stacbuildr/reference/cube_variable.md),
-  [`table_column()`](https://stevenpawley.github.io/stacbuildr/reference/table_column.md),
-  [`render_object()`](https://stevenpawley.github.io/stacbuildr/reference/render_object.md)).
+  [`table_column()`](https://stevenpawley.github.io/stacbuildr/reference/table_column.md)).
 
 - Added the Classification and Scientific Citation extensions, with
   [`classification_class()`](https://stevenpawley.github.io/stacbuildr/reference/classification_class.md),

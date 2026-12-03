@@ -480,70 +480,6 @@ vapply(
 #> [1] "fill"  "cloud"
 ```
 
-## Render
-
-The [Render extension](https://github.com/stac-extensions/render)
-records how a dataset is *meant* to be displayed — which assets to
-combine, how to stretch them, which colormap to use. Dynamic tilers such
-as titiler read these directly, so a viewer can produce the intended
-visualization without anyone hardcoding parameters.
-
-`renders` is a **named** list; the names become the keys under `renders`
-and are what a client shows in a layer picker.
-
-``` r
-
-item <- add_render_extension(
-  item,
-  renders = list(
-    natural_color = render_object(
-      assets = c("red", "nir"),
-      title = "Natural Color",
-      rescale = list(c(0, 10000), c(0, 10000)),
-      resampling = "bilinear"
-    ),
-    ndvi = render_object(
-      assets = c("nir", "red"),
-      title = "NDVI",
-      expression = "(nir-red)/(nir+red)",
-      rescale = list(c(-1, 1)),
-      colormap_name = "ylgn",
-      minmax_zoom = c(6, 14)
-    )
-  )
-)
-
-names(item$properties[["renders"]])
-#> [1] "natural_color" "ndvi"
-```
-
-`rescale` is a list of two-element numeric vectors, one per band being
-stretched — a flat `c(0, 10000)` is rejected. Render is the one
-extension here that also accepts a
-[`stac_collection()`](https://stevenpawley.github.io/stacbuildr/reference/stac_collection.md),
-which is usually where it belongs: the display recipe rarely varies
-scene to scene.
-
-``` r
-
-collection <- stac_collection(
-  id = "landsat-c2-l2",
-  description = "Landsat Collection 2 Level-2 surface reflectance",
-  license = "CC0-1.0",
-  extent = stac_extent(
-    spatial_bbox = list(c(-180, -90, 180, 90)),
-    temporal_interval = list(list("2013-02-11T00:00:00Z", NULL))
-  )
-) |>
-  add_render_extension(renders = list(
-    natural_color = render_object(
-      assets = c("red", "nir"),
-      title = "Natural Color",
-      rescale = list(c(0, 10000), c(0, 10000))
-    )
-  ))
-```
-
 ## Scientific citation
 
 The [Scientific
@@ -1046,8 +982,7 @@ Here is the finished set of extensions on our scene:
 item$stac_extensions
 #> [1] "https://stac-extensions.github.io/eo/v1.1.0/schema.json"        
 #> [2] "https://stac-extensions.github.io/raster/v1.1.0/schema.json"    
-#> [3] "https://stac-extensions.github.io/render/v2.0.0/schema.json"    
-#> [4] "https://stac-extensions.github.io/scientific/v1.0.0/schema.json"
+#> [3] "https://stac-extensions.github.io/scientific/v1.0.0/schema.json"
 ```
 
 ## Where to go next
