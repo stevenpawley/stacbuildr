@@ -9,7 +9,7 @@ Description: Builds geospatial metadata catalogs that conform to the
     searched and shared <https://stacspec.org/>. Catalogs, Collections and
     Items are represented as validated 'S3' classes and serialised to 'STAC' JSON, with
     support for the electro-optical, raster, projection, classification, point
-    cloud, datacube, table, vector, render and scientific citation extensions.
+    cloud, datacube, table, vector and scientific citation extensions.
     Items can be created directly from 'terra' rasters, 'sf' vector data and
     'lidR' point clouds, and catalogs can be validated against the published
     'STAC' JSON schemas.
@@ -52,7 +52,6 @@ Collate:
     'extension-registry.R'
     'extension-eo.R'
     'extension-raster.R'
-    'extension-render.R'
     'extension-classification.R'
     'extension-scientific.R'
     'extension-table.R'

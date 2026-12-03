@@ -17,7 +17,6 @@ stac_extension_registry <- list(
   pointcloud     = list(version = "v2.0.0"),
   projection     = list(version = "v2.0.0"),
   raster         = list(version = "v1.1.0"),
-  render         = list(version = "v2.0.0"),
   scientific     = list(version = "v1.0.0"),
   table          = list(version = "v1.2.0"),
   vector         = list(version = "v0.1.0")

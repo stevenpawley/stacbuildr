@@ -11,9 +11,6 @@ plain_validation_json <- function(x) {
 
 test_that("plain extension arrays are normalized before serialization", {
   item <- plain_validation_item() |>
-    add_render_extension(renders = list(rgb = list(
-      assets = "data", bidx = 1, rescale = list(list(0, 100))
-    ))) |>
     add_datacube_extension(
       dimensions = list(b = list(type = "bands", values = "B1")),
       variables = list(v = list(type = "data", dimensions = "b"))
@@ -24,9 +21,6 @@ test_that("plain extension arrays are normalized before serialization", {
     )))
 
   props <- plain_validation_json(item)$properties
-  expect_equal(props$renders$rgb$assets, list("data"))
-  expect_equal(props$renders$rgb$bidx, list(1))
-  expect_equal(props$renders$rgb$rescale, list(list(0, 100)))
   expect_equal(props$`cube:dimensions`$b$values, list("B1"))
   expect_equal(props$`cube:variables`$v$dimensions, list("b"))
   expect_equal(props$`classification:bitfields`[[1]]$roles, list("data"))
@@ -71,33 +65,9 @@ test_that("parsed empty arrays and nested raster arrays can be reattached", {
   )
 })
 
-test_that("unknown fields are preserved without partial matching", {
-  item <- add_render_extension(plain_validation_item(), renders = list(rgb = list(
-    assets = "data", title = NULL, colormap_nam = "custom",
-    custom = list(value = list(1), missing = NULL)
-  )))
-  render <- plain_validation_json(item)$properties$renders$rgb
-  expect_named(render, c("assets", "colormap_nam", "custom"))
-  expect_equal(render$colormap_nam, "custom")
-  expect_null(render$colormap_name)
-  expect_equal(render$custom$value, list(1))
-  expect_named(render$custom, c("value", "missing"))
-  expect_null(render$custom$missing)
-})
-
 test_that("incorrect names and array shapes cannot bypass validation", {
   expect_snapshot(error = TRUE, {
     add_table_extension(plain_validation_item(), columns = list(list(nam = "id")))
-  })
-  expect_snapshot(error = TRUE, {
-    add_render_extension(plain_validation_item(), renders = list(rgb = list(
-      assets = "data", title = list("not a scalar")
-    )))
-  })
-  expect_snapshot(error = TRUE, {
-    add_render_extension(plain_validation_item(), renders = list(rgb = list(
-      assets = list("data", 1)
-    )))
   })
   expect_error(
     add_raster_extension(
@@ -115,10 +85,8 @@ test_that("array entries remain arrays when supplied with R names", {
     add_table_extension(columns = list(first = list(name = "id"))) |>
     add_asset("data", href = "data.tif") |>
     add_eo_extension(bands = list(list(name = "B1")), asset_key = "data") |>
-    add_eo_extension(bands = list(first = list(name = "B1"))) |>
-    add_render_extension(renders = list(rgb = list(assets = c(first = "data"))))
+    add_eo_extension(bands = list(first = list(name = "B1")))
   props <- plain_validation_json(item)$properties
   expect_null(names(props$`table:columns`))
   expect_null(names(props$`eo:bands`))
-  expect_equal(props$renders$rgb$assets, list("data"))
 })

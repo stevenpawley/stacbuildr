@@ -105,17 +105,6 @@ test_that("a single vector:geometry_types value serialises as an array", {
   )
 })
 
-test_that("single-valued render fields serialise as arrays", {
-  item <- add_render_extension(
-    single_item(),
-    renders = list(rgb = render_object(assets = "data", bidx = 1))
-  )
-  json <- as_json(item)$properties$renders$rgb
-
-  expect_equal(json$assets, list("data"))
-  expect_equal(json$bidx, list(1))
-})
-
 test_that("single-valued datacube fields serialise as arrays", {
   item <- add_datacube_extension(
     single_item(),

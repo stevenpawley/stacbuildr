@@ -319,7 +319,7 @@ scenarios[["stac_collection_ext_conforms"]] <- function() {
     description = "Collection with extensions",
     license = "other",
     extent = mk_extent(),
-    stac_extensions = c("https://stac-extensions.github.io/render/v2.0.0/schema.json"),
+    stac_extensions = c("https://stac-extensions.github.io/scientific/v1.0.0/schema.json"),
     conformsTo = c("https://stacspec.org/api/conformance"),
     custom_field = list(a = 1)
   )
@@ -824,28 +824,6 @@ scenarios[["add_table_extension_asset"]] <- function() {
 scenarios[["add_vector_extension"]] <- function() {
   add_vector_extension(mk_polygon_item("vec"), geometry_types = c("Point", "Polygon"),
                        mmu = 1.0, mmw = 2.5, reference_scale = 1000)
-}
-
-# ---- Render extension -----------------------------------------------------------
-scenarios[["render_object_full"]] <- function() {
-  render_object(
-    assets = c("visual"), title = "RGB", rescale = list(c(0, 255)), nodata = 0,
-    colormap_name = "viridis", colormap = list("0" = "#000000"),
-    color_formula = "x", resampling = "nearest", expression = "b1",
-    minmax_zoom = c(10L, 14L), bidx = c(1L)
-  )
-}
-
-scenarios[["add_render_extension_item"]] <- function() {
-  add_render_extension(mk_point_item(), renders = list(
-    rgb = render_object(assets = c("visual"), title = "RGB", rescale = list(c(0, 255)), nodata = 0)
-  ))
-}
-
-scenarios[["add_render_extension_collection"]] <- function() {
-  add_render_extension(mk_collection(), renders = list(
-    rgb = render_object(assets = c("visual"), colormap_name = "viridis")
-  ))
 }
 
 # ---- Scientific extension -------------------------------------------------------

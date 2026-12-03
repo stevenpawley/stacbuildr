@@ -42,7 +42,6 @@ test_that("extension constructors return plain lists, not S3 objects", {
       length = 2,
       classes = list(classification_class(value = 0, name = "none"))
     ),
-    render_object = render_object(assets = "B4"),
     scientific_publication = scientific_publication(
       doi = "10.1000/xyz",
       citation = "Someone et al."

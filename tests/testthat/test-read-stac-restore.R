@@ -1,7 +1,7 @@
 # Round-trip fidelity: what write_item()/write_stac() serialise is what
 # read_stac() hands back.
 #
-# Extension sub-objects (bands, table:columns, pc:schemas, renders, ...) are
+# Extension sub-objects (bands, table:columns, pc:schemas, ...) are
 # stored as the plain lists that serialise to their JSON form, so reading is a
 # parse and nothing more -- no class inference, no rebuild. These tests pin
 # that contract down: the read model equals the built model, unmodelled
@@ -73,11 +73,6 @@ test_that("a read item and a built item hold the same extension fields", {
         doi = "10.1000/abc",
         citation = "Smith 2022"
       ))
-    ) |>
-    add_render_extension(
-      renders = list(
-        rgb = render_object(assets = "data", title = "RGB", colormap_name = "viridis")
-      )
     )
 
   restored <- round_trip(item)$restored
@@ -93,10 +88,6 @@ test_that("a read item and a built item hold the same extension fields", {
   expect_identical(
     restored$properties[["sci:publications"]],
     item$properties[["sci:publications"]]
-  )
-  expect_identical(
-    restored$properties$renders,
-    item$properties$renders
   )
 })
 
@@ -401,10 +392,6 @@ test_that("writers accept plain lists wherever they accept classed objects", {
   item <- add_table_extension(make_item(), columns = plain)
   expect_identical(item$properties[["table:columns"]], plain)
 
-  renders <- list(rgb = list(assets = "data", title = "RGB"))
-  item <- add_render_extension(make_item(), renders = renders)
-  expect_equal(item$properties$renders$rgb$title, "RGB")
-
   # The serialised form of a classed object and its plain equivalent agree,
   # which is what makes accepting a plain list for validation sound.
   expect_identical(
@@ -490,7 +477,6 @@ test_that("every extension sub-object validates back from its stored form", {
         data_type = "float32"
       )
     ),
-    list(cls = "render_object", x = render_object(assets = "data", bidx = 1)),
     list(
       cls = "scientific_publication",
       x = scientific_publication(doi = "10.1000/abc", citation = "Smith 2022")
@@ -507,7 +493,6 @@ test_that("every extension sub-object validates back from its stored form", {
     pc_statistic = pc_statistic,
     cube_dimension = cube_dimension,
     cube_variable = cube_variable,
-    render_object = render_object,
     scientific_publication = scientific_publication
   )
 

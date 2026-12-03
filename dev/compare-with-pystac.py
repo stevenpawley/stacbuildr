@@ -16,7 +16,6 @@ from pystac.extensions.classification import ClassificationExtension, AssetClass
 from pystac.extensions.datacube import DatacubeExtension, HorizontalSpatialDimension, TemporalDimension, Variable
 from pystac.extensions.table import TableExtension, AssetTableExtension, Column
 from pystac.extensions.scientific import ScientificExtension, Publication
-from pystac.extensions.render import RenderExtension, Render
 import pystac.extensions.eo as eo_mod
 import pystac.extensions.raster as ra_mod
 import pystac.extensions.pointcloud as pc_mod
@@ -186,7 +185,7 @@ scenarios["stac_collection_full"] = _stac_collection_full
 def _stac_collection_ext():
     return pystac.Collection(id="col-ext", description="Collection with extensions", license="other",
                              extent=mk_extent(),
-                             stac_extensions=["https://stac-extensions.github.io/render/v2.0.0/schema.json"],
+                             stac_extensions=["https://stac-extensions.github.io/scientific/v1.0.0/schema.json"],
                              extra_fields={"conformsTo": ["https://stacspec.org/api/conformance"], "custom_field": {"a": 1}})
 scenarios["stac_collection_ext_conforms"] = _stac_collection_ext
 
@@ -691,27 +690,6 @@ def _add_vector():
     item.properties["vector:reference_scale"] = 1000
     return item
 scenarios["add_vector_extension"] = _add_vector
-
-# ---- Render extension (pystac native v2.0.0) -----------------------------------
-def _render_object_full():
-    return Render({"assets": ["visual"], "title": "RGB", "rescale": [[0, 255]], "nodata": 0,
-                   "colormap_name": "viridis", "colormap": {"0": "#000000"}, "color_formula": "x",
-                   "resampling": "nearest", "expression": "b1", "minmax_zoom": [10, 14], "bidx": [1]}).to_dict()
-scenarios["render_object_full"] = _render_object_full
-
-def _add_render_item():
-    item = mk_point_item()
-    e = RenderExtension.ext(item, add_if_missing=True)
-    e.renders = {"rgb": Render({"assets": ["visual"], "title": "RGB", "rescale": [[0, 255]], "nodata": 0})}
-    return item
-scenarios["add_render_extension_item"] = _add_render_item
-
-def _add_render_collection():
-    col = mk_collection()
-    e = RenderExtension.ext(col, add_if_missing=True)
-    e.renders = {"rgb": Render({"assets": ["visual"], "colormap_name": "viridis"})}
-    return col
-scenarios["add_render_extension_collection"] = _add_render_collection
 
 # ---- Scientific extension (pystac native v1.0.0) --------------------------------
 scenarios["scientific_publication"] = lambda: Publication(doi="10.1000/abc", citation="A publication citation").to_dict()

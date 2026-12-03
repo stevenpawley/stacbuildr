@@ -249,11 +249,6 @@ test_that("each extension validates against its own schema", {
     geometry_types = "Polygon"
   ))
 
-  expect_valid_stac(add_render_extension(
-    test_item(),
-    renders = list(rgb = render_object(assets = "data"))
-  ))
-
   expect_valid_stac(add_datacube_extension(
     test_item(),
     dimensions = list(b = cube_dimension("bands", values = "B1"))

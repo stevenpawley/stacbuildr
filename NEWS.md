@@ -140,9 +140,9 @@ is new, and breaking changes are still expected between commits.
   It takes all eight v2.0.0 fields and, like the other extensions, an
   `asset_key` to place them on a single asset.
 
-* Added the Point Cloud, Datacube, Table, Vector and Render extensions, with
+* Added the Point Cloud, Datacube, Table and Vector extensions, with
   their supporting constructors (`pc_schema()`, `pc_statistic()`,
-  `cube_dimension()`, `cube_variable()`, `table_column()`, `render_object()`).
+  `cube_dimension()`, `cube_variable()`, `table_column()`).
 
 * Added the Classification and Scientific Citation extensions, with
   `classification_class()`, `classification_bitfield()` and

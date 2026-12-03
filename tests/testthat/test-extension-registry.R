@@ -9,7 +9,7 @@ test_that("registry covers the bundled extensions with well-formed entries", {
     names(stac_extension_registry),
     c(
       "classification", "datacube", "eo", "pointcloud", "projection",
-      "raster", "render", "scientific", "table", "vector"
+      "raster", "scientific", "table", "vector"
     )
   )
 
@@ -82,7 +82,7 @@ test_that("add_stac_extension declares the URI once, on items and collections", 
   item <- add_stac_extension(item, "eo")
   expect_length(item$stac_extensions, 1L)
 
-  # Collections carry stac_extensions too (the render extension needs this)
+  # Collections carry stac_extensions too (item- and collection-level extensions need this)
   collection <- stac_collection(
     id = "col",
     description = "d",
@@ -92,8 +92,8 @@ test_that("add_stac_extension declares the URI once, on items and collections", 
       temporal_interval = list(list("2020-01-01T00:00:00Z", NULL))
     )
   )
-  collection <- add_stac_extension(collection, "render")
-  expect_equal(collection$stac_extensions, extension_schema_uri("render"))
+  collection <- add_stac_extension(collection, "scientific")
+  expect_equal(collection$stac_extensions, extension_schema_uri("scientific"))
 })
 
 

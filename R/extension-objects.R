@@ -115,14 +115,6 @@ validate_extension_subobject <- function(x, constructor, what) {
   for (field in intersect(names(args), names(array_fields))) {
     args[field] <- list(stac_array_to_vector(args[[field]], array_fields[[field]]))
   }
-  if (identical(constructor, render_object) && !is.null(args$rescale)) {
-    if (is.list(args$rescale)) {
-      args$rescale <- unname(lapply(
-        args$rescale, stac_array_to_vector, empty = "numeric"
-      ))
-    }
-  }
-
   normalized <- do.call(constructor, args)
   for (field in names(args)) {
     if (field %in% names(normalized)) {
@@ -159,9 +151,6 @@ stac_array_to_vector <- function(x, empty = "logical") {
 }
 
 extension_vector_fields <- function(constructor) {
-  if (identical(constructor, render_object)) {
-    return(c(assets = "character", bidx = "numeric", minmax_zoom = "numeric"))
-  }
   if (identical(constructor, classification_bitfield)) {
     return(c(roles = "character"))
   }
