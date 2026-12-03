@@ -153,7 +153,7 @@ test_that("each extension validates against its own schema", {
   expect_valid_stac(add_eo_extension(
     test_item(),
     asset_key = "data",
-    bands = list(eo_band("B4", "red", wavelength = 0.665)),
+    bands = list(eo_band("B4", "red", center_wavelength = 0.665)),
     cloud_cover = 12
   ))
 

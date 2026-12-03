@@ -17,7 +17,7 @@ stocked_catalog <- function(n = 3, type = c("catalog", "collection")) {
     cat_obj <- add_item(
       cat_obj,
       stac_item(
-        id = sprintf("item%d", i),
+        id = as.character(glue::glue("item{i}")),
         geometry = list(type = "Point", coordinates = c(0, 0)),
         bbox = c(0, 0, 0, 0),
         datetime = "2024-01-01T00:00:00Z"

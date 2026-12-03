@@ -1,50 +1,44 @@
 # Extension sub-objects are stored as plain lists ---------------------------
 #
-# STAC JSON carries values, not R classes: an `as.list.<class>()` method turns
-# an extension object into its JSON form, and nothing in the file records which
-# class produced it. So stacbuildr stores the objects that live *inside* an
-# extension field -- bands, table:columns, classification:classes, pc:schemas,
-# cube:dimensions, renders, sci:publications -- in that same plain-list form,
-# the way pystac keeps them as dicts. A write/read round-trip is then lossless
-# by construction: reading does no class inference, so there is nothing to get
-# wrong, nothing to silently degrade, and custom properties survive untouched.
+# STAC JSON carries values, not R classes: nothing in the file describes which
+# constructor produced an object. stacbuildr stores the objects that live inside
+# an extension field (eo:bands, table:columns, classification:classes, etc.)
+# deliberately as plain lists so that a write/read round-trip is lossless:
+# reading from a JSON doesn't require inference to convert them back into S3
+# classes so there is nothing to get wrong.
 #
-# The typed layer stays where it earns its keep. The constructors validate, and
-# their print() methods render an object readably, so the writers run incoming
-# values through the matching `as_*()` helper below before storing them. What is
-# stored is always the plain form -- never the classed rebuild -- so a
-# constructor default such as `raster_band(scale = 1, offset = 0)` cannot leak
-# into the JSON of a band that never carried those fields.
+# Every extension sub-object uses its constructor's argument names as its JSON
+# field names, so no renaming is needed in either direction.
 
-# JSON field name -> constructor argument, for the fields a serialiser writes
-# with an extension prefix. Only the EO and Raster extensions rename anything;
-# every other extension object uses the constructor's own argument names.
-#
-# @keywords internal
-stac_object_field_aliases <- list(
-  eo_band = c(
-    "eo:common_name" = "common_name",
-    "eo:center_wavelength" = "center_wavelength",
-    "eo:full_width_half_max" = "full_width_half_max",
-    "eo:solar_illumination" = "solar_illumination"
-  ),
-  raster_band = c(
-    "raster:sampling" = "sampling",
-    "raster:bits_per_sample" = "bits_per_sample",
-    "raster:spatial_resolution" = "spatial_resolution",
-    "raster:scale" = "scale",
-    "raster:offset" = "offset",
-    "raster:histogram" = "histogram"
-  )
-)
-
-# JSON arrays of scalars parse with simplifyVector = FALSE as unnamed lists of
-# length-1 atomics, while connectors and constructors expect plain vectors
-# (buckets, coordinates, ...). A single-element array is left as a list: that is
-# how the writers mark a value that must not be unboxed (see as_json_array()),
-# so keeping it makes the read form match the form a writer stores.
-#
-# @keywords internal
+#' Collapse parsed JSON arrays of scalars into plain vectors
+#'
+#' JSON arrays parse (with `simplifyVector = FALSE`) as unnamed lists of
+#' length-1 atomics, while connectors and constructors expect plain vectors
+#' (buckets, coordinates, ...). This walks a parsed value recursively and
+#' unlists only arrays that are provably safe to collapse.
+#'
+#' @details
+#' Three guards prevent mangling:
+#'
+#' * Named lists are JSON objects, not arrays, and are never unlisted.
+#' * Arrays of mixed types are never unlisted, so no element is silently
+#'   coerced (see `stac_homogeneous_scalars()`).
+#' * A single-element array is left as a list: that is how the writers mark a
+#'   value that must not be unboxed (see [as_json_array()]), so keeping it
+#'   makes the read form match the form a writer stores.
+#'
+#' @param x A parsed JSON value (nested lists of atomics), e.g. the
+#'   `properties` of a parsed STAC Item.
+#'
+#' @return `x` with unnamed lists of homogeneous length-1 atomics replaced by
+#'   the corresponding vector; everything else unchanged.
+#'
+#' @noRd
+#' @examples
+#' flatten_json_scalars(list(bbox = list(0, 0, 10, 10)))
+#' flatten_json_scalars(list(links = list(list(href = "a.json", rel = "child"))))
+#' flatten_json_scalars(list(mixed = list("a", 1)))
+#' flatten_json_scalars(list(single = list(42)))
 flatten_json_scalars <- function(x) {
   if (is.null(x) || !is.list(x)) {
     return(x)
@@ -58,11 +52,22 @@ flatten_json_scalars <- function(x) {
   return(lapply(x, flatten_json_scalars))
 }
 
-# TRUE when every element is a single atomic value and all of them are the same
-# kind of value, so that unlisting cannot coerce anything. Integers and doubles
-# count as one kind: a JSON number does not distinguish them.
-#
-# @keywords internal
+#' Check that an unnamed list unlists to a lossless vector
+#'
+#' TRUE when every element is a single atomic value and all of them are the
+#' same kind of value, so that [unlist()] cannot coerce anything. Integers and
+#' doubles count as one kind: a JSON number does not distinguish them.
+#'
+#' @param x A list.
+#'
+#' @return A length-1 logical value.
+#'
+#' @noRd
+#' @examples
+#' stac_homogeneous_scalars(list(0, 0, 10, 10))
+#' stac_homogeneous_scalars(list(1, "a"))
+#' stac_homogeneous_scalars(list(1L, 1.5))
+#' stac_homogeneous_scalars(list(c(1, 2), 3))
 stac_homogeneous_scalars <- function(x) {
   kinds <- vapply(
     x,
@@ -78,49 +83,25 @@ stac_homogeneous_scalars <- function(x) {
   return(!anyNA(kinds) && length(unique(kinds)) == 1L)
 }
 
-# Map prefixed JSON names back to the bare argument names the constructors
-# take. A bare name already present wins, so an object carrying both spellings
-# keeps the value it was given under the unprefixed name.
+# Validate one extension sub-object by running it through its constructor.
+# Writers use this to check incoming values; the return value is discarded
+# and the plain form of the input is what gets stored, so constructor
+# defaults can never leak into the JSON.
 #
 # @keywords internal
-stac_unprefix_fields <- function(x, aliases) {
-  for (prefixed in names(aliases)) {
-    bare <- unname(aliases[[prefixed]])
-    if (!is.null(x[[prefixed]]) && is.null(x[[bare]])) {
-      x[[bare]] <- x[[prefixed]]
-      x[[prefixed]] <- NULL
-    }
-  }
-  return(x)
-}
-
-# Rebuild one extension sub-object from its stored plain list. Used to validate
-# writer input and to produce a printable object on demand; `prep` fixes up
-# nested objects whose own constructor wants them classed.
-#
-# @keywords internal
-stac_as_object <- function(x, constructor, cls, prep = NULL) {
-  if (inherits(x, cls)) {
-    return(x)
-  }
+validate_extension_subobject <- function(x, constructor, what) {
   if (!is.list(x)) {
     cli::cli_abort(c(
-      "Expected a {.cls {cls}} object or a list, not {.cls {class(x)}}.",
-      i = "Build one with {.fn {cls}}."
+      "Expected a {.field {what}} list, not {.cls {class(x)}}.",
+      i = "Build one with {.fn {what}}."
     ))
   }
 
-  args <- stac_unprefix_fields(
-    flatten_json_scalars(x),
-    stac_object_field_aliases[[cls]] %||% character()
-  )
+  args <- flatten_json_scalars(x)
   # The stored form of a one-element JSON array is an unnamed list of one
   # scalar (see as_json_array()), while the constructors type those fields as
   # vectors, so hand them back the vector they expect
   args <- lapply(args, stac_array_to_vector)
-  if (!is.null(prep)) {
-    args <- prep(args)
-  }
   return(do.call(constructor, args))
 }
 
@@ -142,94 +123,36 @@ stac_array_to_vector <- function(x) {
   return(x)
 }
 
-# Rebuild a stored extension object as the class the matching constructor
-# makes. The writers use these to validate the values they are given; the
-# stored form is always the plain list, so read_stac() never needs them.
+# Validate a list of extension sub-objects, e.g. `classes` for
+# add_classification_extension(). Users can pass either the package's
+# constructor output (e.g. classification_class()) or plain lists straight
+# from JSON. Each entry is checked by running it through `constructor`
+# (see validate_extension_subobject()), so the JSON form is validated by the
+# same code as the constructor's own output -- no renaming is needed because
+# JSON field names and constructor argument names coincide. If an entry is
+# bad, the error says which one, e.g. 'classes[[3]]' is not a valid
+# classification_class object. The entries are returned in the nested-list
+# form used for storage and serialisation.
+#
+# Each extension file calls this through a small named validator next to its
+# constructor (validate_bands(), validate_classification_classes(), ...) that
+# supplies the constructor and the names used in messages.
 #
 # @keywords internal
-as_eo_band <- function(x) {
-  return(stac_as_object(x, eo_band, "eo_band"))
-}
-
-#' @keywords internal
-as_raster_band <- function(x) {
-  return(stac_as_object(x, raster_band, "raster_band", prep = function(args) {
-    if (!is.null(args$statistics)) {
-      args$statistics <- as_raster_statistics(args$statistics)
-    }
-    if (!is.null(args$histogram)) {
-      args$histogram <- as_raster_histogram(args$histogram)
-    }
-    return(args)
-  }))
-}
-
-#' @keywords internal
-as_table_column <- function(x) {
-  return(stac_as_object(x, table_column, "table_column"))
-}
-
-#' @keywords internal
-as_classification_class <- function(x) {
-  return(stac_as_object(x, classification_class, "classification_class"))
-}
-
-#' @keywords internal
-as_classification_bitfield <- function(x) {
-  return(stac_as_object(
-    x,
-    classification_bitfield,
-    "classification_bitfield",
-    prep = function(args) {
-      if (!is.null(args$classes)) {
-        args$classes <- lapply(args$classes, as_classification_class)
-      }
-      return(args)
-    }
-  ))
-}
-
-#' @keywords internal
-as_pc_schema <- function(x) {
-  return(stac_as_object(x, pc_schema, "pc_schema"))
-}
-
-#' @keywords internal
-as_pc_statistic <- function(x) {
-  return(stac_as_object(x, pc_statistic, "pc_statistic"))
-}
-
-#' @keywords internal
-as_cube_dimension <- function(x) {
-  return(stac_as_object(x, cube_dimension, "cube_dimension"))
-}
-
-#' @keywords internal
-as_cube_variable <- function(x) {
-  return(stac_as_object(x, cube_variable, "cube_variable"))
-}
-
-#' @keywords internal
-as_render_object <- function(x) {
-  return(stac_as_object(x, render_object, "render_object"))
-}
-
-#' @keywords internal
-as_scientific_publication <- function(x) {
-  return(
-    stac_as_object(x, scientific_publication, "scientific_publication")
-  )
-}
-
-# Validate a list of extension sub-objects against the class that describes
-# them, then return the entries as they will be stored and serialised. Input
-# may mix classed objects and plain lists; each entry is validated, and the
-# plain form of the whole list is what comes back.
-#
-# @keywords internal
-stac_plain_objects <- function(x, as_object, arg, what) {
+validate_extension_objects <- function(
+  x,
+  constructor,
+  arg,
+  what,
+  allow_null = TRUE
+) {
   if (is.null(x)) {
-    return(NULL)
+    if (allow_null) {
+      return(NULL)
+    }
+    cli::cli_abort(
+      "'{arg}' must be a non-empty list of {what} objects or lists."
+    )
   }
   if (!is.list(x) || length(x) == 0) {
     cli::cli_abort(
@@ -242,7 +165,7 @@ stac_plain_objects <- function(x, as_object, arg, what) {
       cli::cli_abort("'{arg}[[{i}]]' is not a valid {what} object.")
     }
     tryCatch(
-      as_object(x[[i]]),
+      validate_extension_subobject(x[[i]], constructor, what),
       error = function(e) {
         cli::cli_abort(c(
           "'{arg}[[{i}]]' is not a valid {what} object.",
@@ -253,79 +176,4 @@ stac_plain_objects <- function(x, as_object, arg, what) {
   }
 
   return(stac_to_nested_list(x))
-}
-
-# The `bands` array is STAC Common Metadata: since 1.1 one band object carries
-# the fields of every extension that describes it, so `eo:common_name` and
-# `raster:scale` can sit on the same entry. An entry is therefore validated
-# against each view that applies rather than one class being chosen for the
-# whole array, which is what previously mis-classed EO bands on an item that
-# also declared the Raster extension.
-#
-# @keywords internal
-stac_band_views <- function(entry) {
-  fields <- names(entry) %||% character(0)
-
-  views <- character(0)
-  if (
-    any(startsWith(fields, "raster:")) ||
-      any(fields %in% c("data_type", "nodata", "unit", "statistics"))
-  ) {
-    views <- c(views, "raster_band")
-  }
-  if (
-    any(startsWith(fields, "eo:")) ||
-      any(
-        fields %in%
-          c(
-            "common_name",
-            "center_wavelength",
-            "full_width_half_max",
-            "solar_illumination"
-          )
-      )
-  ) {
-    views <- c(views, "eo_band")
-  }
-  return(views)
-}
-
-# Validate a `bands` array and return its stored plain-list form.
-#
-# @keywords internal
-stac_plain_bands <- function(bands, arg = "bands") {
-  if (inherits(bands, "stac_object")) {
-    cli::cli_abort(c(
-      "'{arg}' must be a list of band objects.",
-      i = "Pass bands = list(band_from_file(...)), not bands = band_from_file(...)."
-    ))
-  }
-  if (!is.list(bands)) {
-    cli::cli_abort("'{arg}' must be a list of band objects or lists.")
-  }
-
-  for (i in seq_along(bands)) {
-    entry <- bands[[i]]
-    if (!is.list(entry)) {
-      cli::cli_abort("'{arg}[[{i}]]' is not a valid band object.")
-    }
-    if (inherits(entry, "stac_object")) {
-      next
-    }
-    for (view in stac_band_views(entry)) {
-      tryCatch(
-        if (identical(view, "raster_band")) as_raster_band(entry) else {
-          as_eo_band(entry)
-        },
-        error = function(e) {
-          cli::cli_abort(c(
-            "'{arg}[[{i}]]' is not a valid STAC band object.",
-            x = conditionMessage(e)
-          ))
-        }
-      )
-    }
-  }
-
-  return(stac_to_nested_list(bands))
 }

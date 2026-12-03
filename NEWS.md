@@ -1,5 +1,29 @@
 # stacbuildr 0.1.0
 
+## Breaking changes
+
+* The EO and Raster extensions now target v1.1.0 instead of v2.0.0. Bands live
+  in each extension's own array (`eo:bands`, `raster:bands`) rather than the
+  unified `bands` array of STAC 1.1 core, and band fields use their bare
+  names (`common_name`, `center_wavelength`, `sampling`, `scale`, ...),
+  matching the constructor arguments — the prefixed spellings
+  (`eo:common_name`, `raster:scale`, ...) are no longer accepted. Reading
+  existing documents still works: bands are stored as plain lists, so fields
+  round-trip under whatever spelling a file uses.
+* `add_raster_extension()` now requires `asset_key`: under the Raster
+  extension, `raster:bands` is defined on assets, not item properties.
+  `item_from_terra()` warns and skips the bands when no `href` was given.
+* EO and Raster bands are no longer merged into one object when both
+  extensions describe the same bands; each extension keeps its own array.
+* `stac_summaries()` no longer wraps its fields in `extra_fields`: summaries
+  are stored directly on the object, so `summaries$platform` replaces
+  `summaries$extra_fields$platform` (matching how `item$properties` works).
+  The JSON output is unchanged. The unexported `SpatialExtent` and
+  `TemporalExtent` classes are removed — `stac_extent()` now validates the
+  spatial and temporal halves itself, and `extent$spatial` and
+  `extent$temporal` are plain lists. `Extent` objects no longer have separate
+  print methods; they print through `print.Extent()` only.
+
 ## New features
 
 * Datetimes can now be given as R date/time objects anywhere a STAC datetime
@@ -51,6 +75,11 @@
   cross-checks prove `validate_stac()` catches the bad geometries the schema
   lets through.
 
+* Message and label construction now uses \{glue\} interpolation instead of
+  `sprintf()` format strings throughout the package, so a message template and
+  its values are read together instead of matched positionally. `{glue}` is a
+  new dependency; rendered output and message text are unchanged.
+
 ## Bug fixes
 
 * `extent_from_items()` no longer crashes when an Item has no bounding box:
@@ -71,7 +100,7 @@
   `...` (e.g. `stac_catalog(..., foo = stac_link(...))`) no longer crashes at
   write time with "No method asJSON S3 class: stac_object".
 
-* `set_bands()` (behind `add_eo_extension()`/`add_raster_extension()`) warns
+* `attach_bands()` (behind `add_eo_extension()`/`add_raster_extension()`) warns
   when bands land in Item `properties` while no asset declares `bands`, a
   shape STAC 1.1.0 core forbids; `validate_stac()` reports the same rule
   offline. Pass `asset_key` to place the bands on an asset instead.

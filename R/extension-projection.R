@@ -159,15 +159,9 @@ add_projection_extension <- function(
     geometry <- as_stac_geometry(geometry)
   }
   if (!is.null(bbox)) {
-    if (!is.numeric(bbox) || !length(bbox) %in% c(4L, 6L)) {
-      cli::cli_abort(c(
-        "'bbox' must be a numeric vector of length 4 or 6.",
-        i = "Use 4 values for 2D data (xmin, ymin, xmax, ymax) and 6 for 3D\n               (xmin, ymin, zmin, xmax, ymax, zmax)."
-      ))
-    }
-    if (anyNA(bbox)) {
-      cli::cli_abort("'bbox' must not contain missing values")
-    }
+    # proj:bbox is in the native CRS, not WGS84, so only the shape and
+    # ordering rules apply
+    bbox_check(bbox, "bbox", wgs84 = FALSE)
   }
   if (!is.null(centroid)) {
     centroid <- as.list(centroid)

@@ -20,7 +20,9 @@ Depends:
     R (>= 4.1.0)
 Imports:
     cli,
+    glue,
     jsonlite,
+    rlang,
     sf,
     geojsonsf,
     stats
@@ -68,5 +70,5 @@ Collate:
     'zzz.R'
 URL: https://github.com/stevenpawley/stacbuildr, https://stevenpawley.github.io/stacbuildr/
 BugReports: https://github.com/stevenpawley/stacbuildr/issues
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2
 VignetteBuilder: knitr

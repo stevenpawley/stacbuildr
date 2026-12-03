@@ -68,16 +68,15 @@ as_json_array <- function(x) {
 #' STAC Common Metadata fields that the spec types as JSON arrays. These may
 #' appear on Item properties and on Asset objects, so both normalise them
 #' through as_json_array() to stop a single value collapsing to a scalar.
-#' Taken from basics.json (keywords, roles), instrument.json (instruments),
-#' provider.json (providers) and bands.json (bands) in the item spec.
+#' Taken from basics.json (keywords, roles), instrument.json (instruments)
+#' and provider.json (providers) in the item spec.
 #'
 #' @keywords internal
 stac_common_array_fields <- c(
   "keywords",
   "roles",
   "instruments",
-  "providers",
-  "bands"
+  "providers"
 )
 
 # Coerce every known array-typed Common Metadata field in a named list.
@@ -109,66 +108,28 @@ compact_nulls <- function(x) {
 
 # Attach band objects to an Item's properties or to one of its assets.
 #
-# STAC 1.1 replaced the per-extension `eo:bands` and `raster:bands` arrays with
-# a single common `bands` array, whose objects carry prefixed fields from every
-# extension that describes them. add_eo_extension() and add_raster_extension()
-# therefore write to the same place, so bands already present are merged with
-# the incoming ones field by field rather than overwritten. Merging only makes
-# sense when both arrays describe the same bands, so a list of a different
-# length replaces what was there.
+# Each band-level extension owns its own array field, so there is no merging:
+# the incoming list of validated bands replaces whatever the field held.
 #
 # @keywords internal
-set_bands <- function(item, bands, asset_key = NULL) {
-  bands <- stac_plain_bands(bands)
+attach_bands <- function(
+  item,
+  bands,
+  asset_key = NULL,
+  field = "eo:bands",
+  constructor = eo_band
+) {
+  bands <- validate_bands(bands, constructor = constructor)
   if (!is.null(asset_key)) {
     if (is.null(item$assets[[asset_key]])) {
       cli::cli_abort("Asset '{asset_key}' does not exist in item")
     }
-    item$assets[[asset_key]]$extra_fields[["bands"]] <- merge_bands(
-      item$assets[[asset_key]]$extra_fields[["bands"]],
-      bands
-    )
+    item$assets[[asset_key]]$extra_fields[[field]] <- bands
   } else {
-    # STAC 1.1.0 core only allows `bands` in item `properties` when at least
-    # one asset also declares `bands` (the item schema's if/then on `assets`),
-    # so warn when the bands would land in properties with no asset bands
-    asset_has_bands <- any(vapply(
-      item$assets %||% list(),
-      function(a) !is.null(a$extra_fields[["bands"]]),
-      logical(1)
-    ))
-    if (!asset_has_bands) {
-      cli::cli_warn(c(
-        "Writing {.field bands} to item {.field properties}.",
-        i = "STAC 1.1.0 only allows {.field properties$bands} when at least one asset also declares {.field bands}; otherwise the item fails core schema validation.",
-        ">" = "Pass {.arg asset_key} to place the bands on an asset instead."
-      ))
-    }
-    item$properties[["bands"]] <- merge_bands(
-      item$properties[["bands"]],
-      bands
-    )
+    item$properties[[field]] <- bands
   }
 
   return(item)
-}
-
-# @keywords internal
-merge_bands <- function(existing, bands) {
-  if (is.null(existing) || length(existing) != length(bands)) {
-    return(bands)
-  }
-
-  return(Map(
-    function(old, new) {
-      old <- stac_to_nested_list(old)
-      new <- stac_to_nested_list(new)
-      old[names(new)] <- new
-      return(old)
-    },
-    existing,
-    bands
-  ))
 }
 
 

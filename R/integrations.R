@@ -163,7 +163,8 @@ item_from_terra <- function(
     }
   }
 
-  # Extract and add band information
+  # Extract and add band information. raster:bands lives on an asset, so it
+  # needs the main asset to have been added via `href`.
   if (add_raster_bands || add_eo_bands) {
     bands <- bands_from_terra(
       terra_obj,
@@ -171,11 +172,18 @@ item_from_terra <- function(
     )
 
     if (add_raster_bands) {
-      item <- add_raster_extension(
-        item,
-        bands = bands,
-        asset_key = if (!is.null(href)) asset_key else NULL
-      )
+      if (is.null(href)) {
+        cli::cli_warn(c(
+          "Cannot add raster bands: {.arg href} was not provided.",
+          i = "{.field raster:bands} is defined on assets, so the raster must be attached to the item."
+        ))
+      } else {
+        item <- add_raster_extension(
+          item,
+          bands = bands,
+          asset_key = asset_key
+        )
+      }
     }
 
     if (add_eo_bands) {

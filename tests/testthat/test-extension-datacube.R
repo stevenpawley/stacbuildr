@@ -10,7 +10,8 @@ test_that("cube_dimension creates a horizontal spatial dimension", {
   expect_equal(dim$type, "spatial")
   expect_equal(dim$axis, "x")
   expect_equal(dim$extent, c(-105.5, -104.5))
-  expect_true(inherits(dim, "cube_dimension"))
+  expect_type(dim, "list")
+  expect_false(inherits(dim, "stac_object"))
 })
 
 test_that("cube_dimension errors on missing type", {
@@ -35,7 +36,7 @@ test_that("cube_dimension allows vertical spatial dimension with only values", {
   dim <- cube_dimension(type = "spatial", axis = "z", values = c(0, 10, 20))
 
   expect_equal(dim$axis, "z")
-  expect_equal(dim$values, c(0, 10, 20))
+  expect_identical(dim$values, list(0, 10, 20))
 })
 
 test_that("cube_dimension errors on vertical spatial dimension without extent or values", {
@@ -80,7 +81,7 @@ test_that("cube_dimension creates an additional (custom) dimension", {
   dim <- cube_dimension(type = "bands", values = c("B02", "B03", "B04"))
 
   expect_equal(dim$type, "bands")
-  expect_equal(dim$values, c("B02", "B03", "B04"))
+  expect_identical(dim$values, list("B02", "B03", "B04"))
 })
 
 test_that("cube_dimension errors on additional dimension without extent or values", {
@@ -108,14 +109,15 @@ test_that("cube_variable creates a minimal data variable", {
   var <- cube_variable(type = "data", dimensions = c("x", "y", "time"))
 
   expect_equal(var$type, "data")
-  expect_equal(var$dimensions, c("x", "y", "time"))
-  expect_true(inherits(var, "cube_variable"))
+  expect_identical(var$dimensions, list("x", "y", "time"))
+  expect_type(var, "list")
+  expect_false(inherits(var, "stac_object"))
 })
 
 test_that("cube_variable allows an empty dimensions vector", {
   var <- cube_variable(type = "auxiliary", dimensions = character(0))
 
-  expect_equal(var$dimensions, character(0))
+  expect_identical(var$dimensions, list())
 })
 
 test_that("cube_variable stores all optional fields", {

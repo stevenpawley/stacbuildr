@@ -22,8 +22,8 @@ raster_histogram(
 Length must equal \code{count}.}
 }
 \value{
-An S3 raster histogram object. Access its fields with \code{$}, for
-example \code{hist$count} and \code{hist$buckets}.
+A plain named list in the histogram JSON form, for example
+\code{hist$count} and \code{hist$buckets}.
 }
 \description{
 Creates a histogram object describing the distribution of pixel values in a

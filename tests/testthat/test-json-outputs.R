@@ -460,7 +460,7 @@ test_that("item matches stac-spec example extended-item.json", {
   expect_equal(sort_fields(actual$assets), sort_fields(expected$assets))
 })
 
-test_that("item_assets serialises extension band objects with prefixed fields", {
+test_that("item_assets serialises extension band objects with bare fields", {
   item <- stac_item(
     id = "i",
     geometry = list(type = "Point", coordinates = c(0, 0)),
@@ -476,7 +476,7 @@ test_that("item_assets serialises extension band objects with prefixed fields", 
   item <- add_eo_extension(
     item,
     asset_key = "data",
-    bands = list(eo_band(name = "B02", `eo:common_name` = "blue", `eo:center_wavelength` = 0.49))
+    bands = list(eo_band(name = "B02", common_name = "blue", center_wavelength = 0.49))
   )
   item <- add_raster_extension(
     item,
@@ -484,7 +484,7 @@ test_that("item_assets serialises extension band objects with prefixed fields", 
     bands = list(raster_band(
       data_type = "uint16",
       nodata = 0,
-      `raster:spatial_resolution` = 10,
+      spatial_resolution = 10,
       statistics = raster_statistics(mean = 1, stddev = 2)
     ))
   )
@@ -506,21 +506,25 @@ test_that("item_assets serialises extension band objects with prefixed fields", 
     simplifyVector = FALSE
   )
 
-  band <- actual$item_assets$data$bands[[1]]
+  # Each extension keeps its own band array in the item_assets definition
+  eo_band_entry <- actual$item_assets$data$`eo:bands`[[1]]
+  raster_band_entry <- actual$item_assets$data$`raster:bands`[[1]]
 
-  # Extension fields keep their prefixes instead of leaking the raw S3 fields
-  expect_equal(band$`eo:common_name`, "blue")
-  expect_equal(band$`eo:center_wavelength`, 0.49)
-  expect_equal(band$`raster:spatial_resolution`, 10)
-  expect_false("common_name" %in% names(band))
-  expect_false("spatial_resolution" %in% names(band))
+  # Fields keep their bare names, matching the constructor arguments
+  expect_equal(eo_band_entry$common_name, "blue")
+  expect_equal(eo_band_entry$center_wavelength, 0.49)
+  expect_equal(raster_band_entry$spatial_resolution, 10)
 
   # Unset optional fields are omitted, not serialised as [] or an empty object
-  expect_false("extra_fields" %in% names(band))
-  expect_false(any(vapply(band, function(v) is.list(v) && length(v) == 0, logical(1))))
+  expect_false("extra_fields" %in% names(eo_band_entry))
+  expect_false(any(vapply(
+    eo_band_entry,
+    function(v) is.list(v) && length(v) == 0,
+    logical(1)
+  )))
 
   # Per-asset statistics are measurements, not shared definitions
-  expect_false("statistics" %in% names(band))
+  expect_false("statistics" %in% names(raster_band_entry))
 
   # href is item-specific and must not appear in item_assets
   expect_false("href" %in% names(actual$item_assets$data))

@@ -20,7 +20,8 @@ accepted and converted to UTC (\code{Date} means midnight UTC that day).
 Note: use \code{list()} not \code{c()} - \code{c()} drops \code{NULL}, producing an invalid interval.}
 }
 \value{
-An \code{Extent} S3 object formatted for STAC Collections.
+An \code{Extent} S3 object formatted for STAC Collections, with
+\code{extent$spatial$bbox} and \code{extent$temporal$interval}.
 }
 \description{
 Helper function to create a properly formatted extent object for STAC Collections.

@@ -104,5 +104,5 @@ test_that("collection with summaries matches pystac", {
 
   # Check summaries exist
   expect_true(!is.null(r_collection$summaries))
-  expect_true("platform" %in% names(r_collection$summaries$extra_fields))
+  expect_true("platform" %in% names(r_collection$summaries))
 })

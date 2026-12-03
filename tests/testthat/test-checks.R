@@ -1,22 +1,3 @@
-test_that("single-character checks distinguish scalars from vectors", {
-  expect_invisible(check_single_character("value", "x"))
-  expect_invisible(check_single_character(NULL, "x", allow_null = TRUE))
-  expect_invisible(
-    check_single_character("", "x", allow_empty = TRUE)
-  )
-
-  expect_error(
-    check_single_character(c("a", "b"), "x"),
-    "single character value"
-  )
-  expect_error(
-    check_single_character(NA_character_, "x"),
-    "must not be missing"
-  )
-  expect_error(check_single_character("", "x"), "non-empty string")
-  expect_error(check_single_character(NULL, "x"), "single character value")
-})
-
 
 test_that("character-vector checks handle NULL, empty vectors, and missingness", {
   expect_invisible(check_character_vector(c("a", "b"), "x"))
@@ -32,14 +13,10 @@ test_that("character-vector checks handle NULL, empty vectors, and missingness",
 })
 
 
-test_that("flag checks require one non-missing logical value", {
-  expect_invisible(check_flag(TRUE, "x"))
-  expect_invisible(check_flag(NULL, "x", allow_null = TRUE))
+# Scalar checks are delegated to rlang::check_bool(), check_number_decimal(),
+# and check_number_whole(), so they are exercised through the constructors
+# below rather than retested here.
 
-  expect_error(check_flag(c(TRUE, FALSE), "x"), "TRUE or FALSE")
-  expect_error(check_flag(NA, "x"), "TRUE or FALSE")
-  expect_error(check_flag(1, "x"), "TRUE or FALSE")
-})
 
 
 test_that("named-list checks require complete and unique names", {
@@ -64,24 +41,19 @@ test_that("named-list checks require complete and unique names", {
 
 
 test_that("core constructors use the common checks", {
-  expect_error(
-    stac_catalog(c("a", "b"), "description"),
-    "single character value"
-  )
+  # Message wording is owned by rlang::check_*(), so only assert that the
+  # constructors reject invalid input.
+  expect_error(stac_catalog(c("a", "b"), "description"))
   expect_error(
     stac_item(
       id = c("a", "b"),
       geometry = NULL,
       datetime = "2024-01-01T00:00:00Z"
-    ),
-    "single character value"
+    )
   )
-  expect_error(
-    stac_asset("asset.tif", title = c("a", "b")),
-    "single character value"
-  )
+  expect_error(stac_asset("asset.tif", title = c("a", "b")))
   expect_error(
     stac_validation(valid = c(TRUE, FALSE)),
-    "TRUE or FALSE"
+    class = "rlang_error"
   )
 })

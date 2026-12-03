@@ -191,7 +191,7 @@ test_that("a file with no CRS is reported rather than silently mislocated", {
     suppressWarnings(
       item_from_lidr(header, href = "megaplot.laz", reproject_to_wgs84 = FALSE)
     ),
-    "longitudes must be in"
+    "west \\(684766"
   )
 
   header@PHB[c("Min X", "Max X", "Min Y", "Max Y")] <- list(

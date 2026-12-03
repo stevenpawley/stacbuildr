@@ -121,62 +121,53 @@
 #'   add_classification_extension(bitfields = qa_bitfields, asset_key = "qa_pixel")
 #'
 #' @export
-add_classification_extension <- function(
-  item,
-  classes = NULL,
-  bitfields = NULL,
-  asset_key = NULL
-) {
-  if (!inherits(item, "stac_item")) {
-    cli::cli_abort("'item' must be a stac_item object")
-  }
-  if (!is.null(classes) && !is.null(bitfields)) {
-    cli::cli_abort(
-      "Only one of 'classes' or 'bitfields' may be provided, not both"
-    )
-  }
-  if (is.null(classes) && is.null(bitfields)) {
-    cli::cli_abort("At least one of 'classes' or 'bitfields' must be provided")
-  }
-  if (!is.null(classes)) {
-    classes <- stac_plain_objects(
-      classes,
-      as_classification_class,
-      "classes",
-      "classification_class"
-    )
-  }
-  if (!is.null(bitfields)) {
-    bitfields <- stac_plain_objects(
-      bitfields,
-      as_classification_bitfield,
-      "bitfields",
-      "classification_bitfield"
-    )
-  }
-  item <- add_stac_extension(item, "classification")
-  if (!is.null(asset_key)) {
-    if (is.null(item$assets[[asset_key]])) {
-      cli::cli_abort("Asset '{asset_key}' does not exist in item")
+add_classification_extension <-
+  function(item, classes = NULL, bitfields = NULL, asset_key = NULL) {
+    # Argument checks
+    if (!inherits(item, "stac_item")) {
+      cli::cli_abort("'item' must be a stac_item object")
+    }
+    if (!is.null(classes) && !is.null(bitfields)) {
+      cli::cli_abort("Only one of 'classes' or 'bitfields' may be provided, not both")
+    }
+    if (is.null(classes) && is.null(bitfields)) {
+      cli::cli_abort("At least one of 'classes' or 'bitfields' must be provided")
     }
     if (!is.null(classes)) {
-      item$assets[[asset_key]]$extra_fields[[
-        "classification:classes"
-      ]] <- classes
-    } else {
-      item$assets[[asset_key]]$extra_fields[[
-        "classification:bitfields"
-      ]] <- bitfields
+      classes <- validate_classification_classes(classes)
     }
-  } else {
-    if (!is.null(classes)) {
-      item$properties[["classification:classes"]] <- classes
-    } else {
-      item$properties[["classification:bitfields"]] <- bitfields
+    if (!is.null(bitfields)) {
+      bitfields <- validate_classification_bitfields(bitfields)
     }
+
+    # Add the STAC extension schema URL from the extension library
+    item <- add_stac_extension(item, "classification")
+
+    if (!is.null(asset_key)) {
+      # Assign classes to asset
+      if (is.null(item$assets[[asset_key]])) {
+        cli::cli_abort("Asset '{asset_key}' does not exist in item")
+      }
+      if (!is.null(classes)) {
+        item$assets[[asset_key]]$extra_fields[[
+          "classification:classes"
+        ]] <- classes
+      } else {
+        item$assets[[asset_key]]$extra_fields[[
+          "classification:bitfields"
+        ]] <- bitfields
+      }
+    } else {
+      # Assign classes to item properties
+      if (!is.null(classes)) {
+        item$properties[["classification:classes"]] <- classes
+      } else {
+        item$properties[["classification:bitfields"]] <- bitfields
+      }
+    }
+
+    return(item)
   }
-  return(item)
-}
 
 
 #' Create a Classification Class Object
@@ -204,7 +195,8 @@ add_classification_extension <- function(
 #'   that belong to this class (0–100).
 #' @param count (integer, optional) Number of pixels that belong to this class.
 #'
-#' @return A `classification_class` S3 object. Access fields with `$`.
+#' @return A plain named list in the class's JSON form, with `NULL` fields
+#'   dropped. Access fields with `$`.
 #'
 #' @details
 #' ## Name Format
@@ -237,153 +229,60 @@ add_classification_extension <- function(
 #' nodata_cls <- classification_class(value = 0, name = "nodata", nodata = TRUE)
 #'
 #' @export
-classification_class <- function(
-  value = cli::cli_abort("'value' is required"),
-  name = NULL,
-  title = NULL,
-  description = NULL,
-  color_hint = NULL,
-  nodata = NULL,
-  percentage = NULL,
-  count = NULL
-) {
-  object <- list(
-    value = value,
-    name = name,
-    title = title,
-    description = description,
-    color_hint = color_hint,
-    nodata = nodata,
-    percentage = percentage,
-    count = count
-  )
-  object <- (function(self, value) {
-    if (
-      !is.numeric(value) ||
-        length(value) != 1L ||
-        is.na(value) ||
-        value != trunc(value)
-    ) {
-      cli::cli_abort("'value' must be a single integer")
-    }
-    self$value <- as.integer(value)
-    return(self)
-  })(object, object[["value"]])
-  object <- (function(self, value) {
-    if (!is.null(value)) {
-      if (
-        !is.numeric(value) ||
-          length(value) != 1L ||
-          is.na(value) ||
-          value != trunc(value)
-      ) {
-        cli::cli_abort("'count' must be a single integer")
-      }
-      value <- as.integer(value)
-    }
-    self$count <- value
-    return(self)
-  })(object, object[["count"]])
-  if (!is.integer(object[["value"]])) {
-    cli::cli_abort("value must be integer.")
-  }
-  if (length(object[["value"]]) != 1L || is.na(object[["value"]])) {
-    cli::cli_abort(paste("value", "must be a single integer"))
-  }
-  if (!(is.null(object[["name"]]) || is.character(object[["name"]]))) {
-    cli::cli_abort("name must be NULL or character.")
-  }
-  if (
-    !is.null(object[["name"]]) &&
-      (length(object[["name"]]) != 1L ||
-        is.na(object[["name"]]) ||
-        !grepl(
-          "^[A-Za-z0-9_-]+$",
-          object[["name"]]
-        ))
+classification_class <-
+  function(
+    value = cli::cli_abort("'value' is required"),
+    name = NULL,
+    title = NULL,
+    description = NULL,
+    color_hint = NULL,
+    nodata = NULL,
+    percentage = NULL,
+    count = NULL
   ) {
-    cli::cli_abort(paste(
-      "name",
-      "must consist only of letters, numbers, hyphens, and underscores"
-    ))
-  }
-  if (!(is.null(object[["title"]]) || is.character(object[["title"]]))) {
-    cli::cli_abort("title must be NULL or character.")
-  }
-  if (
-    !(is.null(object[["description"]]) || is.character(object[["description"]]))
-  ) {
-    cli::cli_abort("description must be NULL or character.")
-  }
-  if (
-    !(is.null(object[["color_hint"]]) || is.character(object[["color_hint"]]))
-  ) {
-    cli::cli_abort("color_hint must be NULL or character.")
-  }
-  if (
-    !is.null(object[["color_hint"]]) &&
-      (length(object[["color_hint"]]) != 1L ||
-        is.na(object[["color_hint"]]) ||
-        !grepl("^[0-9A-F]{6}$", object[["color_hint"]]))
-  ) {
-    cli::cli_abort(paste(
-      "color_hint",
-      paste(
-        "must be exactly 6 upper-case hexadecimal characters",
-        "(e.g., 'FF0000')"
-      )
-    ))
-  }
-  if (!(is.null(object[["nodata"]]) || is.logical(object[["nodata"]]))) {
-    cli::cli_abort("nodata must be NULL or logical.")
-  }
-  if (
-    !is.null(object[["nodata"]]) &&
-      (length(object[["nodata"]]) != 1L || is.na(object[["nodata"]]))
-  ) {
-    cli::cli_abort(paste("nodata", "must be TRUE or FALSE"))
-  }
-  if (
-    !(is.null(object[["percentage"]]) || is.numeric(object[["percentage"]]))
-  ) {
-    cli::cli_abort("percentage must be NULL or numeric.")
-  }
-  if (
-    !is.null(object[["percentage"]]) &&
-      (length(object[["percentage"]]) != 1L ||
-        is.na(object[["percentage"]]) ||
-        object[["percentage"]] < 0 ||
-        object[["percentage"]] > 100)
-  ) {
-    cli::cli_abort(paste("percentage", "must be a number between 0 and 100"))
-  }
-  if (!(is.null(object[["count"]]) || is.integer(object[["count"]]))) {
-    cli::cli_abort("count must be NULL or integer.")
-  }
-  if (
-    !is.null(object[["count"]]) &&
-      (length(object[["count"]]) != 1L || is.na(object[["count"]]))
-  ) {
-    cli::cli_abort(paste("count", "must be a single integer"))
-  }
-  class(object) <- c("classification_class", "stac_object")
-  return(object)
-}
+    # Argument checks
+    rlang::check_number_whole(value, arg = "value")
+    value <- as.integer(value)
+    rlang::check_number_whole(count, arg = "count", allow_null = TRUE, min = 0)
+    if (!is.null(count)) count <- as.integer(count)
+    rlang::check_string(name, arg = "name", allow_null = TRUE, allow_empty = FALSE)
 
-#'
-#' @exportS3Method
-as.list.classification_class <- function(x, ...) {
-  return(compact_nulls(list(
-    value = x$value,
-    name = x$name,
-    title = x$title,
-    description = x$description,
-    color_hint = x$color_hint,
-    nodata = x$nodata,
-    percentage = x$percentage,
-    count = x$count
-  )))
-}
+    if (!is.null(name) && !grepl("^[A-Za-z0-9_-]+$", name)) {
+      cli::cli_abort(
+        "{.arg name} must consist only of letters, numbers, hyphens, and underscores."
+      )
+    }
+
+    rlang::check_string(title, arg = "title", allow_null = TRUE)
+    rlang::check_string(description, arg = "description", allow_null = TRUE)
+    rlang::check_bool(nodata, arg = "nodata", allow_null = TRUE)
+    rlang::check_number_decimal(
+      percentage,
+      arg = "percentage",
+      allow_null = TRUE,
+      min = 0,
+      max = 100
+    )
+    rlang::check_string(color_hint, arg = "color_hint", allow_null = TRUE)
+
+    if (!is.null(color_hint) && !grepl("^[0-9A-F]{6}$", color_hint)) {
+      cli::cli_abort("{.arg color_hint} must be exactly 6 upper-case hexadecimal characters.")
+    }
+
+    class_cls <- compact_nulls(
+      list(
+        value = value,
+        name = name,
+        title = title,
+        description = description,
+        color_hint = color_hint,
+        nodata = nodata,
+        percentage = percentage,
+        count = count
+      )
+    )
+    return(class_cls)
+  }
 
 
 #' Create a Classification Bitfield Object
@@ -411,7 +310,8 @@ as.list.classification_class <- function(x, ...) {
 #' @param roles (character vector, optional) Roles associated with the
 #'   bitfield. Uses the same role vocabulary as STAC asset roles.
 #'
-#' @return A `classification_bitfield` S3 object. Access fields with `$`.
+#' @return A plain named list in the bitfield's JSON form, with `NULL` fields
+#'   dropped. Access fields with `$`.
 #'
 #' @details
 #' ## Bit Extraction
@@ -465,195 +365,68 @@ classification_bitfield <- function(
   description = NULL,
   roles = NULL
 ) {
-  object <- list(
-    offset = offset,
-    length = length,
-    classes = classes,
-    name = name,
-    description = description,
-    roles = roles
-  )
-  object <- (function(self, value) {
-    if (
-      !is.numeric(value) ||
-        length(value) != 1L ||
-        is.na(value) ||
-        value != trunc(value)
-    ) {
-      cli::cli_abort("'offset' must be a non-negative integer")
-    }
-    self$offset <- as.integer(value)
-    return(self)
-  })(object, object[["offset"]])
-  object <- (function(self, value) {
-    if (
-      !is.numeric(value) ||
-        length(value) != 1L ||
-        is.na(value) ||
-        value != trunc(value)
-    ) {
-      cli::cli_abort("'length' must be a positive integer")
-    }
-    self$length <- as.integer(value)
-    return(self)
-  })(object, object[["length"]])
-  if (!is.integer(object[["offset"]])) {
-    cli::cli_abort("offset must be integer.")
-  }
-  if (
-    length(object[["offset"]]) != 1L ||
-      is.na(object[["offset"]]) ||
-      object[["offset"]] < 0L
-  ) {
-    cli::cli_abort(paste("offset", "must be a non-negative integer"))
-  }
-  if (!is.integer(object[["length"]])) {
-    cli::cli_abort("length must be integer.")
-  }
-  if (
-    length(object[["length"]]) != 1L ||
-      is.na(object[["length"]]) ||
-      object[["length"]] < 1L
-  ) {
-    cli::cli_abort(paste("length", "must be a positive integer"))
-  }
-  if (!is.list(object[["classes"]])) {
-    cli::cli_abort("classes must be list.")
-  }
-  if (length(object[["classes"]]) == 0L) {
+  # Argument checks
+  rlang::check_number_whole(offset, arg = "offset", min = 0)
+  offset <- as.integer(offset)
+  rlang::check_number_whole(length, arg = "length", min = 1)
+  length <- as.integer(length)
+  classes <- validate_classification_classes(classes, allow_null = FALSE)
+  rlang::check_string(name, arg = "name", allow_null = TRUE, allow_empty = FALSE)
+  if (!is.null(name) && !grepl("^[A-Za-z0-9_-]+$", name)) {
     cli::cli_abort(
-      "classes must be a non-empty list of classification_class objects"
+      "{.arg name} must consist only of letters, numbers, hyphens, and underscores."
     )
-  } else if (
-    !all(vapply(
-      object[["classes"]],
-      inherits,
-      logical(1),
-      "classification_class"
-    ))
-  ) {
-    cli::cli_abort("classes must contain only classification_class objects")
   }
-  if (!(is.null(object[["name"]]) || is.character(object[["name"]]))) {
-    cli::cli_abort("name must be NULL or character.")
-  }
-  if (
-    !is.null(object[["name"]]) &&
-      (length(object[["name"]]) != 1L ||
-        is.na(object[["name"]]) ||
-        !grepl(
-          "^[A-Za-z0-9_-]+$",
-          object[["name"]]
-        ))
-  ) {
-    cli::cli_abort(paste(
-      "name",
-      "must consist only of letters, numbers, hyphens, and underscores"
-    ))
-  }
-  if (
-    !(is.null(object[["description"]]) || is.character(object[["description"]]))
-  ) {
-    cli::cli_abort("description must be NULL or character.")
-  }
-  if (!(is.null(object[["roles"]]) || is.character(object[["roles"]]))) {
-    cli::cli_abort("roles must be NULL or character.")
-  }
-  class(object) <- c("classification_bitfield", "stac_object")
-  return(object)
-}
+  rlang::check_string(description, arg = "description", allow_null = TRUE)
+  check_character_vector(roles, "roles", allow_null = TRUE)
 
-#'
-#' @exportS3Method
-as.list.classification_bitfield <- function(x, ...) {
-  return(compact_nulls(list(
-    offset = x$offset,
-    length = x$length,
-    classes = stac_to_nested_list(x$classes),
-    name = x$name,
-    description = x$description,
-    roles = if (is.null(x$roles)) NULL else as_json_array(x$roles)
-  )))
+  # Return the plain JSON form, with NULL fields dropped
+  bitfield_cls <- compact_nulls(
+    list(
+      offset = offset,
+      length = length,
+      classes = classes,
+      name = name,
+      description = description,
+      roles = if (is.null(roles)) {
+        NULL
+      } else {
+        as_json_array(roles)
+      }
+    )
+  )
+  return(bitfield_cls)
 }
 
 
-#' Print method for classification_class objects
-#'
-#' @param x A classification_class object
-#' @param ... Additional arguments (ignored)
-#'
-#' @noRd
-#'
-#' @exportS3Method
-print.classification_class <- function(x, ...) {
-  stac_print_header("Classification Class")
-
-  fields <- compact_nulls(list(
-    value = x$value,
-    name = x$name,
-    title = x$title,
-    description = x$description,
-    color_hint = x$color_hint,
-    nodata = x$nodata,
-    percentage = x$percentage,
-    count = x$count
-  ))
-  if (!is.null(fields$color_hint)) {
-    fields$color_hint <- paste0("#", fields$color_hint)
-  }
-  if (!is.null(fields$percentage)) {
-    fields$percentage <- paste0(fields$percentage, "%")
-  }
-
-  stac_print_list_fields(
-    fields,
-    styles = list(name = stac_style_id, value = stac_style_count)
+# Validate `classification:classes` entries against classification_class()
+# and return the stored plain-list form. `allow_null = FALSE` is used by
+# classification_bitfield(), where classes are required.
+#
+# @keywords internal
+validate_classification_classes <- function(classes, allow_null = TRUE) {
+  return(
+    validate_extension_objects(
+      classes,
+      classification_class,
+      "classes",
+      "classification_class",
+      allow_null = allow_null
+    )
   )
-  return(invisible(x))
 }
 
-
-#' Print method for classification_bitfield objects
-#'
-#' @param x A classification_bitfield object
-#' @param ... Additional arguments (ignored)
-#' @param expand Controls the collapsible `classes` section. `TRUE` expands
-#'   it, `FALSE` (the default) collapses it, or give the section name
-#'   `"classes"`. Defaults to the `stacbuildr.print.expand` option.
-#'
-#' @return `x`, invisibly.
-#'
-#' @noRd
-#'
-#' @exportS3Method
-print.classification_bitfield <- function(x, ..., expand = NULL) {
-  stac_print_header("Classification Bitfield")
-  fields <- compact_nulls(list(
-    offset = x$offset,
-    length = x$length,
-    name = x$name,
-    description = x$description,
-    roles = x$roles
-  ))
-  width <- stac_print_list_fields(
-    fields,
-    units = c(length = "bit(s)"),
-    styles = list(name = stac_style_id, offset = stac_style_count),
-    skip = "classes"
+# Validate `classification:bitfields` entries against classification_bitfield()
+# and return the stored plain-list form.
+#
+# @keywords internal
+validate_classification_bitfields <- function(bitfields) {
+  return(
+    validate_extension_objects(
+      bitfields,
+      classification_bitfield,
+      "bitfields",
+      "classification_bitfield"
+    )
   )
-
-  classes <- x$classes
-  collapsed <- stac_print_section(
-    "classes",
-    length(classes),
-    summary = stac_preview(stac_object_labels(classes)),
-    lines = function() {
-      return(stac_classification_lines(classes))
-    },
-    expanded = stac_expanded(expand, "classes"),
-    width = width
-  )
-
-  stac_print_hint(sum(collapsed))
-  return(invisible(x))
 }

@@ -38,7 +38,7 @@ objects backed by named lists. Use \code{$} to read or modify declared fields:\t
    \code{\link[=cube_variable]{cube_variable()}} \tab \code{cube_variable} \tab \code{variable$dimensions} \cr
    \code{\link[=classification_class]{classification_class()}} \tab \code{classification_class} \tab \code{class$value} \cr
    \code{\link[=classification_bitfield]{classification_bitfield()}} \tab \code{classification_bitfield} \tab \code{bitfield$classes} \cr
-   \code{\link[=stac_summaries]{stac_summaries()}} \tab \code{stac_summaries} \tab \code{summaries$extra_fields} \cr
+   \code{\link[=stac_summaries]{stac_summaries()}} \tab \code{stac_summaries} \tab \code{summaries$platform} \cr
    \code{\link[=validate_stac]{validate_stac()}} \tab \code{stac_validation} \tab \code{result$valid}, \code{result$errors} \cr
    \code{\link[=stac_extent]{stac_extent()}} \tab \code{Extent} \tab \code{extent$spatial}, \code{extent$temporal} \cr
 }
@@ -57,7 +57,7 @@ R name; \code{$} is also available for ordinary literal names:
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{item$properties[["datetime"]]
 item$assets[["B4"]]$href
-item$assets[["B4"]]$extra_fields[["bands"]]
+item$assets[["B4"]]$extra_fields[["raster:bands"]]
 }\if{html}{\out{</div>}}
 
 Both access styles are idiomatic R: \code{$} is convenient for known names and
@@ -71,7 +71,7 @@ Both access styles are idiomatic R: \code{$} is convenient for known names and
 Catalogs, Collections and Items print a coloured summary. Fields that hold
 more than one value (assets, links, properties, children, items,
 extensions, providers, summaries) are shown as collapsed sections marked
-with a \verb{▸} arrow, listing a count and a short preview. Expand them with
+with a \code{>} arrow, listing a count and a short preview. Expand them with
 the \code{expand} argument:
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{print(item)                          # everything collapsed
@@ -89,7 +89,7 @@ reports how many sections were collapsed.
 
 Extension metadata is shown wherever it is stored: item-level fields such
 as \code{"sci:doi"} or \code{"eo:cloud_cover"} appear in the \code{properties} section,
-asset-level fields such as \code{"bands"} or \code{"classification:classes"} appear
+asset-level fields such as \code{"raster:bands"} or \code{"classification:classes"} appear
 under the asset that carries them, and the declared schema URIs are listed
 in the \code{extensions} section by name and version. Arrays of objects are
 summarised by the name of each object, e.g. \code{bands [B4, B5]}.
@@ -146,7 +146,7 @@ write_item(item, "my-scene.json")
 ["datetime"]: R:\%22datetime\%22
 ["B4"]: R:\%22B4\%22
 ["B4"]: R:\%22B4\%22
-["bands"]: R:\%22bands\%22
+["raster:bands"]: R:\%22raster:bands\%22
 [ ]: R:\%20
 [B4, B5]: R:B4,\%20B5
 [ ]: R:\%20

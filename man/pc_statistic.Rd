@@ -35,7 +35,8 @@ within \code{pc:schemas}.}
 \item{variance}{(numeric, optional) The variance of the channel.}
 }
 \value{
-A \code{pc_statistic} S3 object. Access fields with \code{$}.
+A plain named list in the statistic's JSON form, with \code{NULL} fields
+dropped. Access fields with \code{$}.
 }
 \description{
 Creates a Stats object for the \code{pc:statistics} field of the Point Cloud

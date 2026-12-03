@@ -31,8 +31,8 @@ DATA_DIR = _args.data_dir
 R_OUT = _args.r_out
 
 # Extension schema URIs targeted by stacbuildr (from its registry)
-EO_V2 = "https://stac-extensions.github.io/eo/v2.0.0/schema.json"
-RASTER_V2 = "https://stac-extensions.github.io/raster/v2.0.0/schema.json"
+EO_V2 = "https://stac-extensions.github.io/eo/v1.1.0/schema.json"
+RASTER_V2 = "https://stac-extensions.github.io/raster/v1.1.0/schema.json"
 PC_V2 = "https://stac-extensions.github.io/pointcloud/v2.0.0/schema.json"
 VECTOR_V01 = "https://stac-extensions.github.io/vector/v0.1.0/schema.json"
 DC_V23 = "https://stac-extensions.github.io/datacube/v2.3.0/schema.json"
@@ -78,19 +78,19 @@ def mk_collection(id="sentinel-2-l2a"):
         summaries=pystac.Summaries({
             "platform": ["sentinel-2a", "sentinel-2b"],
             "gsd": {"minimum": 10, "maximum": 60},
-            "bands": [{"name": "B01", "eo:common_name": "coastal"},
-                      {"name": "B02", "eo:common_name": "blue"}]}))
+            "bands": [{"name": "B01", "common_name": "coastal"},
+                      {"name": "B02", "common_name": "blue"}]}))
 
-# --- v2-style band dict builders (pystac 1.14.3 has no eo/raster v2 support) ---
+# --- band dict builders (pystac 1.14.3 has no eo/raster v2 support) ---
 def eo_band_v2(name=None, common_name=None, description=None, center_wavelength=None,
                full_width_half_max=None, solar_illumination=None, **extra):
     d = {}
     if name is not None: d["name"] = name
     if description is not None: d["description"] = description
-    if common_name is not None: d["eo:common_name"] = common_name
-    if center_wavelength is not None: d["eo:center_wavelength"] = center_wavelength
-    if full_width_half_max is not None: d["eo:full_width_half_max"] = full_width_half_max
-    if solar_illumination is not None: d["eo:solar_illumination"] = solar_illumination
+    if common_name is not None: d["common_name"] = common_name
+    if center_wavelength is not None: d["center_wavelength"] = center_wavelength
+    if full_width_half_max is not None: d["full_width_half_max"] = full_width_half_max
+    if solar_illumination is not None: d["solar_illumination"] = solar_illumination
     d.update(extra)
     return d
 
@@ -102,12 +102,12 @@ def raster_band_v2(nodata=None, data_type=None, unit=None, statistics=None, samp
     if data_type is not None: d["data_type"] = data_type
     if unit is not None: d["unit"] = unit
     if statistics is not None: d["statistics"] = statistics
-    if sampling is not None: d["raster:sampling"] = sampling
-    if bits_per_sample is not None: d["raster:bits_per_sample"] = bits_per_sample
-    if spatial_resolution is not None: d["raster:spatial_resolution"] = spatial_resolution
-    if scale is not None: d["raster:scale"] = scale
-    if offset is not None: d["raster:offset"] = offset
-    if histogram is not None: d["raster:histogram"] = histogram
+    if sampling is not None: d["sampling"] = sampling
+    if bits_per_sample is not None: d["bits_per_sample"] = bits_per_sample
+    if spatial_resolution is not None: d["spatial_resolution"] = spatial_resolution
+    if scale is not None: d["scale"] = scale
+    if offset is not None: d["offset"] = offset
+    if histogram is not None: d["histogram"] = histogram
     d.update(extra)
     return d
 
@@ -202,7 +202,7 @@ scenarios["stac_provider_min"] = lambda: pystac.Provider(name="ESA")
 def _stac_summaries():
     s = pystac.Summaries({"platform": ["landsat-8", "landsat-9"], "instruments": ["oli"],
                           "gsd": {"minimum": 15, "maximum": 30},
-                          "bands": [{"name": "B1", "eo:common_name": "coastal"}],
+                          "eo:bands": [{"name": "B1", "common_name": "coastal"}],
                           "single": ["one-value"]})
     return s.to_dict()
 scenarios["stac_summaries"] = _stac_summaries
@@ -240,7 +240,7 @@ scenarios["stac_item_ext_collection"] = _stac_item_ext_collection
 scenarios["stac_asset_full"] = lambda: pystac.Asset(
     href="./data/LC08_B4.tif", title="Band 4 - Red", description="Red band reflectance",
     media_type="image/tiff; application=geotiff", roles=["data", "reflectance"],
-    extra_fields={"bands": [{"name": "B4", "eo:common_name": "red"}]})
+    extra_fields={"eo:bands": [{"name": "B4", "common_name": "red"}]})
 scenarios["stac_asset_min"] = lambda: pystac.Asset(href="https://example.com/image.tif")
 
 def _add_asset_item():
@@ -338,12 +338,12 @@ def _add_item_assets():
     col = mk_collection()
     item = mk_point_item("item-001")
     asset = pystac.Asset(href="red.tif", title="Red Band", media_type="image/tiff", roles=["data"])
-    asset.extra_fields["bands"] = [eo_band_v2(name="B4", common_name="red")]
+    asset.extra_fields["eo:bands"] = [eo_band_v2(name="B4", common_name="red")]
     item.add_asset("red", asset)
     col.add_link(pystac.Link("item", "./item-001/item-001.json", media_type="application/geo+json"))
     # item_assets definition = asset fields minus href, statistics dropped from bands
     col.extra_fields["item_assets"] = {"red": {"title": "Red Band", "type": "image/tiff", "roles": ["data"],
-                                               "bands": [{"name": "B4", "eo:common_name": "red"}]}}
+                                               "eo:bands": [{"name": "B4", "common_name": "red"}]}}
     return col.to_dict()
 scenarios["add_item_assets"] = _add_item_assets
 
@@ -364,7 +364,7 @@ def _add_eo_bands_props():
     item = mk_point_item()
     add_ext(item, EO_V2)
     item.properties["eo:cloud_cover"] = 5.2
-    item.properties["bands"] = [
+    item.properties["eo:bands"] = [
         eo_band_v2(name="B4", common_name="red", center_wavelength=0.665, full_width_half_max=0.038),
         eo_band_v2(name="B3", common_name="green", center_wavelength=0.560, full_width_half_max=0.043)]
     return item
@@ -376,7 +376,7 @@ def _add_eo_bands_asset():
                                           media_type="image/tiff; application=geotiff", roles=["data"]))
     add_ext(item, EO_V2)
     item.properties["eo:cloud_cover"] = 5.2
-    item.assets["visual"].extra_fields["bands"] = [
+    item.assets["visual"].extra_fields["eo:bands"] = [
         eo_band_v2(name="B4", common_name="red", center_wavelength=0.665, full_width_half_max=0.038),
         eo_band_v2(name="B3", common_name="green", center_wavelength=0.560, full_width_half_max=0.043),
         eo_band_v2(name="B2", common_name="blue", center_wavelength=0.490, full_width_half_max=0.038)]
@@ -454,7 +454,7 @@ def _add_raster_asset():
     item.add_asset("data", pystac.Asset(href="https://example.com/image.tif",
                                         media_type="image/tiff; application=geotiff", roles=["data"]))
     add_ext(item, RASTER_V2)
-    item.assets["data"].extra_fields["bands"] = [
+    item.assets["data"].extra_fields["raster:bands"] = [
         raster_band_v2(nodata=0, data_type="uint16", spatial_resolution=10, scale=0.0001, offset=-0.1,
                        statistics={"minimum": 1, "maximum": 10000, "mean": 2500, "stddev": 1200, "valid_percent": 99.5}),
         raster_band_v2(nodata=0, data_type="uint16", spatial_resolution=10, scale=0.0001, offset=-0.1)]
@@ -466,24 +466,25 @@ def _add_raster_props():
     item.add_asset("data", pystac.Asset(href="https://example.com/image.tif",
                                         media_type="image/tiff; application=geotiff", roles=["data"]))
     add_ext(item, RASTER_V2)
-    item.assets["data"].extra_fields["bands"] = [raster_band_v2(nodata=0, data_type="uint16", spatial_resolution=30, scale=0.0001)]
-    item.properties["bands"] = [raster_band_v2(data_type="uint16")]
+    item.assets["data"].extra_fields["raster:bands"] = [raster_band_v2(nodata=0, data_type="uint16", spatial_resolution=30, scale=0.0001)]
+    item.properties["eo:bands"] = [raster_band_v2(data_type="uint16")]
     return item
 scenarios["add_raster_extension_props"] = _add_raster_props
 
-def _add_eo_raster_merged():
+def _add_eo_raster_asset():
     item = mk_point_item()
     item.add_asset("visual", pystac.Asset(href="https://example.com/v.tif",
                                           media_type="image/tiff; application=geotiff", roles=["data"]))
     add_ext(item, EO_V2)
     add_ext(item, RASTER_V2)
     item.properties["eo:cloud_cover"] = 5.2
-    merged = eo_band_v2(name="B4", common_name="red", center_wavelength=0.665, full_width_half_max=0.038,
-                        description="Red band (0.64-0.67)")
-    merged.update(raster_band_v2(nodata=0, data_type="uint16", spatial_resolution=30, scale=0.0001))
-    item.assets["visual"].extra_fields["bands"] = [merged]
+    item.assets["visual"].extra_fields["eo:bands"] = [eo_band_v2(
+        name="B4", common_name="red", center_wavelength=0.665, full_width_half_max=0.038,
+        description="Red band (0.64-0.67)")]
+    item.assets["visual"].extra_fields["raster:bands"] = [raster_band_v2(
+        nodata=0, data_type="uint16", spatial_resolution=30, scale=0.0001)]
     return item
-scenarios["add_eo_and_raster_merged"] = _add_eo_raster_merged
+scenarios["add_eo_and_raster_asset"] = _add_eo_raster_asset
 
 def _raster_native():
     item = mk_point_item()
@@ -838,7 +839,7 @@ def _item_from_terra(wgs84=False):
     asset = pystac.Asset(href=os.path.abspath(f), media_type=media, roles=["data"])
     if nodata is not None:
         asset.extra_fields["nodata"] = nodata
-    asset.extra_fields["bands"] = bands
+    asset.extra_fields["raster:bands"] = bands
     item.add_asset("data", asset)
     add_ext(item, RASTER_V2)
     if not wgs84 and crs_epsg != 4326:

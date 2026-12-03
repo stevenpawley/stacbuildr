@@ -1,16 +1,17 @@
-test_that("eo_band exposes standard fields with $ and extensions via extra_fields", {
+test_that("eo_band returns a plain list in the band's JSON form", {
   band <- eo_band(
     name = "B4",
     common_name = "red",
     center_wavelength = 0.665,
-    "raster:scale" = 1e-4
+    nodata = 0
   )
 
-  expect_true(inherits(band, "eo_band"))
+  expect_type(band, "list")
+  expect_false(inherits(band, "stac_object"))
   expect_equal(band$name, "B4")
   expect_equal(band$common_name, "red")
   expect_equal(band$center_wavelength, 0.665)
-  expect_equal(band$extra_fields$`raster:scale`, 1e-4)
+  expect_equal(band$nodata, 0)
 })
 
 test_that("EO bands are stored as their plain JSON form", {
@@ -22,15 +23,15 @@ test_that("EO bands are stored as their plain JSON form", {
   ) |>
     add_eo_extension(bands = list(eo_band("B4", "red")))
 
-  # The class is an input and display view only: extension sub-objects live in
-  # the item as the plain lists that serialise to the same JSON a reader gets
-  # back, so a round-trip needs no class reconstruction.
-  expect_false(inherits(item$properties$bands[[1]], "eo_band"))
-  expect_named(item$properties$bands[[1]], c("name", "eo:common_name"))
+  # Extension sub-objects live in the item as the plain lists that serialise
+  # to the same JSON a reader gets back, so a round-trip needs no class
+  # reconstruction.
+  expect_identical(item$properties$`eo:bands`[[1]], eo_band("B4", "red"))
+  expect_named(item$properties$`eo:bands`[[1]], c("name", "common_name"))
 
   json <- jsonlite::fromJSON(
     jsonlite::toJSON(as.list(item), auto_unbox = TRUE),
     simplifyVector = FALSE
   )
-  expect_named(json$properties$bands[[1]], c("name", "eo:common_name"))
+  expect_named(json$properties$`eo:bands`[[1]], c("name", "common_name"))
 })

@@ -105,6 +105,40 @@ stac_truncate <- function(x, width = stac_avail(17L)) {
   return(paste0(substr(x, 1, max(0L, width - nchar(ellipsis))), ellipsis))
 }
 
+# glue interpolates values but has no width or precision formatting, so the
+# numeric layouts that used to live in sprintf() format strings live here.
+# Both helpers work element by element: formatC() right-pads to a common width,
+# which would inject stray spaces into messages and printed output.
+
+# Compact general format, e.g. -180.5 or 0.333333.
+stac_fmt_g <- function(x) {
+  return(as.character(signif(x, 6L)))
+}
+
+# Fixed-decimal format, e.g. 1.0000.
+stac_fmt_fixed <- function(x, digits = 4L) {
+  return(vapply(
+    x,
+    function(v) {
+      return(formatC(v, format = "f", digits = digits))
+    },
+    character(1),
+    USE.NAMES = FALSE
+  ))
+}
+
+# Bracketed, comma-separated numbers: "[1, 2, 3]", or with fixed decimals when
+# `digits` is given, e.g. "[1.0000, 2.0000]".
+stac_fmt_numbers <- function(x, digits = NULL) {
+  rendered <- if (is.null(digits)) stac_fmt_g(x) else stac_fmt_fixed(x, digits)
+  return(paste(rendered, collapse = ", "))
+}
+
+# Zero-padded integer, e.g. 5 -> "05", for datetime components.
+stac_fmt_pad <- function(x, width = 2L) {
+  return(formatC(as.integer(x), format = "d", width = width, flag = "0"))
+}
+
 # Compact one-line rendering of an arbitrary field value (used for item
 # properties and collection summaries, which can hold anything).
 stac_fmt_value <- function(x, width = stac_avail(20L)) {
@@ -114,7 +148,7 @@ stac_fmt_value <- function(x, width = stac_avail(20L)) {
   if (is.list(x)) {
     if (!is.null(names(x))) {
       return(stac_truncate(
-        sprintf("{%s}", paste(names(x), collapse = ", ")),
+        glue::glue("{{", paste(names(x), collapse = ", "), "}}"),
         width
       ))
     }
@@ -128,39 +162,36 @@ stac_fmt_value <- function(x, width = stac_avail(20L)) {
       ))
     ) {
       return(stac_truncate(
-        sprintf("[%s]", paste(unlist(x), collapse = ", ")),
+        glue::glue("[{paste(unlist(x), collapse = ', ')}]"),
         width
       ))
     }
-    # Extension fields are usually arrays of objects (bands,
+    # Extension fields are usually arrays of objects (eo:bands,
     # classification:classes, table:columns, ...). Label them by the name of
     # each object where there is one, and by a count otherwise.
     labels <- stac_object_labels(x)
     if (!is.null(labels)) {
       return(stac_truncate(
-        sprintf("[%s]", paste(labels, collapse = ", ")),
+        glue::glue("[{paste(labels, collapse = ', ')}]"),
         width
       ))
     }
-    return(sprintf(
-      "<%d %s>",
-      length(x),
-      if (length(x) == 1L) "item" else "items"
-    ))
+    return(as.character(glue::glue(
+      "<{length(x)} {if (length(x) == 1L) 'item' else 'items'}>"
+    )))
   }
   if (length(x) > 1L) {
-    return(stac_truncate(sprintf("[%s]", paste(x, collapse = ", ")), width))
+    return(stac_truncate(glue::glue("[{paste(x, collapse = ', ')}]"), width))
   }
   return(stac_truncate(as.character(x), width))
 }
 
-# Label each element of an array of objects, e.g. the band names in `bands` or
-# the class names in `classification:classes`. Returns NULL when the elements
-# carry no obvious label.
+# Label each element of an array of objects, e.g. the band names in `eo:bands`
+# or the class names in `classification:classes`. Returns NULL when the
+# elements carry no obvious label.
 stac_object_labels <- function(x) {
   for (field in c(
     "name",
-    "eo:common_name",
     "common_name",
     "value",
     "data_type"
@@ -168,8 +199,7 @@ stac_object_labels <- function(x) {
     labels <- lapply(x, function(el) {
       return(
         if (inherits(el, "stac_object")) {
-          property <- if (field == "eo:common_name") "common_name" else field
-          tryCatch(el[[property]], error = function(e) {
+          tryCatch(el[[field]], error = function(e) {
             return(NULL)
           })
         } else if (is.list(el) || !is.null(names(el))) {
@@ -218,7 +248,7 @@ stac_expanded <- function(expand, section) {
 # Printing primitives ----------------------------------------------------
 
 stac_print_header <- function(title) {
-  return(cat(stac_style_type(sprintf("<%s>", title)), "\n", sep = ""))
+  return(cat(stac_style_type(glue::glue("<{title}>")), "\n", sep = ""))
 }
 
 # A plain "label : value" line, with the value trimmed to fit the console.
@@ -228,11 +258,10 @@ stac_print_field <- function(
   style = stac_style_value,
   width = stac_label_width
 ) {
-  return(cat(sprintf(
-    "  %s : %s\n",
-    stac_style_label(stac_pad(label, width)),
-    style(stac_truncate(value, stac_avail(width + 5L)))
-  )))
+  return(cat(glue::glue(
+    "  {stac_style_label(stac_pad(label, width))} : ",
+    "{style(stac_truncate(value, stac_avail(width + 5L)))}"
+  ), "\n", sep = ""))
 }
 
 # Print every field of a list as "label : value" lines, sized to the widest
@@ -306,17 +335,15 @@ stac_print_section <- function(
     stac_style_arrow(stac_sym("collapsed"))
   }
 
-  cat(sprintf(
-    "  %s %s : %s%s\n",
-    arrow,
-    stac_style_label(stac_pad(label, width - 2L)),
-    stac_style_count(n),
-    if (!expanded && !is.null(summary) && n > 0L) {
-      paste0(" ", stac_style_muted(summary))
-    } else {
-      ""
-    }
-  ))
+  preview <- if (!expanded && !is.null(summary) && n > 0L) {
+    paste0(" ", stac_style_muted(summary))
+  } else {
+    ""
+  }
+  cat(glue::glue(
+    "  {arrow} {stac_style_label(stac_pad(label, width - 2L))} : ",
+    "{stac_style_count(n)}{preview}"
+  ), "\n", sep = "")
 
   if (expanded) {
     if (is.function(lines)) {
@@ -339,13 +366,13 @@ stac_print_branches <- function(lines) {
   vert <- if (cli::is_utf8_output()) "\u2502 " else "| "
   for (i in seq_len(n)) {
     last <- i == n
-    tip <- if (last) stac_sym("last") else stac_sym("branch")
+    tip <- stac_style_muted(if (last) stac_sym("last") else stac_sym("branch"))
     entry <- lines[[i]]
-    cat(sprintf("      %s %s\n", stac_style_muted(tip), entry[[1]]))
+    cat(glue::glue("      {tip} {entry[[1]]}"), "\n", sep = "")
     if (length(entry) > 1L) {
       cont <- stac_style_muted(if (last) "  " else vert)
       for (extra in entry[-1]) {
-        cat(sprintf("      %s   %s\n", cont, extra))
+        cat(glue::glue("      {cont}   {extra}"), "\n", sep = "")
       }
     }
   }
@@ -357,12 +384,10 @@ stac_print_hint <- function(n_collapsed) {
   if (n_collapsed == 0L || !isTRUE(getOption("stacbuildr.print.hint", TRUE))) {
     return(invisible(NULL))
   }
-  cat(stac_style_muted(sprintf(
-    "  %s %d collapsed section%s - use print(x, expand = TRUE) to show\n",
-    stac_sym("info"),
-    n_collapsed,
-    if (n_collapsed == 1L) "" else "s"
-  )))
+  cat(stac_style_muted(glue::glue(
+    "  {stac_sym('info')} {n_collapsed} collapsed section",
+    "{if (n_collapsed == 1L) '' else 's'} - use print(x, expand = TRUE) to show"
+  )), "\n", sep = "")
   return(invisible(NULL))
 }
 
@@ -400,14 +425,14 @@ stac_asset_lines <- function(assets) {
     detail <- paste(
       c(
         asset$type,
-        if (length(roles) > 0) sprintf("[%s]", paste(roles, collapse = ", "))
+        if (length(roles) > 0) glue::glue("[{paste(roles, collapse = ', ')}]")
       ),
       collapse = " "
     )
     return(c(
       stac_entry(key, key_width, detail),
       stac_style_url(stac_truncate(asset$href, stac_avail(11L))),
-      # Extension fields attached to the asset (bands,
+      # Extension fields attached to the asset (eo:bands,
       # classification:classes, table:storage_options, ...)
       stac_field_lines(
         asset$extra_fields,
@@ -546,32 +571,6 @@ stac_field_lines <- function(x, width = 10L, indent = 9L) {
   ))
 }
 
-# Classification classes -> "value  label" entries.
-stac_classification_lines <- function(classes) {
-  values <- vapply(
-    classes,
-    function(cls) {
-      return(as.character(cls$value))
-    },
-    character(1)
-  )
-  value_width <- max(nchar(values), 0L)
-  return(vapply(
-    seq_along(classes),
-    function(i) {
-      cls <- classes[[i]]
-      return(stac_entry(
-        values[[i]],
-        value_width,
-        cls$title %||% cls$name %||% "",
-        style = stac_style_count
-      ))
-    },
-    character(1),
-    USE.NAMES = FALSE
-  ))
-}
-
 stac_provider_lines <- function(providers) {
   names_ <- vapply(
     providers,
@@ -589,7 +588,7 @@ stac_provider_lines <- function(providers) {
         p$name,
         name_width,
         if (length(roles) > 0) {
-          sprintf("[%s]", paste(roles, collapse = ", "))
+          glue::glue("[{paste(roles, collapse = ', ')}]")
         } else {
           ""
         }
@@ -607,5 +606,5 @@ stac_preview <- function(x, width = NULL) {
   }
   # The preview follows "  <arrow> <label> : <count> " on the header line.
   width <- width %||% stac_avail(19L + nchar(as.character(length(x))))
-  return(stac_truncate(sprintf("[%s]", paste(x, collapse = ", ")), width))
+  return(stac_truncate(glue::glue("[{paste(x, collapse = ', ')}]"), width))
 }

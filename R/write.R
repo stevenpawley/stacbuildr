@@ -909,7 +909,7 @@ strip_stored_objects <- function(stac_obj) {
 #'
 #' @details
 #' Reading is a parse and nothing more. The objects inside an extension field --
-#' the entries of `bands`, `table:columns`, `classification:classes`,
+#' the entries of `eo:bands`, `raster:bands`, `table:columns`, `classification:classes`,
 #' `pc:schemas`, `cube:dimensions`, `renders`, `sci:publications` and so on --
 #' are held as the plain lists that serialise to their JSON form, exactly as
 #' [write_stac()] stores them, so every field comes back as it was written:
@@ -920,10 +920,10 @@ strip_stored_objects <- function(stac_obj) {
 #'   error or loss -- nothing is rebuilt, so nothing can be silently dropped;
 #' * re-writing a read object reproduces the file.
 #'
-#' The typed layer is an input and display view. `eo_band()`, `table_column()`
-#' and friends are what the `add_*_extension()` functions validate against, and
-#' `print()` on an Item lists the bands and other extension entries it holds;
-#' the stored values themselves stay plain.
+#' The constructor layer is an input view. `eo_band()`, `table_column()` and
+#' friends validate what you pass and return the plain JSON form directly, and
+#' the `add_*_extension()` functions validate through them; the stored values
+#' themselves are always plain lists.
 #'
 #' @param file (character, required) Path to the STAC JSON file.
 #'

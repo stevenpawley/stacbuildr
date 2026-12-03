@@ -18,7 +18,7 @@ demo_item <- function(id = "s01", i = 1, cloud = 7.5, geometry = "polygon") {
     id = id,
     geometry = geom,
     bbox = if (is.null(geom)) NULL else c(-114 + i / 10, 51, -113 + i / 10, 52),
-    datetime = sprintf("2024-%02d-01T00:00:00Z", i),
+    datetime = as.character(glue::glue("2024-{stac_fmt_pad(i)}-01T00:00:00Z")),
     properties = list(`eo:cloud_cover` = cloud)
   )
 }
@@ -34,7 +34,10 @@ demo_collection <- function(n = 3) {
     )
   )
   for (i in seq_len(n)) {
-    coll <- add_item(coll, demo_item(sprintf("s%02d", i), i, i * 7.5))
+    coll <- add_item(
+      coll,
+      demo_item(as.character(glue::glue("s{stac_fmt_pad(i)}")), i, i * 7.5)
+    )
   }
   coll
 }

@@ -38,13 +38,14 @@ band, as measured at the top of atmosphere. Used in atmospheric correction
 and radiometric calibration.}
 
 \item{...}{Additional fields for the band object. Can include fields from other
-extensions like raster fields (\code{nodata}, \code{data_type}, \code{raster:scale}, etc.).}
+extensions like raster fields (\code{nodata}, \code{data_type}, \code{spatial_resolution},
+\code{scale}, etc.).}
 }
 \value{
-An \code{eo_band} S3 object. Access fields with \code{$}.
-The EO-specific fields are written with an \verb{eo:} prefix, as required by
-version 2.0.0 of the extension; \code{name} and \code{description} come from STAC
-Common Metadata and stay unprefixed.
+A plain named list in the band's JSON form, ready to store in an
+item or asset. The EO-specific fields keep their bare names, matching
+the arguments of this function; \code{name} and \code{description} also come from
+STAC Common Metadata.
 }
 \description{
 Creates a band object for use with the Electro-Optical (EO) Extension.
@@ -73,11 +74,10 @@ Wavelengths should be specified in micrometers. For example:
 
 \subsection{Combining with Raster Extension}{
 
-Every band-level extension shares the one \code{bands} array, so a band object
-may hold raster metadata too. Add it via \code{...}, or describe the same bands
-with \code{\link[=add_raster_extension]{add_raster_extension()}} and let the fields be merged. Common raster
-fields are \code{nodata}, \code{data_type}, \code{"raster:scale"}, \code{"raster:offset"} and
-\code{"raster:spatial_resolution"}.
+The Raster extension describes the same bands in its own \code{raster:bands}
+array. A band object may hold raster metadata too, added via \code{...}: raster
+fields use bare names — \code{nodata}, \code{data_type}, \code{scale}, \code{offset} and
+\code{spatial_resolution} are the common ones.
 }
 }
 \examples{
@@ -111,13 +111,11 @@ band <- eo_band(
   common_name = "red",
   center_wavelength = 0.665,
   full_width_half_max = 0.038,
-  # Raster fields (no prefix for common fields)
   nodata = 0,
   data_type = "uint16",
-  # Raster-specific fields (with prefix)
-  "raster:spatial_resolution" = 30,
-  "raster:scale" = 0.0001,
-  "raster:offset" = 0
+  spatial_resolution = 30,
+  scale = 0.0001,
+  offset = 0
 )
 
 }

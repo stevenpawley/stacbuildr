@@ -23,10 +23,10 @@ An extension is two things:
 
 1. A schema URI added to the Item's `stac_extensions` array, which tells clients
    and validators which vocabulary is in play.
-2. A set of prefixed fields (`eo:cloud_cover`, `raster:scale`,
+2. A set of fields (`eo:cloud_cover`, `eo:bands`, `raster:bands`,
    `classification:classes`, …) placed either in the Item's `properties`, on an
    individual asset, or — for anything describing a single band — inside the
-   `bands` array shared by every band-level extension.
+   extension's own band array.
 
 `stacbuildr` gives each supported extension an `add_*_extension()` function that
 handles both halves. You never edit `stac_extensions` by hand.
@@ -142,23 +142,20 @@ item <- item |>
   )
 
 item$properties[["eo:cloud_cover"]]
-item$assets[["red"]]$extra_fields[["bands"]]
+item$assets[["red"]]$extra_fields[["eo:bands"]]
 ```
 
 Note the pattern above: calling `add_eo_extension()` several times is fine. The
 schema URI is only added once, and each call writes to a different place.
 
-Bands land in the asset's `bands` array, not in an `eo:bands` array. Version
-2.0.0 of the extension dropped `eo:bands` in favour of the single `bands` array
-STAC 1.1 defines for every band-level extension, and moved its own fields
-behind an `eo:` prefix — hence `eo:common_name` rather than `common_name` in
-the output. The `eo_band()` arguments keep their short names.
+Bands land in the asset's `eo:bands` array. The EO extension targets v1.1.0,
+so its fields use their bare names — `common_name` rather than `eo:common_name`
+— exactly as the `eo_band()` arguments are written.
 
-The prefix is what you see when you look at the stored value, because the
-objects inside an extension field are held exactly as they are written to JSON:
+The stored value is held exactly as it serialises to JSON:
 
 ```{r}
-item$assets$red$extra_fields$bands[[1]]
+item$assets$red$extra_fields[["eo:bands"]][[1]]
 ```
 
 The constructors are the input side of that split. `eo_band()` (and
@@ -183,8 +180,8 @@ bands <- landsat_oli_bands()
 length(bands)
 list(
   name = bands[[4]]$name,
-  `eo:common_name` = bands[[4]]$common_name,
-  `eo:center_wavelength` = bands[[4]]$center_wavelength
+  common_name = bands[[4]]$common_name,
+  center_wavelength = bands[[4]]$center_wavelength
 )
 ```
 
@@ -221,13 +218,13 @@ red_band <- raster_band(
 
 item <- add_raster_extension(item, bands = list(red_band), asset_key = "red")
 
-item$assets$red$extra_fields$bands[[1]][["raster:scale"]]
+item$assets$red$extra_fields[["raster:bands"]][[1]][["scale"]]
 ```
 
-Raster v2.0.0 made the same move as EO: the band objects go in the shared
-`bands` array, `nodata`, `data_type`, `unit` and `statistics` stay unprefixed as
-STAC Common Metadata, and the extension's own fields gain a `raster:` prefix on
-the way out. The `raster_band()` arguments are unchanged.
+Raster v1.1.0 keeps its own `raster:bands` array: the band objects hold bare
+names — `nodata`, `data_type`, `unit`, `statistics`, `scale` and so on, exactly
+as the `raster_band()` arguments are written. Bands land on the asset, never in
+`item$properties`.
 
 `raster_statistics()` and `raster_histogram()` build the optional `statistics`
 and `histogram` sub-objects. Statistics are worth including: they let a client
@@ -262,13 +259,9 @@ memory.
 
 ### EO and Raster together
 
-The two extensions describe the same bands from different angles, and since
-both now write to the one `bands` array, a single band object carries both
-vocabularies. Common fields (`name`, `description`, `nodata`, `data_type`) are
-unprefixed; extension-specific ones are prefixed.
-
-Describe the bands with each extension in turn and the fields are merged, band
-by band, so long as both calls pass the same number of bands:
+The two extensions describe the same bands from different angles. Each writes
+its own array — `eo:bands` holds the spectral fields, `raster:bands` the pixel
+fields — on the same asset:
 
 ```{r}
 combined_item <- item |>
@@ -283,12 +276,15 @@ combined_item <- item |>
     asset_key = "red"
   )
 
-names(combined_item$assets[["red"]]$extra_fields[["bands"]][[1]])
+names(combined_item$assets[["red"]]$extra_fields[["eo:bands"]][[1]])
+names(combined_item$assets[["red"]]$extra_fields[["raster:bands"]][[1]])
 ```
 
-A list of a different length is taken to describe different bands and replaces
-what was there, so build one band per band. The other route is to write a single
-band object yourself, passing the raster fields to `eo_band()` through `...`:
+Each call replaces the array it writes, so one entry per band and one extension
+call per array. The alternative is to write a single band object yourself,
+passing the raster fields to `eo_band()` through `...` — handy when a band
+should carry both vocabularies in one object, at the cost of having to keep the
+two consistent yourself:
 
 ```{r}
 combined <- eo_band(
@@ -297,8 +293,8 @@ combined <- eo_band(
   center_wavelength = 0.655,
   nodata = 0,
   data_type = "uint16",
-  "raster:spatial_resolution" = 30,
-  "raster:scale" = 0.0000275
+  spatial_resolution = 30,
+  scale = 0.0000275
 )
 
 names(combined)

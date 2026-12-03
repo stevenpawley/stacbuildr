@@ -14,10 +14,10 @@
 stac_extension_registry <- list(
   classification = list(version = "v2.0.0", experimental = FALSE),
   datacube       = list(version = "v2.3.0", experimental = FALSE),
-  eo             = list(version = "v2.0.0", experimental = FALSE),
+  eo             = list(version = "v1.1.0", experimental = FALSE),
   pointcloud     = list(version = "v2.0.0", experimental = FALSE),
   projection     = list(version = "v2.0.0", experimental = FALSE),
-  raster         = list(version = "v2.0.0", experimental = FALSE),
+  raster         = list(version = "v1.1.0", experimental = FALSE),
   render         = list(version = "v2.0.0", experimental = FALSE),
   scientific     = list(version = "v1.0.0", experimental = FALSE),
   table          = list(version = "v1.2.0", experimental = FALSE),

@@ -58,7 +58,8 @@ test_that("a read item and a built item hold the same extension fields", {
   item <- make_item() |>
     add_eo_extension(
       bands = list(eo_band(name = "B4", common_name = "red", description = "Red"))
-    ) |>
+    )
+  item <- item |>
     add_classification_extension(
       classes = list(classification_class(value = 0, name = "nodata"))
     ) |>
@@ -76,7 +77,10 @@ test_that("a read item and a built item hold the same extension fields", {
 
   restored <- round_trip(item)$restored
 
-  expect_identical(restored$properties$bands, item$properties$bands)
+  expect_identical(
+    restored$properties$`eo:bands`,
+    item$properties$`eo:bands`
+  )
   expect_identical(
     restored$properties[["classification:classes"]],
     item$properties[["classification:classes"]]
@@ -93,7 +97,7 @@ test_that("a read item and a built item hold the same extension fields", {
 
 test_that("nested extension objects keep their values and shape", {
   item <- add_raster_extension(
-    make_item(),
+    make_item() |> add_asset("B4", href = "./b4.tif"),
     bands = list(
       raster_band(
         nodata = 0,
@@ -108,22 +112,24 @@ test_that("nested extension objects keep their values and shape", {
           buckets = c(1, 2, 3)
         )
       )
-    )
+    ),
+    asset_key = "B4"
   )
   restored <- round_trip(item)$restored
 
-  band <- restored$properties$bands[[1]]
+  band <- restored$assets$B4$extra_fields$`raster:bands`[[1]]
   expect_equal(band$data_type, "uint16")
-  expect_equal(band[["raster:scale"]], 2.75e-5)
-  expect_equal(band[["raster:spatial_resolution"]], 30)
+  expect_equal(band[["scale"]], 2.75e-5)
+  expect_equal(band[["spatial_resolution"]], 30)
   expect_equal(band$statistics$minimum, 0)
-  expect_equal(band[["raster:histogram"]]$buckets, c(1, 2, 3))
+  # Reading is a pure parse: JSON arrays come back as lists of scalars, so
+  # compare the values, not the container shape
+  expect_equal(unlist(band[["histogram"]]$buckets), c(1, 2, 3))
 })
 
-test_that("an EO band on a raster item keeps exactly the fields it was given", {
-  # Regression: band classes used to be picked for the whole array from the
-  # item's extension URIs, so an EO band revived as raster_band and picked up
-  # the constructor defaults raster:scale = 1 / raster:offset = 0 on re-write.
+test_that("an EO band on an item keeps exactly the fields it was given", {
+  # Reading is a parse: nothing is rebuilt through a constructor, so a band
+  # carrying fields from several extensions keeps them all, in place.
   path <- tempfile(fileext = ".json")
   on.exit(unlink(path), add = TRUE)
   writeLines(
@@ -135,16 +141,20 @@ test_that("an EO band on a raster item keeps exactly the fields it was given", {
   "bbox": [-122.5, 39.5, -122.5, 39.5],
   "properties": {
     "datetime": "2023-01-01T00:00:00Z",
-    "bands": [
-      {"name": "B4", "eo:common_name": "red"},
-      {"data_type": "uint16", "raster:scale": 2}
+    "eo:bands": [
+      {"name": "B4", "common_name": "red"}
     ]
   },
-  "assets": {},
+  "assets": {
+    "B4": {
+      "href": "https://example.com/b4.tif",
+      "raster:bands": [{"data_type": "uint16", "scale": 2}]
+    }
+  },
   "links": [],
   "stac_extensions": [
-    "https://stac-extensions.github.io/eo/v2.0.0/schema.json",
-    "https://stac-extensions.github.io/raster/v2.0.0/schema.json"
+    "https://stac-extensions.github.io/eo/v1.1.0/schema.json",
+    "https://stac-extensions.github.io/raster/v1.1.0/schema.json"
   ]
 }',
     path
@@ -152,15 +162,16 @@ test_that("an EO band on a raster item keeps exactly the fields it was given", {
 
   restored <- read_stac(path)
   expect_named(
-    restored$properties$bands[[1]],
-    c("name", "eo:common_name")
+    restored$properties$`eo:bands`[[1]],
+    c("name", "common_name")
   )
-  expect_null(restored$properties$bands[[1]][["raster:scale"]])
-  expect_null(restored$properties$bands[[1]][["raster:offset"]])
   expect_named(
-    restored$properties$bands[[2]],
-    c("data_type", "raster:scale")
+    restored$assets$B4$extra_fields$`raster:bands`[[1]],
+    c("data_type", "scale")
   )
+  # A hand-written file may omit fields the constructors default to, and a
+  # read must not fill them in: re-writing reproduces what was read
+  expect_null(restored$assets$B4$extra_fields$`raster:bands`[[1]][["offset"]])
 
   # The source file here was written by hand, so compare the two writes this
   # package produces from it
@@ -173,20 +184,20 @@ test_that("an EO band on a raster item keeps exactly the fields it was given", {
 })
 
 test_that("both EO and Raster fields on one band survive unchanged", {
-  # STAC 1.1 merged eo:bands and raster:bands, so one band object carries the
-  # fields of every extension that describes it.
+  # Bands are stored as plain lists, so an eo:bands entry may also carry
+  # raster fields and nothing is renamed or dropped on the way through.
   band <- list(
     name = "B4",
-    `eo:common_name` = "red",
-    `eo:center_wavelength` = 0.665,
-    `raster:scale` = 2.75e-5,
-    `raster:spatial_resolution` = 30,
+    common_name = "red",
+    center_wavelength = 0.665,
+    scale = 2.75e-5,
+    spatial_resolution = 30,
     data_type = "uint16"
   )
   item <- add_eo_extension(make_item(), bands = list(band))
   out <- round_trip(item)
 
-  expect_equal(out$restored$properties$bands[[1]], band)
+  expect_equal(out$restored$properties$`eo:bands`[[1]], band)
   write_again(out$restored, out$path)
 })
 
@@ -218,7 +229,7 @@ test_that("a foreign entry no constructor would accept is read without loss", {
   write_item(item, path)
   parsed <- jsonlite::fromJSON(path, simplifyVector = FALSE)
   parsed$properties[["table:columns"]] <- list(list(description = "no name"))
-  parsed$properties$bands <- list(list(`raster:sampling` = "bogus"))
+  parsed$properties$`eo:bands` <- list(list(sampling = "bogus"))
   parsed$properties[["custom:deep"]] <- list(a = list(b = list(c = 1)))
   writeLines(jsonlite::toJSON(parsed, auto_unbox = TRUE, pretty = TRUE), path)
 
@@ -228,8 +239,8 @@ test_that("a foreign entry no constructor would accept is read without loss", {
     list(list(description = "no name"))
   )
   expect_identical(
-    restored$properties$bands,
-    list(list(`raster:sampling` = "bogus"))
+    restored$properties$`eo:bands`,
+    list(list(sampling = "bogus"))
   )
   expect_equal(restored$properties[["custom:deep"]]$a$b$c, 1)
 
@@ -284,7 +295,7 @@ test_that("collections keep item_assets and their band definitions", {
 
   expect_named(restored$extra_fields[["item_assets"]], "B4")
   expect_equal(
-    restored$extra_fields[["item_assets"]]$B4$bands[[1]]$`eo:common_name`,
+    restored$extra_fields[["item_assets"]]$B4$`eo:bands`[[1]]$common_name,
     "red"
   )
 })
@@ -361,16 +372,18 @@ test_that("writers still reject values their constructor refuses", {
   )
   expect_error(
     add_raster_extension(
-      make_item(),
-      bands = list(list(`raster:sampling` = "bogus"))
+      make_item() |> add_asset("B4", href = "./b4.tif"),
+      bands = list(list(sampling = "bogus")),
+      asset_key = "B4"
     ),
     "not a valid STAC band object"
   )
 })
 
-test_that("every extension sub-object coerces back from its stored form", {
-  # The as_*() coercers are the inverse of the as.list() serialisers: run
-  # against what a writer stores, they must give back an equivalent object.
+test_that("every extension sub-object validates back from its stored form", {
+  # The as_*() helpers run a stored plain list through its constructor to
+  # validate it: the result must be a plain list whose JSON form is identical
+  # to what was stored.
   cases <- list(
     list(cls = "eo_band", x = eo_band(name = "B4", common_name = "red")),
     list(
@@ -424,26 +437,32 @@ test_that("every extension sub-object coerces back from its stored form", {
     )
   )
 
-  coercers <- list(
-    eo_band = as_eo_band,
-    raster_band = as_raster_band,
-    table_column = as_table_column,
-    classification_class = as_classification_class,
-    classification_bitfield = as_classification_bitfield,
-    pc_schema = as_pc_schema,
-    pc_statistic = as_pc_statistic,
-    cube_dimension = as_cube_dimension,
-    cube_variable = as_cube_variable,
-    render_object = as_render_object,
-    scientific_publication = as_scientific_publication
+  constructors <- list(
+    eo_band = eo_band,
+    raster_band = raster_band,
+    table_column = table_column,
+    classification_class = classification_class,
+    classification_bitfield = classification_bitfield,
+    pc_schema = pc_schema,
+    pc_statistic = pc_statistic,
+    cube_dimension = cube_dimension,
+    cube_variable = cube_variable,
+    render_object = render_object,
+    scientific_publication = scientific_publication
   )
 
   for (case in cases) {
     plain <- stacbuildr:::stac_to_nested_list(case$x)
     expect_false(inherits(plain, "stac_object"), label = case$cls)
 
-    back <- coercers[[case$cls]](plain)
-    expect_s3_class(back, case$cls)
-    expect_identical(stacbuildr:::stac_to_nested_list(back), plain)
+    # The write path validates a read-back (plain) object through the
+    # constructor but stores the input verbatim
+    stored <- stacbuildr:::validate_extension_objects(
+      list(plain),
+      constructors[[case$cls]],
+      "x",
+      case$cls
+    )
+    expect_identical(stored, list(plain))
   }
 })

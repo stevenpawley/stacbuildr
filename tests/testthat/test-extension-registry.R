@@ -45,7 +45,7 @@ test_that("pre-1.0 extensions are flagged experimental", {
 test_that("extension_schema_uri precedence: argument, then option, then registry", {
   expect_equal(
     extension_schema_uri("eo"),
-    "https://stac-extensions.github.io/eo/v2.0.0/schema.json"
+    "https://stac-extensions.github.io/eo/v1.1.0/schema.json"
   )
   expect_equal(
     extension_schema_uri("eo", version = "v9.9.9"),
@@ -65,7 +65,7 @@ test_that("extension_schema_uri precedence: argument, then option, then registry
   # The option is per-extension; other extensions keep their registry default
   expect_equal(
     extension_schema_uri("raster"),
-    "https://stac-extensions.github.io/raster/v2.0.0/schema.json"
+    "https://stac-extensions.github.io/raster/v1.1.0/schema.json"
   )
 })
 
@@ -127,6 +127,6 @@ test_that("the extension_versions option flows through add_*_extension", {
   )
   expect_equal(
     stac_extension_registry$eo$version,
-    "v2.0.0"
+    "v1.1.0"
   )
 })

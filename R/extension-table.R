@@ -125,12 +125,7 @@ add_table_extension <- function(
     )
   }
   if (!is.null(columns)) {
-    columns <- stac_plain_objects(
-      columns,
-      as_table_column,
-      "columns",
-      "table_column"
-    )
+    columns <- validate_table_columns(columns)
   }
   if (!is.null(primary_geometry)) {
     if (!is.character(primary_geometry) || length(primary_geometry) != 1) {
@@ -207,7 +202,8 @@ add_table_extension <- function(
 #'   `"string"`, `"bool"`, `"binary"`).
 #' @param ... Additional fields for the column object.
 #'
-#' @return A `table_column` S3 object. Access fields with `$`.
+#' @return A plain named list in the column's JSON form, with `NULL` fields
+#'   dropped. Access fields with `$`.
 #'
 #' @examples
 #' # A geometry column
@@ -225,67 +221,36 @@ table_column <- function(name, description = NULL, type = NULL, ...) {
   if (missing(name)) {
     cli::cli_abort("'name' is required")
   }
-  object <- list(
-    name = name,
-    description = description,
-    type = type,
-    extra_fields = list(...)
-  )
-  if (!is.character(object[["name"]])) {
+  if (!is.character(name)) {
     cli::cli_abort("name must be character.")
   }
-  if (length(object[["name"]]) != 1L) {
-    cli::cli_abort(paste("name", "must be a single character string"))
+  if (length(name) != 1L) {
+    cli::cli_abort("name must be a single character string")
   }
-  if (
-    !(is.character(object[["description"]]) || is.null(object[["description"]]))
-  ) {
-    cli::cli_abort("description must be character or NULL.")
-  }
-  if (!(is.character(object[["type"]]) || is.null(object[["type"]]))) {
-    cli::cli_abort("type must be character or NULL.")
-  }
-  if (!is.list(object[["extra_fields"]])) {
-    cli::cli_abort("extra_fields must be list.")
-  }
-  class(object) <- c("table_column", "stac_object")
-  return(object)
-}
+  rlang::check_string(description, arg = "description", allow_null = TRUE)
+  rlang::check_string(type, arg = "type", allow_null = TRUE)
 
-#'
-#' @exportS3Method
-as.list.table_column <- function(x, ...) {
+  extra_fields <- list(...)
   return(c(
     compact_nulls(list(
-      name = x$name,
-      description = x$description,
-      type = x$type
+      name = name,
+      description = description,
+      type = type
     )),
-    x$extra_fields
+    extra_fields
   ))
 }
 
 
-#' Print method for table_column objects
-#'
-#' @param x A table_column object.
-#' @param ... Additional arguments (ignored).
-#'
-#' @noRd
-#'
-#' @exportS3Method
-print.table_column <- function(x, ...) {
-  stac_print_header("Table Column")
-  stac_print_list_fields(
-    c(
-      compact_nulls(list(
-        name = x$name,
-        description = x$description,
-        type = x$type
-      )),
-      x$extra_fields
-    ),
-    styles = list(name = stac_style_id, type = stac_style_key)
-  )
-  return(invisible(x))
+# Validate `table:columns` entries against table_column() and return the
+# stored plain-list form.
+#
+# @keywords internal
+validate_table_columns <- function(columns) {
+  return(validate_extension_objects(
+    columns,
+    table_column,
+    "columns",
+    "table_column"
+  ))
 }

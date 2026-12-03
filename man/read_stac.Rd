@@ -21,7 +21,7 @@ the write/read round-trip.
 }
 \details{
 Reading is a parse and nothing more. The objects inside an extension field --
-the entries of \code{bands}, \code{table:columns}, \code{classification:classes},
+the entries of \code{eo:bands}, \code{raster:bands}, \code{table:columns}, \code{classification:classes},
 \code{pc:schemas}, \code{cube:dimensions}, \code{renders}, \code{sci:publications} and so on --
 are held as the plain lists that serialise to their JSON form, exactly as
 \code{\link[=write_stac]{write_stac()}} stores them, so every field comes back as it was written:
@@ -33,10 +33,10 @@ error or loss -- nothing is rebuilt, so nothing can be silently dropped;
 \item re-writing a read object reproduces the file.
 }
 
-The typed layer is an input and display view. \code{eo_band()}, \code{table_column()}
-and friends are what the \verb{add_*_extension()} functions validate against, and
-\code{print()} on an Item lists the bands and other extension entries it holds;
-the stored values themselves stay plain.
+The constructor layer is an input view. \code{eo_band()}, \code{table_column()} and
+friends validate what you pass and return the plain JSON form directly, and
+the \verb{add_*_extension()} functions validate through them; the stored values
+themselves are always plain lists.
 }
 \examples{
 \dontrun{

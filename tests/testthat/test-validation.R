@@ -7,13 +7,15 @@ test_that("validation catches invalid items", {
 })
 
 test_that("validation catches invalid bbox", {
+  # The constructor rejects a bad bbox up front, so mutate a valid item
   item <- stac_item(
     id = "test-invalid-bbox",
     geometry = list(type = "Point", coordinates = c(-104.5, 40.5)),
-    bbox = c(10, 20, 5, 15), # south > north
+    bbox = c(-105, 40, -104, 41),
     datetime = "2023-06-15T17:30:00Z",
     properties = list()
   )
+  item$bbox <- c(10, 20, 5, 15) # south > north
 
   result <- validate_stac(item)
   expect_false(result$valid)

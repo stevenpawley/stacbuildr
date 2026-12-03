@@ -152,7 +152,7 @@ test_that("read_stac restores collection summaries", {
   collection <- read_stac(fixture("collection.json"))
 
   expect_false(is.null(collection$summaries))
-  expect_true("platform" %in% names(collection$summaries$extra_fields))
+  expect_true("platform" %in% names(collection$summaries))
 })
 
 test_that("read_stac restores collection links", {
@@ -244,7 +244,7 @@ test_that("stac_collection survives a write/read round-trip", {
     license = "CC0-1.0",
     title = "Test Collection",
     keywords = c("test", "example"),
-    stac_extensions = "https://stac-extensions.github.io/eo/v2.0.0/schema.json",
+    stac_extensions = "https://stac-extensions.github.io/eo/v1.1.0/schema.json",
     extent = stac_extent(
       spatial_bbox = list(c(-180, -90, 180, 90)),
       temporal_interval = list(list("2020-01-01T00:00:00Z", NULL))
@@ -263,7 +263,7 @@ test_that("stac_collection survives a write/read round-trip", {
   expect_equal(restored$keywords, c("test", "example"))
   expect_equal(
     restored$stac_extensions,
-    "https://stac-extensions.github.io/eo/v2.0.0/schema.json"
+    "https://stac-extensions.github.io/eo/v1.1.0/schema.json"
   )
 
   bbox <- restored$extent$spatial$bbox[[1]]

@@ -17,7 +17,7 @@
 #'   values include: `"thumbnail"`, `"overview"`, `"data"`, `"metadata"`,
 #'   `"visual"`, `"composite"`.
 #' @param ... Additional fields for the asset. This allows for common
-#'   metadata such as `"bands"` and extension-specific properties like
+#'   metadata such as `"raster:bands"` and extension-specific properties like
 #'   `"proj:shape"`, etc.
 #'
 #' @return An S3 asset. Access core fields with `asset$href` and arbitrary
@@ -53,18 +53,18 @@
 #'   href = "./data/multispectral.tif",
 #'   type = "image/tiff; application=geotiff; profile=cloud-optimized",
 #'   roles = c("data"),
-#'   bands = list(
+#'   `eo:bands` = list(
 #'     list(
-#'       name = "B1", "eo:common_name" = "red",
-#'       "eo:center_wavelength" = 0.665, data_type = "uint16"
+#'       name = "B1", common_name = "red",
+#'       center_wavelength = 0.665, data_type = "uint16"
 #'     ),
 #'     list(
-#'       name = "B2", "eo:common_name" = "green",
-#'       "eo:center_wavelength" = 0.560, data_type = "uint16"
+#'       name = "B2", common_name = "green",
+#'       center_wavelength = 0.560, data_type = "uint16"
 #'     ),
 #'     list(
-#'       name = "B3", "eo:common_name" = "blue",
-#'       "eo:center_wavelength" = 0.490, data_type = "uint16"
+#'       name = "B3", common_name = "blue",
+#'       center_wavelength = 0.490, data_type = "uint16"
 #'     )
 #'   )
 #' )
@@ -93,31 +93,11 @@ stac_asset <- function(
   )
 
   # Validations
-  check_single_character(object$href, "href")
-  check_single_character(
-    object$title,
-    "title",
-    allow_null = TRUE,
-    allow_empty = TRUE
-  )
-  check_single_character(
-    object$description,
-    "description",
-    allow_null = TRUE,
-    allow_empty = TRUE
-  )
-  check_single_character(
-    object$type,
-    "type",
-    allow_null = TRUE,
-    allow_empty = TRUE
-  )
+  rlang::check_string(object$href, arg = "href", allow_empty = FALSE)
+  rlang::check_string(object$title, arg = "title", allow_null = TRUE)
+  rlang::check_string(object$description, arg = "description", allow_null = TRUE)
+  rlang::check_string(object$type, arg = "type", allow_null = TRUE)
   check_character_vector(object$roles, "roles", allow_null = TRUE)
-
-  # Check for non-list extra_fields
-  if (!is.list(object[["extra_fields"]])) {
-    cli::cli_abort("extra_fields must be list.")
-  }
 
   # Assign stac_asset class
   class(object) <- c("stac_asset", "stac_object")
@@ -134,7 +114,7 @@ as.list.stac_asset <- function(x, ...) {
     if (!is.null(value)) out[[field]] <- value
   }
 
-  # extra_fields can hold classed extension objects (bands, table:columns on
+  # extra_fields can hold classed extension objects (eo:bands, table:columns on
   # an asset, ...); reduce them to their JSON-ready list forms like the rest
   # of the object tree
   return(normalize_common_arrays(c(out, stac_to_nested_list(x$extra_fields))))
@@ -224,10 +204,7 @@ print.stac_asset <- function(x, ..., expand = NULL) {
   if (!is.null(x$roles)) {
     stac_print_field(
       "roles",
-      sprintf(
-        "[%s]",
-        paste(x$roles, collapse = ", ")
-      )
+      glue::glue("[{paste(x$roles, collapse = ', ')}]")
     )
   }
 

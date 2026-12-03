@@ -1,12 +1,11 @@
 # --- raster_band() ---
 
-test_that("raster_band creates an S3 raster_band object", {
+test_that("raster_band creates a plain list in the band's JSON form", {
   band <- raster_band(data_type = "uint16")
 
-  expect_true(inherits(band, "raster_band"))
+  expect_type(band, "list")
+  expect_false(inherits(band, "stac_object"))
   expect_equal(band$data_type, "uint16")
-
-  as.list(band)
 })
 
 test_that("raster_band stores all optional fields", {
@@ -49,25 +48,23 @@ make_item <- function() {
 test_that("add_raster_extension adds schema URI to stac_extensions", {
   item <- make_item() |>
     add_raster_extension(
-      bands = list(raster_band(data_type = "uint16"))
+      bands = list(raster_band(data_type = "uint16")),
+      asset_key = "B4"
     )
 
   expect_true(
-    "https://stac-extensions.github.io/raster/v2.0.0/schema.json" %in%
+    "https://stac-extensions.github.io/raster/v1.1.0/schema.json" %in%
       item$stac_extensions
   )
 })
 
-test_that("add_raster_extension writes bands to item properties", {
-  bands <- list(
-    raster_band(data_type = "uint16", nodata = 0),
-    raster_band(data_type = "uint16", nodata = 0)
-  )
-  item <- make_item() |>
-    add_raster_extension(bands = bands)
+test_that("add_raster_extension requires an asset_key", {
+  bands <- list(raster_band(data_type = "uint16"))
 
-  expect_length(item$properties$bands, 2L)
-  expect_equal(item$properties$bands[[1]]$data_type, "uint16")
+  expect_error(
+    make_item() |> add_raster_extension(bands = bands),
+    "asset_key"
+  )
 })
 
 test_that("add_raster_extension writes bands to a named asset", {
@@ -75,11 +72,11 @@ test_that("add_raster_extension writes bands to a named asset", {
   item <- make_item() |>
     add_raster_extension(bands = bands, asset_key = "B4")
 
-  expect_length(item$assets$B4$extra_fields$bands, 1L)
-  expect_null(item$properties$bands)
+  expect_length(item$assets$B4$extra_fields$`raster:bands`, 1L)
+  expect_null(item$properties$`raster:bands`)
 })
 
-test_that("add_raster_extension errors on missing asset_key", {
+test_that("add_raster_extension errors on unknown asset_key", {
   bands <- list(raster_band(data_type = "uint16"))
 
   expect_error(
@@ -90,14 +87,14 @@ test_that("add_raster_extension errors on missing asset_key", {
 })
 
 
-# --- raster:scale precision regression ---
+# --- scale precision regression ---
 #
-# raster:scale values like 2.75e-5 were previously rounded to 0 in JSON output
+# scale values like 2.75e-5 were previously rounded to 0 in JSON output
 # because jsonlite::toJSON() defaults to digits = 4.  The fix adds digits = 15
 # to all write_item() / write_catalog() calls.  These tests guard that
-# small-magnitude numeric fields survive the write → read round-trip exactly.
+# small-magnitude numeric fields survive the write -> read round-trip exactly.
 
-test_that("raster:scale survives write/read round-trip precision", {
+test_that("scale survives write/read round-trip precision", {
   item <- make_item() |>
     add_raster_extension(
       bands = list(
@@ -108,7 +105,8 @@ test_that("raster:scale survives write/read round-trip precision", {
           scale = 2.75e-5,
           offset = -0.2
         )
-      )
+      ),
+      asset_key = "B4"
     )
 
   path <- tempfile(fileext = ".json")
@@ -117,56 +115,13 @@ test_that("raster:scale survives write/read round-trip precision", {
 
   restored <- read_stac(path)
 
-  band <- restored$properties$bands[[1]]
+  band <- restored$assets$B4$extra_fields$`raster:bands`[[1]]
   expect_false(inherits(band, "raster_band"))
-  expect_equal(band[["raster:scale"]], 2.75e-5)
-  expect_equal(band[["raster:offset"]], -0.2)
+  expect_equal(band[["scale"]], 2.75e-5)
+  expect_equal(band[["offset"]], -0.2)
 })
 
-test_that("raster:scale is not rounded to zero in raw JSON output", {
-  item <- make_item() |>
-    add_raster_extension(
-      bands = list(raster_band(data_type = "uint16", scale = 2.75e-5))
-    )
-
-  path <- tempfile(fileext = ".json")
-  on.exit(unlink(path))
-  write_item(item, path)
-
-  raw_json <- paste(readLines(path, warn = FALSE), collapse = "\n")
-
-  # Must not appear as 0 or 0.0
-  expect_no_match(raw_json, '"raster:scale":\\s*0[,\\s]', perl = TRUE)
-  # Must contain the actual value
-  expect_match(raw_json, '"raster:scale"', fixed = TRUE)
-
-  parsed <- jsonlite::fromJSON(raw_json, simplifyVector = FALSE)
-  scale_val <- parsed$properties$bands[[1]]$`raster:scale`
-  expect_gt(scale_val, 0)
-  expect_equal(scale_val, 2.75e-5)
-})
-
-test_that("very small raster:offset survives write/read with full precision", {
-  item <- make_item() |>
-    add_raster_extension(
-      bands = list(raster_band(
-        data_type = "float32",
-        scale = 1e-8,
-        offset = -1e-6
-      ))
-    )
-
-  path <- tempfile(fileext = ".json")
-  on.exit(unlink(path))
-  write_item(item, path)
-
-  restored <- read_stac(path)
-  band <- restored$properties$bands[[1]]
-  expect_equal(band[["raster:scale"]], 1e-8)
-  expect_equal(band[["raster:offset"]], -1e-6)
-})
-
-test_that("raster:scale precision holds when bands are on an asset, not item", {
+test_that("scale is not rounded to zero in raw JSON output", {
   item <- make_item() |>
     add_raster_extension(
       bands = list(raster_band(data_type = "uint16", scale = 2.75e-5)),
@@ -177,7 +132,36 @@ test_that("raster:scale precision holds when bands are on an asset, not item", {
   on.exit(unlink(path))
   write_item(item, path)
 
+  raw_json <- paste(readLines(path, warn = FALSE), collapse = "\n")
+
+  # Must not appear as 0 or 0.0
+  expect_no_match(raw_json, '"scale":\\s*0[,\\s]', perl = TRUE)
+  # Must contain the actual value
+  expect_match(raw_json, '"scale"', fixed = TRUE)
+
+  parsed <- jsonlite::fromJSON(raw_json, simplifyVector = FALSE)
+  scale_val <- parsed$assets$B4$`raster:bands`[[1]]$scale
+  expect_gt(scale_val, 0)
+  expect_equal(scale_val, 2.75e-5)
+})
+
+test_that("very small offset survives write/read with full precision", {
+  item <- make_item() |>
+    add_raster_extension(
+      bands = list(raster_band(
+        data_type = "float32",
+        scale = 1e-8,
+        offset = -1e-6
+      )),
+      asset_key = "B4"
+    )
+
+  path <- tempfile(fileext = ".json")
+  on.exit(unlink(path))
+  write_item(item, path)
+
   restored <- read_stac(path)
-  band <- restored$assets$B4$extra_fields$bands[[1]]
-  expect_equal(band[["raster:scale"]], 2.75e-5)
+  band <- restored$assets$B4$extra_fields$`raster:bands`[[1]]
+  expect_equal(band[["scale"]], 1e-8)
+  expect_equal(band[["offset"]], -1e-6)
 })

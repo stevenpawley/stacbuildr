@@ -36,7 +36,8 @@ this bitfield encodes.}
 bitfield. Uses the same role vocabulary as STAC asset roles.}
 }
 \value{
-A \code{classification_bitfield} S3 object. Access fields with \code{$}.
+A plain named list in the bitfield's JSON form, with \code{NULL} fields
+dropped. Access fields with \code{$}.
 }
 \description{
 Creates a bitfield object for use with the Classification Extension. A

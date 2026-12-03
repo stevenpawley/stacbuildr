@@ -154,11 +154,11 @@ item <- item |>
   add_eo_extension(bands = landsat_oli_bands(include_thermal = TRUE))
 ```
 
-Following v2.0.0 of the EO and Raster extensions, band objects are written to
-the `bands` array that STAC 1.1 shares between all band-level extensions, with
-each extension's own fields prefixed (`eo:common_name`, `raster:scale`). Both
-`add_*_extension()` functions write to the same array, so describing the same
-bands with each in turn merges their fields.
+Following v1.1.0 of the EO and Raster extensions, band objects are written to
+each extension's own array — `eo:bands` and `raster:bands` — with bare field
+names (`common_name`, `center_wavelength`, `scale`, ...). Both functions write
+to the same asset, but they keep their own arrays: describing the same bands
+with each in turn does not merge fields.
 
 #### Raster extension
 
@@ -320,7 +320,7 @@ plot(sf::st_geometry(scenes))
 ```
 
 Items missing a property get `NA` for it, and properties that hold vectors or
-objects (`proj:transform`, `bands`) become list columns. For a catalog read back
+objects (`proj:transform`, `eo:bands`, `raster:bands`) become list columns. For a catalog read back
 from disk with `read_stac()`, pass `resolve = TRUE` to follow the item links.
 
 An Item is a GeoJSON Feature, so the `sf` accessors work on one directly:

@@ -3,10 +3,9 @@
 test_that("classification_class creates a minimal object with just value", {
   cls <- classification_class(value = 1)
 
-  expect_equal(cls$value, 1L)
-  expect_null(cls$name)
-  expect_null(cls$color_hint)
-  expect_true(inherits(cls, "classification_class"))
+  expect_identical(cls, list(value = 1L))
+  expect_type(cls, "list")
+  expect_false(inherits(cls, "stac_object"))
 })
 
 test_that("classification_class stores all optional fields", {
@@ -70,7 +69,7 @@ test_that("classification_class errors on out-of-range percentage", {
 test_that("classification_class errors on non-logical nodata", {
   expect_error(
     classification_class(value = 1, nodata = "yes"),
-    "logical"
+    class = "rlang_error"
   )
 })
 
@@ -94,7 +93,8 @@ test_that("classification_bitfield creates a valid object", {
   expect_equal(bf$offset, 0L)
   expect_equal(bf$length, 1L)
   expect_length(bf$classes, 2)
-  expect_true(inherits(bf, "classification_bitfield"))
+  expect_type(bf, "list")
+  expect_false(inherits(bf, "stac_object"))
 })
 
 test_that("classification_bitfield stores optional fields", {
@@ -111,7 +111,7 @@ test_that("classification_bitfield stores optional fields", {
   expect_equal(bf$length, 2L)
   expect_equal(bf$name, "cloud_conf")
   expect_equal(bf$description, "Cloud confidence")
-  expect_equal(bf$roles, c("data", "cloud"))
+  expect_identical(bf$roles, list("data", "cloud"))
 })
 
 
@@ -133,14 +133,14 @@ test_that("classification_bitfield errors when required args are missing", {
 test_that("classification_bitfield errors on negative offset", {
   expect_error(
     classification_bitfield(offset = -1, length = 1, classes = make_classes()),
-    "non-negative"
+    class = "rlang_error"
   )
 })
 
 test_that("classification_bitfield errors on zero length", {
   expect_error(
     classification_bitfield(offset = 0, length = 0, classes = make_classes()),
-    "positive integer"
+    class = "rlang_error"
   )
 })
 
@@ -148,6 +148,25 @@ test_that("classification_bitfield errors on empty classes list", {
   expect_error(
     classification_bitfield(offset = 0, length = 1, classes = list()),
     "non-empty"
+  )
+})
+
+test_that("classification_bitfield errors on NULL classes", {
+  # `classes` is required here, unlike in add_classification_extension()
+  expect_error(
+    classification_bitfield(offset = 0, length = 1, classes = NULL),
+    "non-empty"
+  )
+})
+
+test_that("classification_bitfield names the offending class entry", {
+  expect_error(
+    classification_bitfield(
+      offset = 0,
+      length = 1,
+      classes = list(classification_class(value = 0), list(value = 1.5))
+    ),
+    "classes\\[\\[2\\]\\]"
   )
 })
 

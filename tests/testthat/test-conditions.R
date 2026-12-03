@@ -11,7 +11,7 @@ test_that("errors are raised as cli conditions", {
     add_asset(item, "k", asset = list(no_href = 1)),
     class = "rlang_error"
   )
-  expect_error(stac_asset(href = ""), "non-empty string")
+  expect_error(stac_asset(href = ""), class = "rlang_error")
   expect_error(add_item(item, item), class = "rlang_error")
 })
 

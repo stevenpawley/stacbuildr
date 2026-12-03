@@ -164,43 +164,23 @@ stac_catalog <- function(
   )
 
   # Validation
-  check_single_character(object$id, "id")
-  check_single_character(object$description, "description")
-  check_single_character(
-    object$title,
-    "title",
-    allow_null = TRUE,
-    allow_empty = TRUE
-  )
-  check_single_character(object$stac_version, "stac_version")
+  rlang::check_string(object$id, arg = "id", allow_empty = FALSE)
+  rlang::check_string(object$description, arg = "description", allow_empty = FALSE)
+  rlang::check_string(object$title, arg = "title", allow_null = TRUE)
+  rlang::check_string(object$stac_version, arg = "stac_version", allow_empty = FALSE)
   warn_unsupported_stac_version(object$stac_version)
-  check_single_character(object$type, "type")
+  rlang::check_string(object$type, arg = "type", allow_empty = FALSE)
   check_character_vector(
     object$stac_extensions,
     "stac_extensions",
     allow_null = TRUE
   )
   check_character_vector(object$conformsTo, "conformsTo", allow_null = TRUE)
-  
-  # Links
-  if (!is.list(object[["links"]])) {
-    cli::cli_abort("links must be list.")
-  }
 
-  if (!all(vapply(object[["links"]], inherits, logical(1), what = "stac_link"))) {
-    cli::cli_abort(paste("links", "must contain only stac_link objects"))
-  }
-  
-  # Extra fields
-  if (!is.list(object[["extra_fields"]])) {
-    cli::cli_abort("extra_fields must be list.")
-  }
-  
   # Type
   if (!object$type %in% c("Catalog", "Collection")) {
-    cli::cli_abort(sprintf(
-      "'type' must be 'Catalog' or 'Collection', got '%s'",
-      object$type
+    cli::cli_abort(glue::glue(
+      "'type' must be 'Catalog' or 'Collection', got '{object$type}'"
     ))
   }
 
@@ -396,16 +376,11 @@ stac_link <- function(
   )
 
   # Validation
-  check_single_character(object$rel, "rel")
-  check_single_character(object$href, "href")
-  check_single_character(object$type, "type", allow_null = TRUE, allow_empty = TRUE)
-  check_single_character(object$title, "title", allow_null = TRUE, allow_empty = TRUE)
-  check_single_character(object$method, "method", allow_null = TRUE, allow_empty = TRUE)
-
-  # Additional unstructured fields
-  if (!is.list(object[["extra_fields"]])) {
-    cli::cli_abort("extra_fields must be list.")
-  }
+  rlang::check_string(object$rel, arg = "rel", allow_empty = FALSE)
+  rlang::check_string(object$href, arg = "href", allow_empty = FALSE)
+  rlang::check_string(object$type, arg = "type", allow_null = TRUE)
+  rlang::check_string(object$title, arg = "title", allow_null = TRUE)
+  rlang::check_string(object$method, arg = "method", allow_null = TRUE)
 
   # Assign class
   class(object) <- c("stac_link", "stac_object")

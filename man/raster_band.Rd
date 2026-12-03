@@ -63,9 +63,10 @@ pixel values: \code{physical_value = scale * DN + offset}. Default is 1.}
 other extensions like \code{"common_name"}, \code{"center_wavelength"}.}
 }
 \value{
-An S3 class representing a raster band object.
+A plain named list in the band's JSON form, with fields matching
+this function's arguments, ready to store in the \code{raster:bands} array.
 }
 \description{
-\code{raster_band()} is an S3 object that is used to construct an entry in the
-\code{bands} array, carrying the Raster extension's fields
+\code{raster_band()} validates and returns a plain list used as an entry in the
+\code{raster:bands} array, carrying the Raster extension's fields
 }

@@ -50,6 +50,8 @@ item <- stac_item(
 
 catalog <- catalog |>
   add_item(item)
+
+print(catalog, expand = TRUE)
 ```
 
 ### PySTAC
@@ -110,7 +112,8 @@ catalog_pyjson <- jsonlite::read_json(file.path(py_path, "catalog.json"))
 ```{r}
 cat("R json output: \n")
 jsonlite::toJSON(catalog_rjson, pretty = TRUE, auto_unbox = TRUE)
-
+```
+```{r}
 cat("\nPython json output: \n")
 jsonlite::toJSON(catalog_pyjson, pretty = TRUE, auto_unbox = TRUE)
 ```
@@ -121,7 +124,13 @@ jsonlite::toJSON(catalog_pyjson, pretty = TRUE, auto_unbox = TRUE)
 r_item <- jsonlite::read_json(file.path(r_path, "temperature", "temperature.json"))
 py_item <- jsonlite::read_json(file.path(py_path, "temperature", "temperature.json"))
 
+cat("R json output: \n")
 jsonlite::toJSON(r_item, pretty = TRUE, auto_unbox = TRUE)
+```
+
+
+```{r}
+cat("Pystac json output: \n")
 jsonlite::toJSON(py_item, pretty = TRUE, auto_unbox = TRUE)
 ```
 
@@ -191,7 +200,11 @@ py_item <- jsonlite::read_json(file.path(py_path, "temperature", "temperature.js
 
 cat("R json output: \n")
 jsonlite::toJSON(r_item, pretty = TRUE, auto_unbox = TRUE)
+```
 
+
+```{r}
 cat("\nPython json output: \n")
 jsonlite::toJSON(py_item, pretty = TRUE, auto_unbox = TRUE)
 ```
+

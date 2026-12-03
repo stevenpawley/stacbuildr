@@ -25,8 +25,8 @@ raster_statistics(
 pixels. Should be between 0 and 100.}
 }
 \value{
-An S3 raster statistics object. Access its fields with \code{$}, for
-example \code{stats$minimum} and \code{stats$valid_percent}.
+A plain named list in the statistics JSON form, with \code{NULL} fields
+dropped, for example \code{stats$minimum} and \code{stats$valid_percent}.
 }
 \description{
 Creates a statistics object for describing the distribution of pixel values

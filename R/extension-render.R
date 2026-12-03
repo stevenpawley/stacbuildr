@@ -30,7 +30,8 @@
 #' @param bidx (numeric, optional) Band indexes to use for rendering.
 #' @param ... Additional fields allowed by the open-ended Render Object schema.
 #'
-#' @return A `render_object` S3 object. Access fields with `$`.
+#' @return A plain named list in the render object's JSON form, ready to store
+#'   in the `renders` field. Access fields with `$`.
 #'
 #' @details
 #' ## Render Object Fields
@@ -85,8 +86,40 @@ render_object <- function(
   if (missing(assets)) {
     cli::cli_abort("'assets' is required")
   }
-  object <- list(
-    assets = assets,
+  if (!is.character(assets) || length(assets) == 0L) {
+    cli::cli_abort("assets must be a non-empty character vector")
+  }
+  if (!is.null(title) && (!is.character(title) || length(title) != 1L)) {
+    cli::cli_abort("title must be a single character string")
+  }
+  if (!is.null(rescale)) {
+    if (!is.list(rescale) || length(rescale) == 0L) {
+      cli::cli_abort("rescale must be a non-empty list of numeric vectors")
+    }
+    if (
+      !all(vapply(
+        rescale,
+        function(x) is.numeric(x) && length(x) == 2L,
+        logical(1)
+      ))
+    ) {
+      cli::cli_abort("rescale must contain only numeric vectors of length 2")
+    }
+  }
+  if (
+    !is.null(minmax_zoom) &&
+      (!is.numeric(minmax_zoom) || length(minmax_zoom) != 2L)
+  ) {
+    cli::cli_abort("minmax_zoom must be a numeric vector of length 2")
+  }
+
+  extra_fields <- list(...)
+  bidx <- if (is.null(bidx)) NULL else unlist(bidx, use.names = FALSE)
+
+  # Return the plain JSON form: `assets` and `bidx` are arrays even when they
+  # hold a single value. NULL fields are dropped.
+  fields <- compact_nulls(list(
+    assets = as_json_array(assets),
     title = title,
     rescale = rescale,
     nodata = nodata,
@@ -96,76 +129,9 @@ render_object <- function(
     resampling = resampling,
     expression = expression,
     minmax_zoom = minmax_zoom,
-    bidx = if (is.null(bidx)) NULL else unlist(bidx, use.names = FALSE),
-    extra_fields = list(...)
-  )
-  if (!is.character(object[["assets"]])) {
-    cli::cli_abort("assets must be character.")
-  }
-  if (length(object[["assets"]]) == 0L) {
-    cli::cli_abort(paste("assets", "must be a non-empty character vector"))
-  }
-  if (
-    !is.null(object[["title"]]) &&
-      (!is.character(object[["title"]]) || length(object[["title"]]) != 1L)
-  ) {
-    cli::cli_abort(paste("title", "must be a single character string"))
-  }
-  if (
-    !is.null(object[["rescale"]]) &&
-      (!is.list(object[["rescale"]]) || length(object[["rescale"]]) == 0L)
-  ) {
-    cli::cli_abort(paste(
-      "rescale",
-      "must be a non-empty list of numeric vectors"
-    ))
-  }
-  if (
-    !is.null(object[["rescale"]]) &&
-      !all(vapply(
-        object[["rescale"]],
-        function(x) {
-          return(is.numeric(x) && length(x) == 2L)
-        },
-        logical(1)
-      ))
-  ) {
-    cli::cli_abort(paste(
-      "rescale",
-      "must contain only numeric vectors of length 2"
-    ))
-  }
-  if (
-    !is.null(object[["minmax_zoom"]]) &&
-      (!is.numeric(object[["minmax_zoom"]]) ||
-        length(object[["minmax_zoom"]]) != 2L)
-  ) {
-    cli::cli_abort(paste("minmax_zoom", "must be a numeric vector of length 2"))
-  }
-  if (!is.list(object[["extra_fields"]])) {
-    cli::cli_abort("extra_fields must be list.")
-  }
-  class(object) <- c("render_object", "stac_object")
-  return(object)
-}
-
-#'
-#' @exportS3Method
-as.list.render_object <- function(x, ...) {
-  fields <- compact_nulls(list(
-    assets = as_json_array(x$assets),
-    title = x$title,
-    rescale = x$rescale,
-    nodata = x$nodata,
-    colormap_name = x$colormap_name,
-    colormap = x$colormap,
-    color_formula = x$color_formula,
-    resampling = x$resampling,
-    expression = x$expression,
-    minmax_zoom = x$minmax_zoom,
-    bidx = if (is.null(x$bidx)) NULL else as_json_array(x$bidx)
+    bidx = if (is.null(bidx)) NULL else as_json_array(bidx)
   ))
-  return(c(fields, x$extra_fields))
+  return(c(fields, extra_fields))
 }
 
 
@@ -286,36 +252,19 @@ validate_render_named_list <- function(x) {
   if (any(duplicated(nms))) {
     cli::cli_abort("'renders' must not contain duplicate names")
   }
-  return(stac_plain_objects(x, as_render_object, "renders", "render_object"))
+  return(validate_renders(x))
 }
 
 
-#' Print method for render_object objects
-#'
-#' @param x A render_object object.
-#' @param ... Additional arguments (ignored).
-#'
-#' @noRd
-#'
-#' @exportS3Method
-print.render_object <- function(x, ...) {
-  stac_print_header("Render Object")
-  fields <- c(
-    compact_nulls(list(
-      assets = x$assets,
-      title = x$title,
-      rescale = x$rescale,
-      nodata = x$nodata,
-      colormap_name = x$colormap_name,
-      colormap = x$colormap,
-      color_formula = x$color_formula,
-      resampling = x$resampling,
-      expression = x$expression,
-      minmax_zoom = x$minmax_zoom,
-      bidx = x$bidx
-    )),
-    x$extra_fields
-  )
-  stac_print_list_fields(fields, styles = list(assets = stac_style_key))
-  return(invisible(x))
+# Validate a `renders` object against render_object() and return the stored
+# plain-list form.
+#
+# @keywords internal
+validate_renders <- function(x) {
+  return(validate_extension_objects(
+    x,
+    render_object,
+    "renders",
+    "render_object"
+  ))
 }

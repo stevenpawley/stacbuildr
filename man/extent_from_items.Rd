@@ -14,6 +14,10 @@ A list with spatial and temporal extent suitable for \code{stac_collection()}.
 }
 \description{
 Calculates the spatial and temporal extent for a collection from a list of items.
+
+Non-spatial items (those with \code{geometry = NULL} and therefore no \code{bbox}) are
+skipped for the spatial extent with a message; their datetimes still count
+towards the temporal extent. If no item has a \code{bbox}, an error is raised.
 }
 \examples{
 \dontrun{

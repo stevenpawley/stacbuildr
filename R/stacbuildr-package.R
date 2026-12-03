@@ -37,7 +37,7 @@
 #' | [cube_variable()] | `cube_variable` | `variable$dimensions` |
 #' | [classification_class()] | `classification_class` | `class$value` |
 #' | [classification_bitfield()] | `classification_bitfield` | `bitfield$classes` |
-#' | [stac_summaries()] | `stac_summaries` | `summaries$extra_fields` |
+#' | [stac_summaries()] | `stac_summaries` | `summaries$platform` |
 #' | [validate_stac()] | `stac_validation` | `result$valid`, `result$errors` |
 #' | [stac_extent()] | `Extent` | `extent$spatial`, `extent$temporal` |
 #'
@@ -54,7 +54,7 @@
 #' ```r
 #' item$properties[["datetime"]]
 #' item$assets[["B4"]]$href
-#' item$assets[["B4"]]$extra_fields[["bands"]]
+#' item$assets[["B4"]]$extra_fields[["raster:bands"]]
 #' ```
 #'
 #' Both access styles are idiomatic R: `$` is convenient for known names and
@@ -65,7 +65,7 @@
 #' Catalogs, Collections and Items print a coloured summary. Fields that hold
 #' more than one value (assets, links, properties, children, items,
 #' extensions, providers, summaries) are shown as collapsed sections marked
-#' with a `▸` arrow, listing a count and a short preview. Expand them with
+#' with a `>` arrow, listing a count and a short preview. Expand them with
 #' the `expand` argument:
 #'
 #' ```r
@@ -83,7 +83,7 @@
 #'
 #' Extension metadata is shown wherever it is stored: item-level fields such
 #' as `"sci:doi"` or `"eo:cloud_cover"` appear in the `properties` section,
-#' asset-level fields such as `"bands"` or `"classification:classes"` appear
+#' asset-level fields such as `"raster:bands"` or `"classification:classes"` appear
 #' under the asset that carries them, and the declared schema URIs are listed
 #' in the `extensions` section by name and version. Arrays of objects are
 #' summarised by the name of each object, e.g. `bands [B4, B5]`.
