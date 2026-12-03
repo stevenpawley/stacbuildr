@@ -144,7 +144,7 @@ test_that("extensions print as name and version", {
   expect_true(any(grepl("> extensions : 1 [eo]", out, fixed = TRUE)))
 
   out <- capture.output(print(item, expand = "extensions"))
-  expect_true(any(grepl("eo v2.0.0", out, fixed = TRUE)))
+  expect_true(any(grepl("eo v1.1.0", out, fixed = TRUE)))
 })
 
 test_that("an unrecognised extension URI is printed in full", {
@@ -183,8 +183,7 @@ test_that("asset-level extension fields print under their asset", {
     ),
     asset_key = "B4"
   )
-  # both extensions describe the same two bands, so their fields merge into
-  # the one `bands` array
+  # each extension keeps its own band array on the asset
   item <- add_raster_extension(
     item,
     bands = list(
@@ -194,17 +193,13 @@ test_that("asset-level extension fields print under their asset", {
     asset_key = "B4"
   )
 
-  # the two extensions describe the same bands, so their fields merged
   expect_named(
-    item$assets$B4$extra_fields$bands[[1]],
-    c(
-      "name",
-      "eo:common_name",
-      "nodata",
-      "data_type",
-      "raster:scale",
-      "raster:offset"
-    )
+    item$assets$B4$extra_fields$`eo:bands`[[1]],
+    c("name", "common_name")
+  )
+  expect_named(
+    item$assets$B4$extra_fields$`raster:bands`[[1]],
+    c("nodata", "data_type", "scale", "offset")
   )
 
   out <- capture.output(print(item, expand = "assets"))

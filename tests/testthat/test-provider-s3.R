@@ -9,7 +9,7 @@ test_that("providers use validated S3 fields", {
   expect_s3_class(provider, "stac_provider")
   expect_identical(provider$name, "USGS")
   expect_identical(provider$roles, c("producer", "host"))
-  expect_error(stac_provider(""), "non-empty string")
+  expect_error(stac_provider(""))
   expect_error(stac_provider("USGS", roles = "invalid"), "invalid roles")
 })
 

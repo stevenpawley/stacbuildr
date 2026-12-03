@@ -54,7 +54,7 @@ test_that("add_vector_extension errors when mmu is invalid", {
   )
   expect_error(
     add_vector_extension(make_item(), mmu = c(1, 2)),
-    "single number"
+    "must be a single number"
   )
 })
 

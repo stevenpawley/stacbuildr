@@ -37,6 +37,9 @@ collection, so they include every asset key found on any item. Because a
 single shared definition is derived per key (from the first item that
 contains it), fields such as \code{title}, \code{description}, \code{type}, and \code{roles}
 should ideally be consistent across all items in a collection.
+Per-asset raster statistics are excluded. If that leaves an empty band,
+the whole \code{raster:bands} field is omitted with a warning rather than
+changing band positions.
 }
 \examples{
 \dontrun{

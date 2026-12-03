@@ -224,8 +224,8 @@ mk_collection <- function(id = "sentinel-2-l2a") {
       platform = c("sentinel-2a", "sentinel-2b"),
       gsd = list(minimum = 10, maximum = 60),
       bands = list(
-        list(name = "B01", `eo:common_name` = "coastal"),
-        list(name = "B02", `eo:common_name` = "blue")
+        list(name = "B01", common_name = "coastal"),
+        list(name = "B02", common_name = "blue")
       )
     )
   )
@@ -354,7 +354,7 @@ scenarios[["stac_summaries"]] <- function() {
     platform = c("landsat-8", "landsat-9"),
     instruments = c("oli"),
     gsd = list(minimum = 15, maximum = 30),
-    bands = list(list(name = "B1", `eo:common_name` = "coastal")),
+    bands = list(list(name = "B1", common_name = "coastal")),
     single = "one-value"
   )
 }
@@ -418,7 +418,7 @@ scenarios[["stac_asset_full"]] <- function() {
     description = "Red band reflectance",
     type = "image/tiff; application=geotiff",
     roles = c("data", "reflectance"),
-    bands = list(list(name = "B4", `eo:common_name` = "red"))
+    bands = list(list(name = "B4", common_name = "red"))
   )
 }
 
@@ -537,7 +537,13 @@ scenarios[["add_eo_extension_bands_props"]] <- function() {
     eo_band(name = "B4", common_name = "red", center_wavelength = 0.665, full_width_half_max = 0.038),
     eo_band(name = "B3", common_name = "green", center_wavelength = 0.560, full_width_half_max = 0.043)
   )
-  suppressWarnings(add_eo_extension(mk_point_item(), bands = bands, cloud_cover = 5.2))
+  # EO v1.1 requires an asset with bands before adding an Item-level summary.
+  # The Python fixture has no asset, so the report will flag this difference
+  # while still comparing the Item-level bands and cloud cover.
+  item <- add_asset(mk_point_item(), key = "visual", href = "https://example.com/LC08_visual.tif",
+                    type = "image/tiff; application=geotiff", roles = c("data"))
+  item <- add_eo_extension(item, bands = bands, asset_key = "visual")
+  add_eo_extension(item, bands = bands, cloud_cover = 5.2)
 }
 
 scenarios[["add_eo_extension_bands_asset"]] <- function() {
@@ -609,12 +615,10 @@ scenarios[["add_raster_extension_props"]] <- function() {
   item <- add_asset(mk_point_item(), key = "data", href = "https://example.com/image.tif",
                     type = "image/tiff; application=geotiff", roles = c("data"))
   bands <- list(raster_band(nodata = 0, data_type = "uint16", spatial_resolution = 30, scale = 0.0001))
-  # asset also has bands so the properties-bands warning does not fire
-  item <- add_raster_extension(item, bands = bands, asset_key = "data")
-  suppressWarnings(add_raster_extension(item, bands = list(raster_band(data_type = "uint16"))))
+  add_raster_extension(item, bands = bands, asset_key = "data")
 }
 
-scenarios[["add_eo_and_raster_merged"]] <- function() {
+scenarios[["add_eo_and_raster_asset"]] <- function() {
   item <- add_asset(mk_point_item(), key = "visual", href = "https://example.com/v.tif",
                     type = "image/tiff; application=geotiff", roles = c("data"))
   item <- add_eo_extension(item,
@@ -1214,6 +1218,7 @@ NOTES <- c(
   item_from_terra_wgs84 = "proj:wkt2 ignored (not emitted for EPSG:4326 anyway)"
 )
 ANNOTATIONS <- c(
+  add_eo_extension_bands_props = "R fixture includes an asset with EO bands required by v1.1; Python's Item-level summary fixture has no asset",
   add_link_catalog = "pystac auto-adds a `root` link when a `self` link is set on a Catalog; stacbuildr's add_self_link/add_link does not",
   add_self_link_root_link = "pystac auto-adds a `root` link when `self` is set; stacbuildr does not",
   stac_catalog_full = "pystac auto-adds `root` link (with catalog title) when `self` link present; stacbuildr keeps only the explicit links",

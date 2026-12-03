@@ -52,7 +52,7 @@ test_that("count must be a whole, non-negative number", {
   )
   expect_error(
     add_pointcloud_extension(pc_test_item(), count = "many", type = "lidar"),
-    "single number"
+    "must be a single number"
   )
 })
 
@@ -112,7 +112,8 @@ test_that("fields can go on an asset instead of properties", {
 
 test_that("pc_schema validates name, size and type", {
   s <- pc_schema("X", size = 8, type = "floating")
-  expect_true(inherits(s, "pc_schema"))
+  expect_type(s, "list")
+  expect_false(inherits(s, "stac_object"))
   expect_equal(s$size, 8L)
 
   expect_error(
@@ -129,10 +130,11 @@ test_that("pc_statistic needs at least one statistic beside the name", {
   expect_error(pc_statistic("Z"), "at least one statistic")
 
   s <- pc_statistic("Z", position = 2, minimum = 1, maximum = 9)
-  expect_true(inherits(s, "pc_statistic"))
+  expect_type(s, "list")
+  expect_false(inherits(s, "stac_object"))
   expect_equal(s$position, 2L)
   # fields follow the specification's order, not the argument order
-  expect_equal(names(as.list(s)), c("name", "position", "maximum", "minimum"))
+  expect_equal(names(s), c("name", "position", "maximum", "minimum"))
 
   expect_error(
     pc_statistic("Z", position = -1, minimum = 1),
@@ -184,13 +186,16 @@ test_that("schemas and statistics stay JSON arrays and drop their classes", {
   )
 })
 
-test_that("the sub-objects print in the shared style", {
+test_that("the sub-objects are plain lists that print as ordinary lists", {
   local_reproducible_output(unicode = FALSE)
 
-  out <- capture.output(print(pc_schema("X", size = 8, type = "floating")))
-  expect_identical(out[[1]], "<Point Cloud Schema>")
-  expect_true(any(grepl("8 bytes", out, fixed = TRUE)))
+  schema <- pc_schema("X", size = 8, type = "floating")
+  expect_type(schema, "list")
+  out <- capture.output(print(schema))
+  expect_false(any(grepl("<Point Cloud Schema>", out, fixed = TRUE)))
 
-  out <- capture.output(print(pc_statistic("Z", minimum = 1)))
-  expect_identical(out[[1]], "<Point Cloud Statistics>")
+  stat <- pc_statistic("Z", minimum = 1)
+  expect_type(stat, "list")
+  out <- capture.output(print(stat))
+  expect_false(any(grepl("<Point Cloud Statistics>", out, fixed = TRUE)))
 })

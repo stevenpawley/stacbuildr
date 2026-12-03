@@ -26,8 +26,8 @@
 #'   specific citation style is required, but the citation should contain
 #'   enough information to uniquely identify the publication.
 #' @param publications (list, optional) A list of [scientific_publication()]
-#'   objects describing related publications that reference or describe the
-#'   data.
+#'   objects, or plain lists in the `sci:publications` JSON form, describing
+#'   related publications that reference or describe the data.
 #'
 #' @details
 #' ## Extension Schema URI
@@ -107,32 +107,6 @@ add_scientific_extension <- function(
         "'doi' must be a DOI name (e.g. '10.1000/xyz123'), not a URL"
       )
     }
-  }
-  if (!is.null(citation)) {
-    if (!is.character(citation) || length(citation) != 1) {
-      cli::cli_abort("'citation' must be a single character string")
-    }
-  }
-  if (!is.null(publications)) {
-    if (!is.list(publications) || length(publications) == 0) {
-      cli::cli_abort(
-        "'publications' must be a non-empty list of scientific_publication objects"
-      )
-    }
-    not_pub <- !vapply(
-      publications,
-      inherits,
-      logical(1),
-      "scientific_publication"
-    )
-    if (any(not_pub)) {
-      cli::cli_abort(
-        "All elements of 'publications' must be scientific_publication objects"
-      )
-    }
-  }
-  item <- add_stac_extension(item, "scientific")
-  if (!is.null(doi)) {
     item$properties[["sci:doi"]] <- doi
     doi_link <- stac_link(
       rel = "cite-as",
@@ -153,11 +127,16 @@ add_scientific_extension <- function(
     }
   }
   if (!is.null(citation)) {
+    if (!is.character(citation) || length(citation) != 1) {
+      cli::cli_abort("'citation' must be a single character string")
+    }
     item$properties[["sci:citation"]] <- citation
   }
   if (!is.null(publications)) {
+    publications <- validate_scientific_publications(publications)
     item$properties[["sci:publications"]] <- publications
   }
+  item <- add_stac_extension(item, "scientific")
   return(item)
 }
 
@@ -177,7 +156,8 @@ add_scientific_extension <- function(
 #'   information to uniquely identify the publication. At least one of `doi` or
 #'   `citation` must be provided.
 #'
-#' @return A `scientific_publication` S3 object. Access fields with `$`.
+#' @return A plain named list in the publication's JSON form, with `NULL`
+#'   fields dropped. Access fields with `$`.
 #'
 #' @examples
 #' # Publication with both DOI and citation
@@ -193,52 +173,37 @@ add_scientific_extension <- function(
 #'
 #' @export
 scientific_publication <- function(doi = NULL, citation = NULL) {
-  object <- list(doi = doi, citation = citation)
-  if (!(is.null(object[["doi"]]) || is.character(object[["doi"]]))) {
+  if (!(is.null(doi) || is.character(doi))) {
     cli::cli_abort("doi must be NULL or character.")
   }
-  if (!is.null(object[["doi"]]) && length(object[["doi"]]) != 1L) {
-    cli::cli_abort(paste("doi", "must be a single character string"))
+  if (!is.null(doi) && length(doi) != 1L) {
+    cli::cli_abort("doi must be a single character string")
   }
-  if (!is.null(object[["doi"]]) && grepl("^https?://", object[["doi"]])) {
-    cli::cli_abort(paste(
-      "doi",
-      "must be a DOI name (e.g. '10.1000/abc456'), not a URL"
-    ))
+  if (!is.null(doi) && grepl("^https?://", doi)) {
+    cli::cli_abort("doi must be a DOI name (e.g. '10.1000/abc456'), not a URL")
   }
-  if (!(is.null(object[["citation"]]) || is.character(object[["citation"]]))) {
+  if (!(is.null(citation) || is.character(citation))) {
     cli::cli_abort("citation must be NULL or character.")
   }
-  if (!is.null(object[["citation"]]) && length(object[["citation"]]) != 1L) {
-    cli::cli_abort(paste("citation", "must be a single character string"))
+  if (!is.null(citation) && length(citation) != 1L) {
+    cli::cli_abort("citation must be a single character string")
   }
-  if (is.null(object$doi) && is.null(object$citation)) {
+  if (is.null(doi) && is.null(citation)) {
     cli::cli_abort("At least one of @doi or @citation must be provided")
   }
-  class(object) <- c("scientific_publication", "stac_object")
-  return(object)
-}
-
-#'
-#' @exportS3Method
-as.list.scientific_publication <- function(x, ...) {
-  return(compact_nulls(list(doi = x$doi, citation = x$citation)))
+  return(compact_nulls(list(doi = doi, citation = citation)))
 }
 
 
-#' Print method for scientific_publication objects
-#'
-#' @param x A scientific_publication object.
-#' @param ... Additional arguments (ignored).
-#'
-#' @noRd
-#'
-#' @exportS3Method
-print.scientific_publication <- function(x, ...) {
-  stac_print_header("Scientific Publication")
-  stac_print_list_fields(
-    compact_nulls(list(doi = x$doi, citation = x$citation)),
-    styles = list(doi = stac_style_id)
-  )
-  return(invisible(x))
+# Validate `sci:publications` entries against scientific_publication() and
+# return the stored plain-list form.
+#
+# @keywords internal
+validate_scientific_publications <- function(publications) {
+  return(validate_extension_objects(
+    publications,
+    scientific_publication,
+    "publications",
+    "scientific_publication"
+  ))
 }

@@ -21,9 +21,9 @@ raster_band(
 )
 }
 \arguments{
-\item{nodata}{(numeric or NULL, optional) Pixel value(s) that should be
-interpreted as "no data". Can be a single value or vector of values. Common
-values: 0, -9999, NaN.}
+\item{nodata}{(optional) A single numeric nodata value, one of the strings
+\code{"nan"}, \code{"inf"}, or \code{"-inf"}, or \code{NULL} to omit the field. R's \code{NaN},
+\code{Inf}, and \code{-Inf} are converted to the corresponding strings.}
 
 \item{data_type}{(character, optional) Data type of the band. Must be one of:
 "int8", "int16", "int32", "int64", "uint8", "uint16", "uint32", "uint64",
@@ -63,9 +63,10 @@ pixel values: \code{physical_value = scale * DN + offset}. Default is 1.}
 other extensions like \code{"common_name"}, \code{"center_wavelength"}.}
 }
 \value{
-An S3 class representing a raster band object.
+A plain named list in the band's JSON form, with fields matching
+this function's arguments, ready to store in the \code{raster:bands} array.
 }
 \description{
-\code{raster_band()} is an S3 object that is used to construct an entry in the
-\code{bands} array, carrying the Raster extension's fields
+\code{raster_band()} validates and returns a plain list used as an entry in the
+\code{raster:bands} array, carrying the Raster extension's fields
 }

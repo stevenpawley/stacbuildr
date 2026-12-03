@@ -9,47 +9,36 @@
 #' transforms, and statistics.
 #'
 #' @param item A STAC Item object created with `stac_item()`.
-#' @param bands A list of band objects created with `raster_band()`. Each band
-#'   describes the characteristics of a single raster band (or layer). If the
-#'   asset has multiple bands, provide a list with one entry per band in order.
-#' @param asset_key (character, optional) If provided, adds the bands to a
-#'   specific asset rather than to the item properties. Useful when different
-#'   assets have different band structures. Note that under STAC 1.1.0 core,
-#'   `bands` in item `properties` is only valid when at least one asset also
-#'   declares `bands`, so passing `asset_key` is recommended; a warning is
-#'   raised when bands are written to properties with no asset bands.
+#' @param bands A list of band objects created with `raster_band()`, or plain
+#'   lists in the `raster:bands` JSON form (e.g. `list(data_type = "uint16",
+#'   scale = 0.0001)`). Each band describes the characteristics of a
+#'   single raster band (or layer). If the asset has multiple bands, provide a
+#'   list with one entry per band in order.
+#' @param asset_key (character, required) Key of the asset to add the bands
+#'   to. Under the Raster extension, `raster:bands` is defined on assets (and
+#'   on collection `item_assets`), not on item properties, so bands always
+#'   land on an asset. Useful when different assets have different band
+#'   structures.
 #'
 #' @details
 #' ## Extension Schema URI
-#' The Raster Extension v2.0.0 schema URI is:
-#' `https://stac-extensions.github.io/raster/v2.0.0/schema.json`
+#' The Raster Extension v1.1.0 schema URI is:
+#' `https://stac-extensions.github.io/raster/v1.1.0/schema.json`
 #'
 #' ## Band Object Fields
-#' Version 2.0.0 removed the older `raster:bands` field in favour of the
-#' unified `bands` array introduced by STAC 1.1.0. Each band holds both common
-#' metadata fields and raster-specific ones:
+#' The band objects in `raster:bands` use their bare names, matching the
+#' arguments of [raster_band()]:
 #'
-#' **Common Metadata:**
 #' * `nodata`: Pixel values to be interpreted as nodata
 #' * `data_type`: Data type of the band (e.g., "uint8", "int16", "float32")
 #' * `unit`: Unit of measurement for pixel values
 #' * `statistics`: Object with min, max, mean, stddev, valid_percent
-#'
-#' **Raster-specific (prefixed):**
-#' * `raster:sampling`: Pixel sampling method ("area" or "point")
-#' * `raster:bits_per_sample`: Actual number of bits used per sample
-#' * `raster:spatial_resolution`: Average spatial resolution in meters
-#' * `raster:scale`: Multiplicative scaling factor to convert DN to values
-#' * `raster:offset`: Additive offset to convert DN to values
-#' * `raster:histogram`: Histogram distribution of pixel values
-#'
-#' The arguments of [raster_band()] keep their unprefixed names; the prefix is
-#' applied when the band is written out.
-#'
-#' Because `bands` is shared with the other band-level extensions,
-#' [add_eo_extension()] can describe the same bands: passing a list of the same
-#' length merges its fields into the bands already present rather than
-#' replacing them.
+#' * `sampling`: Pixel sampling method ("area" or "point")
+#' * `bits_per_sample`: Actual number of bits used per sample
+#' * `spatial_resolution`: Average spatial resolution in meters
+#' * `scale`: Multiplicative scaling factor to convert DN to values
+#' * `offset`: Additive offset to convert DN to values
+#' * `histogram`: Histogram distribution of pixel values
 #'
 #' ## Scale and Offset
 #' In remote sensing, raster data often stores raw Digital Numbers (DN) that
@@ -99,7 +88,9 @@
 #'   offset = 0
 #' )
 #'
-#' item <- add_raster_extension(item, bands = list(band))
+#' item <- item |>
+#'   add_asset("data", href = "https://example.com/image.tif") |>
+#'   add_raster_extension(bands = list(band), asset_key = "data")
 #'
 #' # Add multi-band raster with statistics
 #' red_band <- raster_band(
@@ -138,25 +129,32 @@
 #'   )
 #'
 #' @export
-add_raster_extension <- function(item, bands, asset_key = NULL) {
+add_raster_extension <- function(item, bands, asset_key) {
   if (!inherits(item, "stac_item")) {
     cli::cli_abort("'item' must be a stac_item object")
   }
-  if (!is.list(bands)) {
-    cli::cli_abort("'bands' must be a list of band objects")
-  }
-  if (
-    length(bands) == 1 &&
-      is.list(bands[[1]]) &&
-      !inherits(bands[[1]], "raster_band")
-  ) {
+  if (is.null(asset_key)) {
     cli::cli_abort(c(
-      "'bands' appears to be double-wrapped.",
-      i = "Use bands = band_from_file(...), not bands = list(band_from_file(...))."
+      "{.arg asset_key} is required.",
+      i = "{.field raster:bands} is defined on assets, not item properties."
     ))
   }
   item <- add_stac_extension(item, "raster")
-  return(set_bands(item, bands, asset_key = asset_key))
+  item <- attach_bands(
+    item,
+    bands,
+    asset_key = asset_key,
+    field = "raster:bands",
+    constructor = raster_band
+  )
+  bands <- item$assets[[asset_key]]$extra_fields[["raster:bands"]]
+  if (length(bands) == 0L) {
+    cli::cli_abort("{.arg bands} must contain at least one raster band.")
+  }
+  if (any(lengths(bands) == 0L)) {
+    cli::cli_abort("A raster band must contain at least one field.")
+  }
+  return(item)
 }
 
 # raster_band ----
@@ -166,12 +164,12 @@ add_raster_extension <- function(item, bands, asset_key = NULL) {
 #' scale/offset transforms, and statistics.
 #'
 #' @description
-#' `raster_band()` is an S3 object that is used to construct an entry in the
-#' `bands` array, carrying the Raster extension's fields
+#' `raster_band()` validates and returns a plain list used as an entry in the
+#' `raster:bands` array, carrying the Raster extension's fields
 #'
-#' @param nodata (numeric or NULL, optional) Pixel value(s) that should be
-#'   interpreted as "no data". Can be a single value or vector of values. Common
-#'   values: 0, -9999, NaN.
+#' @param nodata (optional) A single numeric nodata value, one of the strings
+#'   `"nan"`, `"inf"`, or `"-inf"`, or `NULL` to omit the field. R's `NaN`,
+#'   `Inf`, and `-Inf` are converted to the corresponding strings.
 #' @param data_type (character, optional) Data type of the band. Must be one of:
 #'   "int8", "int16", "int32", "int64", "uint8", "uint16", "uint32", "uint64",
 #'   "float16", "float32", "float64", "cint16", "cint32", "cfloat32",
@@ -199,7 +197,8 @@ add_raster_extension <- function(item, bands, asset_key = NULL) {
 #'   `raster_histogram()` describing the distribution of pixel values.
 #' @param ... Additional fields for the band object. Can include fields from
 #'   other extensions like `"common_name"`, `"center_wavelength"`.
-#' @returns An S3 class representing a raster band object.
+#' @returns A plain named list in the band's JSON form, with fields matching
+#'   this function's arguments, ready to store in the `raster:bands` array.
 #' @export
 raster_band <- function(
   nodata = NULL,
@@ -214,31 +213,13 @@ raster_band <- function(
   histogram = NULL,
   ...
 ) {
-  object <- list(
-    nodata = nodata %||% numeric(0),
-    data_type = data_type %||% character(0),
-    unit = unit %||%
-      character(0),
-    statistics = as_raster_statistics(statistics),
-    sampling = sampling %||% character(0),
-    bits_per_sample = if (is.null(bits_per_sample)) {
-      integer(0)
-    } else {
-      as.integer(bits_per_sample)
-    },
-    spatial_resolution = spatial_resolution %||% numeric(0),
-    scale = scale,
-    offset = offset,
-    histogram = as_raster_histogram(histogram),
-    extra_fields = list(...)
-  )
-  if (!is.numeric(object[["nodata"]])) {
-    cli::cli_abort("nodata must be numeric.")
-  }
-  if (!is.character(object[["data_type"]])) {
-    cli::cli_abort("data_type must be character.")
-  }
-  if (length(object[["data_type"]]) > 0) {
+  extra_fields <- list(...)
+
+  nodata <- normalize_raster_nodata(nodata)
+
+  rlang::check_string(data_type, arg = "data_type", allow_null = TRUE)
+  data_type <- raster_scalar(data_type)
+  if (!is.null(data_type)) {
     valid_types <- c(
       "int8",
       "int16",
@@ -257,180 +238,129 @@ raster_band <- function(
       "cfloat64",
       "other"
     )
-    if (!object[["data_type"]] %in% valid_types) {
-      cli::cli_warn(c(
-        "'{value}' is not a standard data type.",
+    if (!data_type %in% valid_types) {
+      cli::cli_abort(c(
+        "{.arg data_type} must be a Raster Extension data type.",
         i = "Valid types: {paste(valid_types, collapse = ', ')}"
       ))
     }
   }
-  if (!is.character(object[["unit"]])) {
-    cli::cli_abort("unit must be character.")
-  }
-  if (
-    !is.null(object[["statistics"]]) &&
-      !inherits(object[["statistics"]], "raster_statistics")
-  ) {
-    cli::cli_abort(paste(
-      "statistics",
-      "must be a raster_statistics object or NULL"
-    ))
-  }
-  if (!is.character(object[["sampling"]])) {
-    cli::cli_abort("sampling must be character.")
-  }
-  if (length(object[["sampling"]]) > 0) {
-    if (!object[["sampling"]] %in% c("area", "point")) {
-      cli::cli_abort("'sampling' must be either 'area' or 'point'")
-    }
-  }
-  if (!is.integer(object[["bits_per_sample"]])) {
-    cli::cli_abort("bits_per_sample must be integer.")
-  }
-  if (!is.numeric(object[["spatial_resolution"]])) {
-    cli::cli_abort("spatial_resolution must be numeric.")
-  }
-  if (length(object[["spatial_resolution"]]) > 0) {
-    if (object[["spatial_resolution"]] <= 0) {
-      cli::cli_abort("'spatial_resolution' must be greater than zero")
-    }
-  }
-  if (!is.numeric(object[["scale"]])) {
-    cli::cli_abort("scale must be numeric.")
-  }
-  if (!is.numeric(object[["offset"]])) {
-    cli::cli_abort("offset must be numeric.")
-  }
-  if (
-    !is.null(object[["histogram"]]) &&
-      !inherits(object[["histogram"]], "raster_histogram")
-  ) {
-    cli::cli_abort(paste(
-      "histogram",
-      "must be a raster_histogram object or NULL"
-    ))
-  }
-  if (!is.list(object[["extra_fields"]])) {
-    cli::cli_abort("extra_fields must be list.")
-  }
-  class(object) <- c("raster_band", "stac_object")
-  return(object)
-}
 
-#'
-#' @exportS3Method
-as.list.raster_band <- function(x, ...) {
-  y <- list()
+  rlang::check_string(unit, arg = "unit", allow_null = TRUE)
+  unit <- raster_scalar(unit)
+  statistics <- as_raster_statistics(statistics)
 
-  if (length(x$nodata) > 0) {
-    y$nodata <- x$nodata
-  }
-
-  if (length(x$data_type) > 0) {
-    y$data_type <- x$data_type
-  }
-
-  if (length(x$unit) > 0) {
-    y$unit <- x$unit
-  }
-
-  if (!is.null(x$statistics) && length(x$statistics) > 0) {
-    y$statistics <- as.list(x$statistics)
-  }
-
-  # nodata, data_type, unit and statistics are STAC Common Metadata and keep
-  # their bare names; everything below is raster-specific and, since v2.0.0 of
-  # the extension, is written with a `raster:` prefix.
-  if (length(x$sampling) > 0) {
-    y$`raster:sampling` <- x$sampling
-  }
-
-  if (length(x$bits_per_sample) > 0) {
-    y$`raster:bits_per_sample` <- x$bits_per_sample
-  }
-
-  if (length(x$spatial_resolution) > 0) {
-    y$`raster:spatial_resolution` <- x$spatial_resolution
-  }
-
-  if (length(x$scale) > 0) {
-    y$`raster:scale` <- x$scale
-  }
-
-  if (length(x$offset) > 0) {
-    y$`raster:offset` <- x$offset
-  }
-
-  if (!is.null(x$histogram) && length(x$histogram) > 0) {
-    y$`raster:histogram` <- as.list(x$histogram)
-  }
-
-  if (length(x$extra_fields) > 0) {
-    y <- c(y, x$extra_fields)
-  }
-
-  return(y)
-}
-
-#' @noRd
-#'
-#' @exportS3Method
-print.raster_band <- function(x, ..., expand = NULL) {
-  stac_print_header("Raster Band")
-  width <- stac_print_list_fields(
-    list(
-      data_type = x$data_type,
-      nodata = x$nodata,
-      spatial_resolution = x$spatial_resolution,
-      unit = x$unit,
-      transform = sprintf("value = %g * DN + %g", x$scale, x$offset)
-    ),
-    units = c(spatial_resolution = "m"),
-    styles = list(data_type = stac_style_key)
+  rlang::check_string(
+    sampling,
+    arg = "sampling",
+    allow_null = TRUE,
+    allow_empty = FALSE
   )
-
-  statistics <- if (!is.null(x$statistics)) {
-    raster_statistics_fields(x$statistics)
-  } else {
-    list()
-  }
-  histogram <- if (!is.null(x$histogram)) {
-    raster_histogram_fields(x$histogram)
-  } else {
-    list()
+  sampling <- raster_scalar(sampling)
+  if (!is.null(sampling) && !sampling %in% c("area", "point")) {
+    cli::cli_abort("'sampling' must be either 'area' or 'point'")
   }
 
-  collapsed <- c(
-    if (length(statistics) > 0) {
-      stac_print_section(
-        "statistics",
-        length(statistics),
-        summary = stac_preview(names(statistics)),
-        lines = function() {
-          return(stac_field_lines(statistics))
-        },
-        expanded = stac_expanded(expand, "statistics"),
-        width = width
-      )
-    },
-    if (length(histogram) > 0) {
-      stac_print_section(
-        "histogram",
-        length(histogram),
-        summary = stac_preview(names(histogram)),
-        lines = function() {
-          return(stac_field_lines(histogram))
-        },
-        expanded = stac_expanded(expand, "histogram"),
-        width = width
-      )
-    }
-  )
+  bits_per_sample <- raster_number(bits_per_sample, whole = TRUE, min = 1)
+  spatial_resolution <- raster_number(spatial_resolution)
+  if (!is.null(spatial_resolution) && spatial_resolution <= 0) {
+    cli::cli_abort("'spatial_resolution' must be greater than zero")
+  }
 
-  stac_print_hint(sum(collapsed))
-  return(invisible(x))
+  scale <- raster_number(scale)
+  offset <- raster_number(offset)
+  histogram <- as_raster_histogram(histogram)
+
+  # Return the plain JSON form: the fields use their bare names, matching
+  # this function's arguments. NULL fields are dropped.
+  fields <- compact_nulls(list(
+    nodata = nodata,
+    data_type = data_type,
+    unit = unit,
+    statistics = statistics,
+    sampling = sampling,
+    bits_per_sample = bits_per_sample,
+    spatial_resolution = spatial_resolution,
+    scale = scale,
+    offset = offset,
+    histogram = histogram
+  ))
+
+  fields <- c(fields, extra_fields)
+  field_names <- names(fields)
+  if (
+    length(fields) > 0L &&
+      (is.null(field_names) ||
+        anyNA(field_names) ||
+        any(!nzchar(field_names)) ||
+        anyDuplicated(field_names))
+  ) {
+    cli::cli_abort("A raster band must have unique, non-empty field names.")
+  }
+  return(fields)
 }
 
+normalize_raster_nodata <- function(x) {
+  if (is.null(x)) {
+    return(NULL)
+  }
+  if (length(x) == 1L && is.null(dim(x))) {
+    if (is.character(x) && x %in% c("nan", "inf", "-inf")) {
+      return(as.vector(x))
+    }
+    if (is.numeric(x)) {
+      if (is.nan(x)) {
+        return("nan")
+      }
+      if (is.infinite(x)) {
+        return(if (x < 0) "-inf" else "inf")
+      }
+      if (!is.na(x)) {
+        return(as.vector(x))
+      }
+    }
+  }
+  cli::cli_abort(
+    "{.arg nodata} must be NULL, a single number, or one of 'nan', 'inf', and '-inf'."
+  )
+}
+
+raster_scalar <- function(
+  x,
+  arg = rlang::caller_arg(x),
+  call = rlang::caller_env()
+) {
+  if (!is.null(dim(x))) {
+    cli::cli_abort("{.arg {arg}} must be a scalar, not an array.", call = call)
+  }
+  return(as.vector(x))
+}
+
+raster_number <- function(
+  x,
+  allow_null = TRUE,
+  whole = FALSE,
+  min = NULL,
+  arg = rlang::caller_arg(x),
+  call = rlang::caller_env()
+) {
+  check <- if (whole) rlang::check_number_whole else rlang::check_number_decimal
+  check(
+    x,
+    min = min,
+    allow_infinite = FALSE,
+    allow_null = allow_null,
+    arg = arg,
+    call = call
+  )
+  x <- raster_scalar(x, arg = arg, call = call)
+  return(if (whole && !is.null(x)) raster_integer(x) else x)
+}
+
+raster_integer <- function(x) {
+  # JSON integers are not limited to R's 32-bit integer range.
+  return(if (all(abs(x) <= .Machine$integer.max)) as.integer(x) else x)
+}
 
 # raster_statistics ----
 
@@ -438,7 +368,7 @@ print.raster_band <- function(x, ..., expand = NULL) {
 #'
 #' @description
 #' Creates a statistics object for describing the distribution of pixel values
-#' in a raster band.
+#' in a raster band. Supply at least one statistic.
 #'
 #' @param minimum (numeric, optional) Minimum pixel value in the band.
 #' @param maximum (numeric, optional) Maximum pixel value in the band.
@@ -447,8 +377,8 @@ print.raster_band <- function(x, ..., expand = NULL) {
 #' @param valid_percent (numeric, optional) Percentage of valid (non-nodata)
 #'   pixels. Should be between 0 and 100.
 #'
-#' @return An S3 raster statistics object. Access its fields with `$`, for
-#'   example `stats$minimum` and `stats$valid_percent`.
+#' @return A plain named list in the statistics JSON form, with `NULL` fields
+#'   dropped, for example `stats$minimum` and `stats$valid_percent`.
 #'
 #' @examples
 #' stats <- raster_statistics(
@@ -469,137 +399,41 @@ raster_statistics <- function(
   stddev = NULL,
   valid_percent = NULL
 ) {
-  object <- list(
+  minimum <- raster_number(minimum)
+  maximum <- raster_number(maximum)
+  mean <- raster_number(mean)
+  stddev <- raster_number(stddev)
+  valid_percent <- raster_number(valid_percent)
+
+  if (!is.null(valid_percent) && (valid_percent < 0 || valid_percent > 100)) {
+    cli::cli_warn("'valid_percent' should be between 0 and 100")
+  }
+
+  fields <- compact_nulls(list(
     minimum = minimum,
     maximum = maximum,
     mean = mean,
     stddev = stddev,
     valid_percent = valid_percent
-  )
-  object <- (function(self, value) {
-    if (
-      is.numeric(value) &&
-        length(value) == 1L &&
-        !is.na(value) &&
-        (value < 0 || value > 100)
-    ) {
-      cli::cli_warn("'valid_percent' should be between 0 and 100")
-    }
-    self$valid_percent <- value
-    return(self)
-  })(object, object[["valid_percent"]])
-  if (!(is.null(object[["minimum"]]) || is.numeric(object[["minimum"]]))) {
-    cli::cli_abort("minimum must be NULL or numeric.")
+  ))
+  if (length(fields) == 0L) {
+    cli::cli_abort("Raster statistics must contain at least one statistic.")
   }
-  if (
-    !is.null(object[["minimum"]]) &&
-      (length(object[["minimum"]]) != 1L || is.na(object[["minimum"]]))
-  ) {
-    cli::cli_abort("minimum must be a single number")
-  }
-  if (!(is.null(object[["maximum"]]) || is.numeric(object[["maximum"]]))) {
-    cli::cli_abort("maximum must be NULL or numeric.")
-  }
-  if (
-    !is.null(object[["maximum"]]) &&
-      (length(object[["maximum"]]) != 1L || is.na(object[["maximum"]]))
-  ) {
-    cli::cli_abort("maximum must be a single number")
-  }
-  if (!(is.null(object[["mean"]]) || is.numeric(object[["mean"]]))) {
-    cli::cli_abort("mean must be NULL or numeric.")
-  }
-  if (
-    !is.null(object[["mean"]]) &&
-      (length(object[["mean"]]) != 1L || is.na(object[["mean"]]))
-  ) {
-    cli::cli_abort("mean must be a single number")
-  }
-  if (!(is.null(object[["stddev"]]) || is.numeric(object[["stddev"]]))) {
-    cli::cli_abort("stddev must be NULL or numeric.")
-  }
-  if (
-    !is.null(object[["stddev"]]) &&
-      (length(object[["stddev"]]) != 1L || is.na(object[["stddev"]]))
-  ) {
-    cli::cli_abort("stddev must be a single number")
-  }
-  if (
-    !(is.null(object[["valid_percent"]]) ||
-      is.numeric(object[["valid_percent"]]))
-  ) {
-    cli::cli_abort("valid_percent must be NULL or numeric.")
-  }
-  if (
-    !is.null(object[["valid_percent"]]) &&
-      (length(object[["valid_percent"]]) != 1L ||
-        is.na(object[["valid_percent"]]))
-  ) {
-    cli::cli_abort(paste("valid_percent", "must be a single number"))
-  }
-  class(object) <- c("raster_statistics", "stac_object")
-  return(object)
-}
-
-raster_statistics_fields <- function(x) {
-  fields <- list(
-    minimum = x$minimum,
-    maximum = x$maximum,
-    mean = x$mean,
-    stddev = x$stddev,
-    valid_percent = x$valid_percent
-  )
-  return(fields[!vapply(fields, is.null, logical(1))])
-}
-
-#'
-#' @exportS3Method
-as.list.raster_statistics <- function(x, ...) {
-  return(raster_statistics_fields(x))
+  return(fields)
 }
 
 as_raster_statistics <- function(x) {
-  if (is.null(x) || inherits(x, "raster_statistics")) {
-    return(x)
+  if (is.null(x)) {
+    return(NULL)
   }
   if (!is.list(x)) {
-    cli::cli_abort("'statistics' must be a raster_statistics object or a list.")
+    cli::cli_abort("'statistics' must be a raster_statistics list or NULL.")
   }
-  return(do.call(raster_statistics, x))
-}
-
-
-#' Print method for raster statistics
-#'
-#' @param x A statistics object created with [raster_statistics()].
-#' @param ... Additional arguments (ignored).
-#'
-#' @return `x`, invisibly.
-#'
-#' @noRd
-#'
-#' @exportS3Method
-print.raster_statistics <- function(x, ...) {
-  stac_print_header("Raster Statistics")
-
-  fields <- raster_statistics_fields(x)
-  if (length(fields) == 0) {
-    stac_print_empty()
-    return(invisible(x))
-  }
-
-  # "valid_percent" is wider than the default label column
-  width <- max(stac_label_width, nchar(names(fields)))
-  for (key in names(fields)) {
-    stac_print_field(
-      key,
-      stac_fmt_value(fields[[key]]),
-      stac_style_value,
-      width
-    )
-  }
-
-  return(invisible(x))
+  return(validate_extension_subobject(
+    x,
+    raster_statistics,
+    "raster_statistics"
+  ))
 }
 
 # raster_histogram ----
@@ -615,10 +449,10 @@ print.raster_statistics <- function(x, ...) {
 #' @param min (numeric, required) Lower bound of the histogram.
 #' @param max (numeric, required) Upper bound of the histogram.
 #' @param buckets (integer vector, required) Array of counts for each bucket.
-#'   Length must equal `count`.
+#'   Length must equal `count` and be at least three.
 #'
-#' @return An S3 raster histogram object. Access its fields with `$`, for
-#'   example `hist$count` and `hist$buckets`.
+#' @return A plain named list in the histogram JSON form, for example
+#'   `hist$count` and `hist$buckets`.
 #'
 #' @examples
 #' # Simple histogram with 5 buckets
@@ -638,113 +472,49 @@ raster_histogram <- function(
   max = cli::cli_abort("'max' is required"),
   buckets = cli::cli_abort("'buckets' is required")
 ) {
-  object <- list(count = count, min = min, max = max, buckets = buckets)
-  object <- (function(self, value) {
-    if (
-      !is.numeric(value) ||
-        length(value) != 1L ||
-        is.na(value) ||
-        value != trunc(value)
-    ) {
-      cli::cli_abort("'count' must be a single integer")
-    }
-    self$count <- as.integer(value)
-    return(self)
-  })(object, object[["count"]])
-  object <- (function(self, value) {
-    if (!is.numeric(value) || anyNA(value) || !all(value == trunc(value))) {
-      cli::cli_abort("'buckets' must contain only integers")
-    }
-    self$buckets <- as.integer(value)
-    return(self)
-  })(object, object[["buckets"]])
-  if (!is.integer(object[["count"]])) {
-    cli::cli_abort("count must be integer.")
-  }
+  count <- raster_number(count, allow_null = FALSE, whole = TRUE, min = 0)
+  min <- raster_number(min, allow_null = FALSE)
+  max <- raster_number(max, allow_null = FALSE)
+
   if (
-    length(object[["count"]]) != 1L ||
-      is.na(object[["count"]]) ||
-      object[["count"]] < 0L
+    !is.numeric(buckets) ||
+      !is.null(dim(buckets)) ||
+      !all(is.finite(buckets)) ||
+      !all(buckets == trunc(buckets))
   ) {
-    cli::cli_abort(paste("count", "must be a single non-negative integer"))
+    cli::cli_abort("'buckets' must contain only integers")
   }
-  if (!is.numeric(object[["min"]])) {
-    cli::cli_abort("min must be numeric.")
-  }
-  if (length(object[["min"]]) != 1L || is.na(object[["min"]])) {
-    cli::cli_abort(paste("min", "must be a single number"))
-  }
-  if (!is.numeric(object[["max"]])) {
-    cli::cli_abort("max must be numeric.")
-  }
-  if (length(object[["max"]]) != 1L || is.na(object[["max"]])) {
-    cli::cli_abort(paste("max", "must be a single number"))
-  }
-  if (!is.integer(object[["buckets"]])) {
-    cli::cli_abort("buckets must be integer.")
-  }
-  if (
-    length(object$count) != 1L ||
-      is.na(object$count) ||
-      length(object$min) != 1L ||
-      is.na(object$min) ||
-      length(object$max) != 1L ||
-      is.na(object$max)
-  ) {
-    NULL
-  }
-  if (object$min >= object$max) {
+  if (min >= max) {
     cli::cli_abort("'min' must be smaller than 'max'")
   }
-  if (length(object$buckets) != object$count) {
-    cli::cli_abort(sprintf(
-      "'buckets' length (%d) must equal 'count' (%d)",
-      length(object$buckets),
-      object$count
+
+  if (length(buckets) != count) {
+    cli::cli_abort(glue::glue(
+      "'buckets' length ({length(buckets)}) must equal 'count' ({count})"
     ))
   }
-  class(object) <- c("raster_histogram", "stac_object")
-  return(object)
-}
+  if (length(buckets) < 3L) {
+    cli::cli_abort("A raster histogram must contain at least three buckets.")
+  }
 
-raster_histogram_fields <- function(x) {
-  return(list(count = x$count, min = x$min, max = x$max, buckets = x$buckets))
-}
-
-#'
-#' @exportS3Method
-as.list.raster_histogram <- function(x, ...) {
-  return(raster_histogram_fields(x))
+  return(list(
+    count = count,
+    min = min,
+    max = max,
+    buckets = raster_integer(as.vector(buckets))
+  ))
 }
 
 as_raster_histogram <- function(x) {
-  if (is.null(x) || inherits(x, "raster_histogram")) {
-    return(x)
+  if (is.null(x)) {
+    return(NULL)
   }
+
   if (!is.list(x)) {
-    cli::cli_abort("'histogram' must be a raster_histogram object or a list.")
+    cli::cli_abort("'histogram' must be a raster_histogram list or NULL.")
   }
-  return(do.call(raster_histogram, x))
-}
 
-
-#' Print method for raster histograms
-#'
-#' @param x A histogram object created with [raster_histogram()].
-#' @param ... Additional arguments (ignored).
-#'
-#' @return `x`, invisibly.
-#'
-#' @noRd
-#'
-#' @exportS3Method
-print.raster_histogram <- function(x, ...) {
-  stac_print_header("Raster Histogram")
-  stac_print_field("count", stac_fmt_value(x$count), stac_style_count)
-  stac_print_field("range", sprintf("%g / %g", x$min, x$max))
-  stac_print_field("buckets", stac_fmt_value(x$buckets))
-
-  return(invisible(x))
+  return(validate_extension_subobject(x, raster_histogram, "raster_histogram"))
 }
 
 

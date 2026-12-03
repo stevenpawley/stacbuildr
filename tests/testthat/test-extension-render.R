@@ -3,8 +3,9 @@
 test_that("render_object creates a minimal render object", {
   render <- render_object(assets = c("B4", "B3", "B2"))
 
-  expect_equal(render$assets, c("B4", "B3", "B2"))
-  expect_true(inherits(render, "render_object"))
+  expect_identical(render$assets, list("B4", "B3", "B2"))
+  expect_type(render, "list")
+  expect_false(inherits(render, "stac_object"))
 })
 
 test_that("render_object stores all optional fields", {
@@ -33,7 +34,7 @@ test_that("render_object stores all optional fields", {
   expect_equal(render$resampling, "average")
   expect_equal(render$expression, "(B5-B4)/(B5+B4)")
   expect_equal(render$minmax_zoom, c(0, 18))
-  expect_equal(render$bidx, c(1, 2))
+  expect_identical(render$bidx, list(1, 2))
 })
 
 test_that("render_object stores extra fields via ...", {
@@ -44,9 +45,9 @@ test_that("render_object stores extra fields via ...", {
     bands = c("B4")
   )
 
-  expect_equal(render$extra_fields$width, 1024)
-  expect_equal(render$extra_fields$height, 1024)
-  expect_equal(render$extra_fields$bands, c("B4"))
+  expect_equal(render$width, 1024)
+  expect_equal(render$height, 1024)
+  expect_equal(render$bands, "B4")
 })
 
 test_that("render_object errors when assets is missing", {
@@ -142,7 +143,7 @@ test_that("add_render_extension errors on duplicate render keys", {
 test_that("add_render_extension errors when elements are not render objects", {
   expect_error(
     add_render_extension(make_item(), renders = list(rgb = "not a render")),
-    "All elements of 'renders' must be render_object objects"
+    "is not a valid render_object object"
   )
 })
 
@@ -184,7 +185,7 @@ test_that("add_render_extension writes renders to item properties", {
     )
 
   expect_length(item$properties$renders, 1)
-  expect_equal(item$properties$renders$rgb$assets, c("B4", "B3", "B2"))
+  expect_equal(item$properties$renders$rgb$assets, list("B4", "B3", "B2"))
 })
 
 test_that("add_render_extension writes renders to collection extra_fields", {
@@ -196,7 +197,7 @@ test_that("add_render_extension writes renders to collection extra_fields", {
     )
 
   expect_length(collection$extra_fields$renders, 1)
-  expect_equal(collection$extra_fields$renders$rgb$assets, c("B4", "B3", "B2"))
+  expect_equal(collection$extra_fields$renders$rgb$assets, list("B4", "B3", "B2"))
 })
 
 test_that("add_render_extension merges and overwrites render objects", {
@@ -214,6 +215,6 @@ test_that("add_render_extension merges and overwrites render objects", {
     )
 
   expect_length(item$properties$renders, 2)
-  expect_equal(item$properties$renders$rgb$assets, c("B4", "B3", "B2"))
-  expect_equal(item$properties$renders$ndvi$assets, c("B5", "B4"))
+  expect_equal(item$properties$renders$rgb$assets, list("B4", "B3", "B2"))
+  expect_equal(item$properties$renders$ndvi$assets, list("B5", "B4"))
 })

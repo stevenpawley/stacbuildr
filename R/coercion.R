@@ -3,81 +3,7 @@
 #
 # Public coercion and subsetting behavior is implemented with S3 methods.
 
-# Coerce a datetime-ish value to the canonical STAC form: an RFC 3339 UTC
-# string ("2023-01-01T00:00:00Z", fractional seconds only when present).
-#
-# Accepted inputs, so R's native date/time classes work anywhere a STAC
-# datetime is taken:
-#   * character: passed through after validation (is_stac_datetime())
-#   * POSIXct / POSIXlt: converted to UTC — the object's own timezone is
-#     honoured, the output is always "Z"
-#   * Date: midnight UTC on that day
-# NA input becomes NA_character_ (callers decide whether NA is meaningful,
-# e.g. an open end of a search range).
-as_stac_datetime <- function(x, arg = "datetime") {
-  if (is.null(x)) {
-    return(NULL)
-  }
-  if (inherits(x, "Date")) {
-    out <- format(as.Date(x), "%Y-%m-%dT00:00:00Z")
-    return(ifelse(is.na(x), NA_character_, out))
-  }
-  if (inherits(x, "POSIXlt")) {
-    x <- as.POSIXct(x)
-  }
-  if (inherits(x, "POSIXct")) {
-    out <- rep(NA_character_, length(x))
-    ok <- !is.na(x)
-    if (any(ok)) {
-      out[ok] <- posixct_to_rfc3339(x[ok])
-    }
-    return(out)
-  }
-  if (is.character(x)) {
-    bad <- !vapply(x, is_stac_datetime, logical(1))
-    if (any(bad)) {
-      cli::cli_abort(c(
-        "{.arg {arg}} must be an RFC 3339 UTC timestamp, POSIXct/POSIXlt, or Date.",
-        x = "Invalid value{?s}: {.val {x[bad]}}.",
-        i = "Expected e.g. '2023-01-01T00:00:00Z' (a non-UTC offset is not valid STAC 1.1.0)."
-      ))
-    }
-    return(x)
-  }
-  cli::cli_abort(
-    "{.arg {arg}} must be a character RFC 3339 string, POSIXct/POSIXlt, or Date."
-  )
-}
-
-# as_stac_datetime() but NULL passes through as NULL (for open interval ends).
-as_stac_datetime_or_null <- function(x, arg = "datetime") {
-  if (is.null(x)) {
-    return(NULL)
-  }
-  return(as_stac_datetime(x, arg))
-}
-
-# Format non-NA POSIXct values as RFC 3339 UTC strings, keeping up to
-# microsecond precision (trailing zeros trimmed) only when present.
-posixct_to_rfc3339 <- function(x) {
-  n <- as.numeric(x) # seconds since epoch, fractional
-  whole <- floor(n)
-  frac6 <- round((n - whole) * 1e6)
-  carry <- frac6 >= 1e6 # rounding pushed the fraction up to a whole second
-  whole[carry] <- whole[carry] + 1
-  frac6[carry] <- 0L
-  out <- format(
-    as.POSIXct(whole, origin = "1970-01-01", tz = "UTC"),
-    "%Y-%m-%dT%H:%M:%SZ",
-    tz = "UTC"
-  )
-  has_frac <- frac6 > 0
-  if (any(has_frac)) {
-    fstr <- sub("0+$", "", sprintf("%06d", frac6[has_frac]))
-    out[has_frac] <- paste0(sub("Z$", "", out[has_frac]), ".", fstr, "Z")
-  }
-  return(out)
-}
+# as_stac_datetime() and related RFC 3339 UTC coercion live in R/checks.R.
 
 # One item's properties as a single-row list, with the fields promoted out of
 # @properties that every item has.
@@ -135,13 +61,13 @@ catalog_items <- function(x, resolve, base_path) {
   items <- get_items(x, resolve = resolve, base_path = base_path)
   items <- if (is.null(items)) list() else items
 
-  # A catalog read back from disk carries item links but no Item objects, so
+  # A catalog read without recursion carries item links but no Item objects, so
   # without resolve = TRUE it would quietly produce an empty table while
   # length() reports the linked items. Say so rather than return nothing.
   if (length(items) == 0 && !resolve && count_items(x) > 0) {
     cli::cli_warn(c(
       "{.val {count_items(x)}} item{?s} {?is/are} linked but not held in memory.",
-      "i" = "A catalog read with {.fn read_stac} stores links, not items.",
+      "i" = "A catalog read with {.code recursive = FALSE} stores links, not items.",
       ">" = "Pass {.code resolve = TRUE} to read them from their links."
     ))
   }
@@ -211,7 +137,8 @@ length.stac_catalog <- function(x) {
 #' @param row.names,optional Ignored, for compatibility with the generic.
 #' @param ... Ignored.
 #' @param resolve (logical) When the Items are not held in memory — as after
-#'   [read_stac()] — read each one from its `item` link. Default `FALSE`.
+#'   `read_stac(recursive = FALSE)` — read each one from its `item` link.
+#'   Default `FALSE`.
 #' @param base_path (character) Directory that relative item hrefs are resolved
 #'   against when `resolve = TRUE`. Default `"."`.
 #'
@@ -302,7 +229,8 @@ as.data.frame.stac_item <- function(
 #' @param x A `stac_catalog`, `stac_collection` or `stac_item` object.
 #' @param ... Ignored.
 #' @param resolve (logical) When the Items are not held in memory — as after
-#'   [read_stac()] — read each one from its `item` link. Default `FALSE`.
+#'   `read_stac(recursive = FALSE)` — read each one from its `item` link.
+#'   Default `FALSE`.
 #' @param base_path (character) Directory that relative item hrefs are resolved
 #'   against when `resolve = TRUE`. Default `"."`.
 #'
@@ -443,7 +371,7 @@ st_crs.stac_item <- function(x, ...) {
 #'
 #' Both accept a character index, matched against Item `id`s. Subsetting reads
 #' the Items held in memory; it does not follow `item` links to disk, so it
-#' returns nothing for a catalog read back with [read_stac()]. Use
+#' returns nothing for a catalog read with `read_stac(recursive = FALSE)`. Use
 #' [get_items()] with `resolve = TRUE` for that.
 #'
 #' @param x A `stac_catalog` or `stac_collection` object.

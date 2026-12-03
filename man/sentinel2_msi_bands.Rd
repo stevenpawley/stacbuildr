@@ -31,6 +31,7 @@ item <- stac_item(
 )
 
 item <- item |>
-  add_eo_extension(bands = bands)
+  add_asset("data", href = "https://example.com/sentinel2.tif") |>
+  add_eo_extension(bands = bands, asset_key = "data")
 
 }

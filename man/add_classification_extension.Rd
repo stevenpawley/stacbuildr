@@ -15,12 +15,15 @@ add_classification_extension(
 \item{item}{A STAC Item object created with \code{stac_item()}.}
 
 \item{classes}{(list, optional) A list of class objects created with
-\code{classification_class()}. Use this for simple thematic classifications
-where each integer pixel value maps to a named category.}
+\code{classification_class()}, or plain lists in the \code{classification:classes}
+JSON form. Use this for simple thematic classifications where each integer
+pixel value maps to a named category.}
 
 \item{bitfields}{(list, optional) A list of bitfield objects created with
-\code{classification_bitfield()}. Use this for packed bitmask bands where
-multiple classification flags are encoded within a single integer value.}
+\code{classification_bitfield()}, or plain lists in the
+\code{classification:bitfields} JSON form. Use this for packed bitmask bands
+where multiple classification flags are encoded within a single integer
+value.}
 
 \item{asset_key}{(character, optional) If provided, attaches the
 classification metadata to a specific asset rather than to the item-level

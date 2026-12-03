@@ -24,8 +24,8 @@ specific citation style is required, but the citation should contain
 enough information to uniquely identify the publication.}
 
 \item{publications}{(list, optional) A list of \code{\link[=scientific_publication]{scientific_publication()}}
-objects describing related publications that reference or describe the
-data.}
+objects, or plain lists in the \code{sci:publications} JSON form, describing
+related publications that reference or describe the data.}
 }
 \value{
 The modified STAC Item with Scientific Citation extension fields

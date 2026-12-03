@@ -16,25 +16,8 @@ r_to_r_json <- function(item) {
   )
 }
 
-# stacbuildr follows eo v2.0.0 / raster v2.0.0, which replaced the per-extension
-# `eo:bands` and `raster:bands` arrays with the STAC 1.1 common `bands` array
-# and prefixed the extension's own band fields. pystac still writes the older
-# layout, so these helpers read bands out of whichever layout a document uses,
-# keeping the comparison about values rather than about spelling.
-bands_of <- function(x) {
-  x$bands %||% x$`eo:bands` %||% x$`raster:bands`
-}
-
-band_field <- function(band, name) {
-  band[[name]] %||%
-    band[[paste0("eo:", name)]] %||%
-    band[[paste0("raster:", name)]]
-}
-
-has_bands <- function(x) {
-  any(c("bands", "eo:bands", "raster:bands") %in% names(x))
-}
-
+# stacbuildr targets eo v1.1.0 / raster v1.1.0, whose arrays pystac also
+# writes: `eo:bands` and `raster:bands` holding bands with bare field names.
 make_r_item <- function() {
   stac_item(
     id = "ext-test",
@@ -70,6 +53,10 @@ py_item = pystac.Item(
     datetime=dt,
     properties={}
 )
+py_asset = pystac.Asset(href='https://example.com/image.tif')
+py_item.add_asset('data', py_asset)
+asset_eo = EOExtension.ext(py_asset, add_if_missing=True)
+asset_eo.bands = [Band.create(name='wv3', center_wavelength=0.5)]
 eo = EOExtension.ext(py_item, add_if_missing=True)
 eo.bands = [Band.create(name='wv3', center_wavelength=0.5)]
 py_eo_result = py_item.to_dict()
@@ -79,27 +66,34 @@ py_eo_result = py_item.to_dict()
   py_json <- py_to_r_json(reticulate::py$py_eo_result)
 
   r_item <- make_r_item() |>
+    add_asset("data", href = "https://example.com/image.tif") |>
+    add_eo_extension(
+      bands = list(eo_band(name = "wv3", center_wavelength = 0.5)),
+      asset_key = "data"
+    ) |>
     add_eo_extension(
       bands = list(eo_band(name = "wv3", center_wavelength = 0.5))
     )
   r_json <- r_to_r_json(r_item)
 
   # bands in properties (not assets)
-  expect_true("bands" %in% names(r_json$properties))
-  expect_true(has_bands(py_json$properties))
+  expect_true("eo:bands" %in% names(r_json$properties))
+  expect_true("eo:bands" %in% names(py_json$properties))
+  expect_true("eo:bands" %in% names(r_json$assets$data))
+  expect_true("eo:bands" %in% names(py_json$assets$data))
 
   # Band count
-  expect_length(r_json$properties$bands, length(bands_of(py_json$properties)))
+  expect_length(
+    r_json$properties$`eo:bands`,
+    length(py_json$properties$`eo:bands`)
+  )
 
   # Field values inside the band object
-  r_band <- bands_of(r_json$properties)[[1]]
-  py_band <- bands_of(py_json$properties)[[1]]
+  r_band <- r_json$properties$`eo:bands`[[1]]
+  py_band <- py_json$properties$`eo:bands`[[1]]
 
-  expect_equal(band_field(r_band, "name"), band_field(py_band, "name"))
-  expect_equal(
-    band_field(r_band, "center_wavelength"),
-    band_field(py_band, "center_wavelength")
-  )
+  expect_equal(r_band$name, py_band$name)
+  expect_equal(r_band$center_wavelength, py_band$center_wavelength)
 
   # Extension URI registered
   expect_true(any(grepl(
@@ -128,12 +122,13 @@ py_item = pystac.Item(
     datetime=dt,
     properties={}
 )
-py_item.add_asset('data', pystac.Asset(
+py_asset = pystac.Asset(
     href='https://example.com/image.tif',
     media_type='image/tiff; application=geotiff'
-))
+)
+py_item.add_asset('data', py_asset)
 
-eo = EOExtension.ext(py_item, add_if_missing=True)
+eo = EOExtension.ext(py_asset, add_if_missing=True)
 eo.apply(
     bands=[
         Band.create(name='B4', common_name='red', center_wavelength=0.665),
@@ -164,29 +159,25 @@ py_asset_eo_result = py_item.to_dict()
   r_json <- r_to_r_json(r_item)
 
   # bands on the asset, not item properties
-  expect_true("bands" %in% names(r_json$assets$data))
-  expect_null(r_json$properties$bands)
+  expect_true("eo:bands" %in% names(r_json$assets$data))
+  expect_true("eo:bands" %in% names(py_json$assets$data))
+  expect_null(r_json$properties$`eo:bands`)
+  expect_null(py_json$properties$`eo:bands`)
 
   # Band count matches
   expect_length(
-    r_json$assets$data$bands,
-    length(bands_of(py_json$properties))
+    r_json$assets$data$`eo:bands`,
+    length(py_json$assets$data$`eo:bands`)
   )
 
   # Field values
-  for (i in seq_along(bands_of(py_json$properties))) {
-    r_band <- bands_of(r_json$assets$data)[[i]]
-    py_band <- bands_of(py_json$properties)[[i]]
+  for (i in seq_along(py_json$assets$data$`eo:bands`)) {
+    r_band <- r_json$assets$data$`eo:bands`[[i]]
+    py_band <- py_json$assets$data$`eo:bands`[[i]]
 
-    expect_equal(band_field(r_band, "name"), band_field(py_band, "name"))
-    expect_equal(
-      band_field(r_band, "common_name"),
-      band_field(py_band, "common_name")
-    )
-    expect_equal(
-      band_field(r_band, "center_wavelength"),
-      band_field(py_band, "center_wavelength")
-    )
+    expect_equal(r_band$name, py_band$name)
+    expect_equal(r_band$common_name, py_band$common_name)
+    expect_equal(r_band$center_wavelength, py_band$center_wavelength)
   }
 })
 
@@ -240,20 +231,16 @@ py_raster_result = py_item.to_dict()
   r_json <- r_to_r_json(r_item)
 
   # bands on the asset (not item properties)
-  expect_true("bands" %in% names(r_json$assets$test))
-  expect_true(has_bands(py_json$assets$test))
-  expect_null(r_json$properties$bands)
+  expect_true("raster:bands" %in% names(r_json$assets$test))
+  expect_true("raster:bands" %in% names(py_json$assets$test))
+  expect_null(r_json$properties$`raster:bands`)
 
-  r_band <- bands_of(r_json$assets$test)[[1]]
-  py_band <- bands_of(py_json$assets$test)[[1]]
+  r_band <- r_json$assets$test$`raster:bands`[[1]]
+  py_band <- py_json$assets$test$`raster:bands`[[1]]
 
-  # Values match regardless of the layout each library writes
-  expect_equal(band_field(r_band, "nodata"), band_field(py_band, "nodata"))
-  expect_equal(band_field(r_band, "sampling"), band_field(py_band, "sampling"))
-  expect_equal(
-    band_field(r_band, "spatial_resolution"),
-    band_field(py_band, "spatial_resolution")
-  )
+  expect_equal(r_band$nodata, py_band$nodata)
+  expect_equal(r_band$sampling, py_band$sampling)
+  expect_equal(r_band$spatial_resolution, py_band$spatial_resolution)
 
   # Extension URI registered
   expect_true(any(grepl(
@@ -308,21 +295,15 @@ py_raster_props_result = py_item.to_dict()
     )
   r_json <- r_to_r_json(r_item)
 
-  expect_true("bands" %in% names(r_json$assets$test))
-  expect_true(has_bands(py_json$assets$test))
+  expect_true("raster:bands" %in% names(r_json$assets$test))
+  expect_true("raster:bands" %in% names(py_json$assets$test))
 
-  r_band <- bands_of(r_json$assets$test)[[1]]
-  py_band <- bands_of(py_json$assets$test)[[1]]
+  r_band <- r_json$assets$test$`raster:bands`[[1]]
+  py_band <- py_json$assets$test$`raster:bands`[[1]]
 
-  expect_equal(band_field(r_band, "nodata"), band_field(py_band, "nodata"))
-  expect_equal(
-    band_field(r_band, "data_type"),
-    band_field(py_band, "data_type")
-  )
-  expect_equal(
-    band_field(r_band, "spatial_resolution"),
-    band_field(py_band, "spatial_resolution")
-  )
+  expect_equal(r_band$nodata, py_band$nodata)
+  expect_equal(r_band$data_type, py_band$data_type)
+  expect_equal(r_band$spatial_resolution, py_band$spatial_resolution)
 })
 
 # Combined EO + Raster -----------------------------------------------------
@@ -351,7 +332,7 @@ asset = pystac.Asset(
 )
 py_item.add_asset('test', asset)
 
-eo = EOExtension.ext(py_item, add_if_missing=True)
+eo = EOExtension.ext(asset, add_if_missing=True)
 eo.bands = [Band.create(name='wv3', center_wavelength=0.5)]
 
 raster = RasterExtension.ext(asset, add_if_missing=True)
@@ -371,7 +352,8 @@ py_combined_result = py_item.to_dict()
       title = "RGB Image"
     ) |>
     add_eo_extension(
-      bands = list(eo_band(name = "wv3", center_wavelength = 0.5))
+      bands = list(eo_band(name = "wv3", center_wavelength = 0.5)),
+      asset_key = "test"
     ) |>
     add_raster_extension(
       bands = list(raster_band(
@@ -401,75 +383,19 @@ py_combined_result = py_item.to_dict()
     py_json$stac_extensions
   )))
 
-  # EO bands in item properties
-  expect_true("bands" %in% names(r_json$properties))
-  expect_true(has_bands(py_json$properties))
+  # Each extension keeps its own band array on the same asset
+  expect_true("eo:bands" %in% names(r_json$assets$test))
+  expect_true("raster:bands" %in% names(r_json$assets$test))
   expect_equal(
-    band_field(bands_of(r_json$properties)[[1]], "center_wavelength"),
-    band_field(bands_of(py_json$properties)[[1]], "center_wavelength")
+    r_json$assets$test$`eo:bands`[[1]]$center_wavelength,
+    py_json$assets$test$`eo:bands`[[1]]$center_wavelength
   )
-
-  # Raster bands on the asset
-  expect_true("bands" %in% names(r_json$assets$test))
-  expect_true(has_bands(py_json$assets$test))
   expect_equal(
-    band_field(bands_of(r_json$assets$test)[[1]], "nodata"),
-    band_field(bands_of(py_json$assets$test)[[1]], "nodata")
+    r_json$assets$test$`raster:bands`[[1]]$nodata,
+    py_json$assets$test$`raster:bands`[[1]]$nodata
   )
 
-  # The two calls target different places, so neither leaks into the other
-  expect_null(band_field(bands_of(r_json$properties)[[1]], "nodata"))
-  expect_null(band_field(
-    bands_of(r_json$assets$test)[[1]],
-    "center_wavelength"
-  ))
-})
-
-# Bands in item properties vs assets (STAC 1.1.0 core rule) -----------------
-
-test_that("bands written to properties warn when no asset declares bands", {
-  item <- make_r_item()
-
-  # No assets at all: properties$bands would fail the core 1.1.0 schema
-  expect_warning(
-    add_eo_extension(item, bands = list(eo_band(name = "B4", common_name = "red"))),
-    "properties"
-  )
-  expect_warning(
-    add_raster_extension(item, bands = list(raster_band(data_type = "uint16"))),
-    "properties"
-  )
-})
-
-test_that("no warning when an asset already declares bands", {
-  item <- make_r_item() |>
-    add_asset("data", href = "https://example.com/d.tif") |>
-    add_raster_extension(
-      bands = list(raster_band(data_type = "uint16")),
-      asset_key = "data"
-    )
-
-  expect_no_warning(
-    add_eo_extension(item, bands = list(eo_band(name = "B4", common_name = "red")))
-  )
-})
-
-test_that("validate_stac flags properties$bands without asset bands", {
-  item <- suppressWarnings(add_eo_extension(
-    make_r_item(),
-    bands = list(eo_band(name = "B4", common_name = "red"))
-  ))
-
-  result <- validate_stac(item)
-  expect_false(result$valid)
-  expect_true(any(grepl("properties$bands", result$errors, fixed = TRUE)))
-
-  # Once an asset declares bands, properties$bands is allowed by the core schema
-  item_with_asset <- item |>
-    add_asset("data", href = "https://example.com/d.tif") |>
-    add_raster_extension(
-      bands = list(raster_band(data_type = "uint16")),
-      asset_key = "data"
-    )
-  expect_true(validate_stac(item_with_asset)$valid)
+  # The arrays are separate, so neither leaks into the other
+  expect_null(r_json$assets$test$`eo:bands`[[1]]$nodata)
+  expect_null(r_json$assets$test$`raster:bands`[[1]]$center_wavelength)
 })

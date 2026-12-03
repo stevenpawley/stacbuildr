@@ -73,6 +73,9 @@ information and statistics.
 STAC Items must use WGS84 (EPSG:4326) for geometry and bbox. If your raster
 uses a different CRS, the geometry will be reprojected automatically when
 \code{reproject_to_wgs84 = TRUE}.
+
+Raster band nodata values are read from local source files when their
+original band indices can be determined. Otherwise, nodata is omitted.
 }
 \examples{
 \dontrun{

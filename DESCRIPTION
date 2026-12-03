@@ -20,14 +20,16 @@ Depends:
     R (>= 4.1.0)
 Imports:
     cli,
+    glue,
     jsonlite,
+    rlang (>= 1.2.0),
     sf,
     geojsonsf,
     stats
 Suggests:
     terra,
     lidR,
-    testthat (>= 3.0.0),
+    testthat (>= 3.2.3),
     curl,
     withr,
     knitr,
@@ -58,6 +60,7 @@ Collate:
     'extension-datacube.R'
     'extension-pointcloud.R'
     'extension-projection.R'
+    'extension-objects.R'
     'integrations.R'
     'integrations-lidr.R'
     'thumbnail.R'
@@ -67,5 +70,5 @@ Collate:
     'zzz.R'
 URL: https://github.com/stevenpawley/stacbuildr, https://stevenpawley.github.io/stacbuildr/
 BugReports: https://github.com/stevenpawley/stacbuildr/issues
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2
 VignetteBuilder: knitr

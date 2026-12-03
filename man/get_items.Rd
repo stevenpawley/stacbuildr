@@ -23,7 +23,7 @@ A list of items, or NULL if none exist.
 Retrieves complete Item objects retained in the internal \code{"stac_items"}
 attribute of a catalog or collection. The catalog's \code{links} property contains
 only links to those Items, not the Items themselves.
-When items are not in memory (e.g. after \code{read_stac()}), set
+When items are not in memory (e.g. after \code{read_stac(recursive = FALSE)}), set
 \code{resolve = TRUE} to follow the \code{item} links and load them from disk.
 }
 \examples{
@@ -32,7 +32,7 @@ When items are not in memory (e.g. after \code{read_stac()}), set
 items <- get_items(collection)
 
 # After read_stac(), follow links from disk
-collection <- read_stac("path/to/collection.json")
+collection <- read_stac("path/to/collection.json", recursive = FALSE)
 items <- get_items(collection, resolve = TRUE, base_path = "path/to")
 length(items)
 }

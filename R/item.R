@@ -277,33 +277,16 @@ stac_item <- function(
     collection = collection
   )
 
-  check_single_character(object$type, "type")
-  check_single_character(object$stac_version, "stac_version")
+  rlang::check_string(object$type, arg = "type", allow_empty = FALSE)
+  rlang::check_string(object$stac_version, arg = "stac_version", allow_empty = FALSE)
   warn_unsupported_stac_version(object$stac_version)
-  check_single_character(object$id, "id")
+  rlang::check_string(object$id, arg = "id", allow_empty = FALSE)
 
-  if (
-    !(inherits(object[["geometry"]], "stac_geometry") ||
-      is.null(object[["geometry"]]))
-  ) {
-    cli::cli_abort("geometry must be stac_geometry or NULL.")
-  }
   if (!(is.numeric(object[["bbox"]]) || is.null(object[["bbox"]]))) {
     cli::cli_abort("bbox must be numeric or NULL.")
   }
   if (!is.list(object[["properties"]])) {
     cli::cli_abort("properties must be list.")
-  }
-  if (!is.list(object[["links"]])) {
-    cli::cli_abort("links must be list.")
-  }
-  if (
-    !all(vapply(object[["links"]], inherits, logical(1), what = "stac_link"))
-  ) {
-    cli::cli_abort(paste("links", "must contain only stac_link objects"))
-  }
-  if (!is.list(object[["assets"]])) {
-    cli::cli_abort("assets must be list.")
   }
 
   check_character_vector(
@@ -312,7 +295,7 @@ stac_item <- function(
     allow_null = TRUE
   )
 
-  check_single_character(object$collection, "collection", allow_null = TRUE)
+  rlang::check_string(object$collection, arg = "collection", allow_null = TRUE, allow_empty = FALSE)
   if (object$type != "Feature") {
     cli::cli_abort("'type' must be 'Feature'")
   }
@@ -325,32 +308,7 @@ stac_item <- function(
     cli::cli_abort("'bbox' is prohibited when 'geometry' is NULL")
   }
 
-  if (!is.null(object$bbox) && !length(object$bbox) %in% c(4, 6)) {
-    cli::cli_abort("'bbox' must have length 4 (2D) or 6 (3D)")
-  }
-
-  if (!is.null(object$bbox) && length(object$bbox) == 4L) {
-    west <- object$bbox[1]
-    east <- object$bbox[3]
-    south <- object$bbox[2]
-    north <- object$bbox[4]
-
-    if (west < -180 || east > 180) {
-      cli::cli_abort(sprintf(
-        "'bbox' longitudes must be in [-180, 180] (got west = %g, east = %g)",
-        west,
-        east
-      ))
-    }
-
-    if (south < -90 || north > 90) {
-      cli::cli_abort(sprintf(
-        "'bbox' latitudes must be in [-90, 90] (got south = %g, north = %g)",
-        south,
-        north
-      ))
-    }
-  }
+  bbox_check(object$bbox, "bbox", allow_null = TRUE)
 
   dt <- object$properties[["datetime"]]
   start_dt <- object$properties[["start_datetime"]]
@@ -362,35 +320,16 @@ stac_item <- function(
     )
   }
 
-  if (!is.null(dt) && !is_rfc3339(dt)) {
-    cli::cli_abort(sprintf(
-      "'datetime' must be an RFC 3339 string (e.g. '2023-01-01T00:00:00Z'), got: '%s'",
-      dt
+  # as_stac_datetime() above has already validated and canonicalised the
+  # strings, so they only need to be compared as instants here
+  if (!is.null(start_dt) && !is.null(end_dt) &&
+      parse_stac_datetime(end_dt) < parse_stac_datetime(start_dt)) {
+    cli::cli_abort(glue::glue(
+      "'end_datetime' ('{end_dt}') must be >= ",
+      "'start_datetime' ('{start_dt}')"
     ))
   }
 
-  if (!is.null(start_dt) && !is_rfc3339(start_dt)) {
-    cli::cli_abort(sprintf(
-      "'start_datetime' must be an RFC 3339 string, got: '%s'",
-      start_dt
-    ))
-  }
-
-  if (!is.null(end_dt) && !is_rfc3339(end_dt)) {
-    cli::cli_abort(sprintf(
-      "'end_datetime' must be an RFC 3339 string, got: '%s'",
-      end_dt
-    ))
-  }
-
-  if (!is.null(start_dt) && !is.null(end_dt) && end_dt < start_dt) {
-    cli::cli_abort(sprintf(
-      "'end_datetime' ('%s') must be >= 'start_datetime' ('%s')",
-      end_dt,
-      start_dt
-    ))
-  }
-  
   class(object) <- c("stac_item", "stac_object")
   return(object)
 }
@@ -421,6 +360,9 @@ as.list.stac_item <- function(x, ...) {
   if (!is.null(x$collection)) {
     out$collection <- x$collection
   }
+  if (length(x$extra_fields) > 0) {
+    out <- c(out, stac_to_nested_list(x$extra_fields))
+  }
   return(out)
 }
 
@@ -450,14 +392,9 @@ print.stac_item <- function(x, ..., expand = NULL) {
   if (!is.null(x$properties[["datetime"]])) {
     stac_print_field("datetime", x$properties[["datetime"]])
   } else if (!is.null(x$properties[["start_datetime"]])) {
-    stac_print_field(
-      "datetime",
-      sprintf(
-        "%s / %s",
-        x$properties[["start_datetime"]],
-        x$properties[["end_datetime"]] %||% ".."
-      )
-    )
+    t_start <- x$properties[["start_datetime"]]
+    t_end <- x$properties[["end_datetime"]] %||% ".."
+    stac_print_field("datetime", glue::glue("{t_start} / {t_end}"))
   }
 
   # Geometry type and bbox
@@ -470,13 +407,7 @@ print.stac_item <- function(x, ..., expand = NULL) {
   if (!is.null(x$bbox)) {
     stac_print_field(
       "bbox",
-      sprintf(
-        "[%.4f, %.4f, %.4f, %.4f]",
-        x$bbox[1],
-        x$bbox[2],
-        x$bbox[3],
-        x$bbox[4]
-      )
+      glue::glue("[{stac_fmt_numbers(x$bbox[1:4], digits = 4)}]")
     )
   }
 

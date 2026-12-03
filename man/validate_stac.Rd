@@ -23,8 +23,8 @@ A \code{stac_validation} S3 object with properties:
 \description{
 Validates a STAC Catalog, Collection, or Item against the STAC specification.
 Checks for required fields, proper structure, and valid values. This is a
-fast, offline, hand-written validator; it deliberately covers things the
-published JSON schemas cannot express (see \code{\link[=validate_stac_schema]{validate_stac_schema()}}):
+fast, offline, hand-written validator; it checks selected rules, including
+requirements not enforced by the published JSON schemas:
 \itemize{
 \item GeoJSON geometry correctness per RFC 7946: position arity, finite
 numbers, WGS 84 longitude/latitude ranges, linear-ring closure, and
@@ -43,6 +43,16 @@ the 1.1.0 targeted by this package produce a warning.
 \item link and asset \code{href} values must be non-empty strings without
 whitespace or control characters (the schemas' \code{iri} formats are not
 enforced by ajv, so schema validation never checks href shape).
+\item STAC 1.1 Item \code{properties$bands} is allowed only if an Item asset has
+the exact \code{bands} key. Core \code{bands} arrays on Item properties, Item and
+Collection assets, and Collection \code{item_assets} are checked for shape,
+\code{name}, and fields from the common data-values schema. Empty arrays are
+allowed; empty band objects are rejected by the specification prose even
+though the schema permits them. Item Asset templates may not have \code{href}.
+This check does not validate band extension fields, other common metadata
+in bands, or all Item Asset template requirements.
+The Item-level placement check follows the published 1.1 schema, whose
+condition differs from the wording in the STAC asset documentation.
 }
 
 For authoritative validation against the exact JSON Schemas that define

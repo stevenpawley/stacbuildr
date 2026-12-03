@@ -4,18 +4,21 @@
 \alias{add_raster_extension}
 \title{Add Raster Extension to a STAC Item or Asset}
 \usage{
-add_raster_extension(item, bands, asset_key = NULL)
+add_raster_extension(item, bands, asset_key)
 }
 \arguments{
 \item{item}{A STAC Item object created with \code{stac_item()}.}
 
-\item{bands}{A list of band objects created with \code{raster_band()}. Each band
-describes the characteristics of a single raster band (or layer). If the
-asset has multiple bands, provide a list with one entry per band in order.}
+\item{bands}{A list of band objects created with \code{raster_band()}, or plain
+lists in the \code{raster:bands} JSON form (e.g. \code{list(data_type = "uint16", scale = 0.0001)}). Each band describes the characteristics of a
+single raster band (or layer). If the asset has multiple bands, provide a
+list with one entry per band in order.}
 
-\item{asset_key}{(character, optional) If provided, adds the bands to a
-specific asset rather than to the item properties. Useful when different
-assets have different band structures.}
+\item{asset_key}{(character, required) Key of the asset to add the bands
+to. Under the Raster extension, \code{raster:bands} is defined on assets (and
+on collection \code{item_assets}), not on item properties, so bands always
+land on an asset. Useful when different assets have different band
+structures.}
 }
 \value{
 The modified STAC Item with raster extension fields added.
@@ -29,41 +32,26 @@ transforms, and statistics.
 \details{
 \subsection{Extension Schema URI}{
 
-The Raster Extension v2.0.0 schema URI is:
-\verb{https://stac-extensions.github.io/raster/v2.0.0/schema.json}
+The Raster Extension v1.1.0 schema URI is:
+\verb{https://stac-extensions.github.io/raster/v1.1.0/schema.json}
 }
 
 \subsection{Band Object Fields}{
 
-Version 2.0.0 removed the older \code{raster:bands} field in favour of the
-unified \code{bands} array introduced by STAC 1.1.0. Each band holds both common
-metadata fields and raster-specific ones:
-
-\strong{Common Metadata:}
+The band objects in \code{raster:bands} use their bare names, matching the
+arguments of \code{\link[=raster_band]{raster_band()}}:
 \itemize{
 \item \code{nodata}: Pixel values to be interpreted as nodata
 \item \code{data_type}: Data type of the band (e.g., "uint8", "int16", "float32")
 \item \code{unit}: Unit of measurement for pixel values
 \item \code{statistics}: Object with min, max, mean, stddev, valid_percent
+\item \code{sampling}: Pixel sampling method ("area" or "point")
+\item \code{bits_per_sample}: Actual number of bits used per sample
+\item \code{spatial_resolution}: Average spatial resolution in meters
+\item \code{scale}: Multiplicative scaling factor to convert DN to values
+\item \code{offset}: Additive offset to convert DN to values
+\item \code{histogram}: Histogram distribution of pixel values
 }
-
-\strong{Raster-specific (prefixed):}
-\itemize{
-\item \code{raster:sampling}: Pixel sampling method ("area" or "point")
-\item \code{raster:bits_per_sample}: Actual number of bits used per sample
-\item \code{raster:spatial_resolution}: Average spatial resolution in meters
-\item \code{raster:scale}: Multiplicative scaling factor to convert DN to values
-\item \code{raster:offset}: Additive offset to convert DN to values
-\item \code{raster:histogram}: Histogram distribution of pixel values
-}
-
-The arguments of \code{\link[=raster_band]{raster_band()}} keep their unprefixed names; the prefix is
-applied when the band is written out.
-
-Because \code{bands} is shared with the other band-level extensions,
-\code{\link[=add_eo_extension]{add_eo_extension()}} can describe the same bands: passing a list of the same
-length merges its fields into the bands already present rather than
-replacing them.
 }
 
 \subsection{Scale and Offset}{
@@ -108,7 +96,9 @@ band <- raster_band(
   offset = 0
 )
 
-item <- add_raster_extension(item, bands = list(band))
+item <- item |>
+  add_asset("data", href = "https://example.com/image.tif") |>
+  add_raster_extension(bands = list(band), asset_key = "data")
 
 # Add multi-band raster with statistics
 red_band <- raster_band(

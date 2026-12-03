@@ -46,7 +46,8 @@ representation.}
 \item{...}{Additional fields for the variable object.}
 }
 \value{
-A \code{cube_variable} S3 object. Access fields with \code{$}.
+A plain named list in the variable's JSON form, ready to store in
+the \code{cube:variables} field. Access fields with \code{$}.
 }
 \description{
 Creates a variable object for use with the Datacube Extension. Describes

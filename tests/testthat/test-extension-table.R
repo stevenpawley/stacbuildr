@@ -3,10 +3,9 @@
 test_that("table_column creates a minimal object with just name", {
   col <- table_column(name = "geometry")
 
-  expect_equal(col$name, "geometry")
-  expect_null(col$description)
-  expect_null(col$type)
-  expect_true(inherits(col, "table_column"))
+  expect_identical(col, list(name = "geometry"))
+  expect_type(col, "list")
+  expect_false(inherits(col, "stac_object"))
 })
 
 test_that("table_column stores all optional fields", {
@@ -24,7 +23,7 @@ test_that("table_column stores all optional fields", {
 test_that("table_column stores extra fields via ...", {
   col <- table_column(name = "id", type = "int64", unit = "count")
 
-  expect_equal(col$extra_fields$unit, "count")
+  expect_equal(col$unit, "count")
 })
 
 test_that("table_column errors when name is missing or invalid", {
@@ -78,7 +77,7 @@ test_that("add_table_extension errors when all fields are NULL", {
 test_that("add_table_extension errors when columns is not a list of table_column objects", {
   expect_error(
     add_table_extension(make_item(), columns = list("not a column")),
-    "table_column objects"
+    "not a valid table_column object"
   )
   expect_error(
     add_table_extension(make_item(), columns = list()),

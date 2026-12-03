@@ -224,9 +224,9 @@ find_link <- function(stac_object, rel) {
 #' href, or remove all items.
 #'
 #' @param catalog A STAC Catalog or Collection object.
-#' @param item_id (character, optional) ID(s) of the item(s) to remove. The
-#'   function will attempt to match these IDs from the href (e.g., if href is
-#'   "./items/my-item.json", it will match item_id "my-item").
+#' @param item_id (character, optional) ID(s) of the item(s) to remove.
+#'   Loaded Items are matched by ID; otherwise IDs are inferred from the href
+#'   (e.g., "./items/my-item.json" matches "my-item").
 #' @param href (character, optional) Specific href(s) to remove.
 #' @param all (logical, optional) If `TRUE`, removes all item links. Default is
 #'   `FALSE`. Use with caution.
@@ -268,6 +268,7 @@ remove_item <- function(catalog, item_id = NULL, href = NULL, all = FALSE) {
     )
     return(drop_stored_items(catalog, keep = character(0)))
   }
+  loaded_hrefs <- attr(catalog, "stac_loaded_item_hrefs") %||% character()
   should_keep <- function(link) {
     if (link$rel != "item") {
       return(TRUE)
@@ -277,22 +278,19 @@ remove_item <- function(catalog, item_id = NULL, href = NULL, all = FALSE) {
     }
     if (!is.null(item_id)) {
       extracted_id <- sub("\\.json$", "", basename(link$href))
-      if (extracted_id %in% item_id) {
+      mapped_hrefs <- unname(loaded_hrefs[intersect(item_id, names(loaded_hrefs))])
+      if (link$href %in% mapped_hrefs ||
+          (!link$href %in% loaded_hrefs && extracted_id %in% item_id)) {
         return(FALSE)
       }
     }
     return(TRUE)
   }
-  removed <- vapply(
-    Filter(
-      function(l) {
-        return(!should_keep(l))
-      },
-      catalog$links
-    ),
-    stac_id_from_link,
-    character(1)
-  )
+  removed_links <- Filter(function(l) !should_keep(l), catalog$links)
+  removed_hrefs <- vapply(removed_links, function(l) l$href, character(1))
+  unmapped <- Filter(function(link) !link$href %in% loaded_hrefs, removed_links)
+  removed <- c(vapply(unmapped, stac_id_from_link, character(1)),
+               names(loaded_hrefs)[loaded_hrefs %in% removed_hrefs])
   catalog$links <- Filter(should_keep, catalog$links)
   stored <- attr(catalog, "stac_items") %||% list()
   keep <- setdiff(
@@ -347,6 +345,10 @@ drop_stored_items <- function(catalog, keep) {
     character(1)
   )
   attr(catalog, "stac_items") <- stored[ids %in% keep]
+  loaded_hrefs <- attr(catalog, "stac_loaded_item_hrefs")
+  if (!is.null(loaded_hrefs)) {
+    attr(catalog, "stac_loaded_item_hrefs") <- loaded_hrefs[names(loaded_hrefs) %in% keep]
+  }
   return(catalog)
 }
 

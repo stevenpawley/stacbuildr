@@ -55,7 +55,8 @@ visualization, as a length-2 numeric vector \code{c(min_zoom, max_zoom)}.}
 \item{...}{Additional fields allowed by the open-ended Render Object schema.}
 }
 \value{
-A \code{render_object} S3 object. Access fields with \code{$}.
+A plain named list in the render object's JSON form, ready to store
+in the \code{renders} field. Access fields with \code{$}.
 }
 \description{
 Creates a render object for use with the STAC Render Extension. A render

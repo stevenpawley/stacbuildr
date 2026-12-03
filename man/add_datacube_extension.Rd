@@ -15,12 +15,14 @@ add_datacube_extension(
 \item{item}{A STAC Item object created with \code{stac_item()}.}
 
 \item{dimensions}{(named list, optional) A named list of dimension objects
-created with \code{cube_dimension()}. Names are used as the dimension keys
-(e.g. \code{"x"}, \code{"y"}, \code{"time"}) and must be unique.}
+created with \code{cube_dimension()}, or plain lists in the \code{cube:dimensions}
+JSON form. Names are used as the dimension keys (e.g. \code{"x"}, \code{"y"},
+\code{"time"}) and must be unique.}
 
 \item{variables}{(named list, optional) A named list of variable objects
-created with \code{cube_variable()}. Names are used as the variable keys and
-must be unique, and must not clash with any name used in \code{dimensions}.}
+created with \code{cube_variable()}, or plain lists in the \code{cube:variables} JSON
+form. Names are used as the variable keys and must be unique, and must not
+clash with any name used in \code{dimensions}.}
 
 \item{asset_key}{(character, optional) If provided, adds the datacube
 fields to a specific asset rather than to the item properties. Useful

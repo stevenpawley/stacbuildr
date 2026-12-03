@@ -118,3 +118,81 @@ test_that("stac_extent accepts POSIXct/Date interval endpoints", {
   )
 })
 
+test_that("datetime comparison normalizes fractions and UTC spelling", {
+  key <- stacbuildr:::parse_stac_datetime
+  expect_identical(
+    key("2024-06-01T00:00:00.09Z") < key("2024-06-01T00:00:00.1+00:00"),
+    TRUE
+  )
+  expect_identical(
+    key("2024-06-01t00:00:00.10Z") == key("2024-06-01 00:00:00.100+00:00"),
+    TRUE
+  )
+  expect_identical(
+    key("2024-06-01T00:00:00Z") == key("2024-06-01T00:00:00.000+00:00"),
+    TRUE
+  )
+})
+
+test_that("datetime comparison orders leap seconds within their minute", {
+  key <- stacbuildr:::parse_stac_datetime
+  stamps <- c(
+    "2016-12-31T23:59:59.999Z",
+    "2016-12-31T23:59:60Z",
+    "2016-12-31T23:59:60.01+00:00",
+    "2016-12-31T23:59:60.1Z",
+    "2017-01-01T00:00:00Z"
+  )
+  for (i in seq_len(length(stamps) - 1L)) {
+    expect_identical(
+      key(stamps[i]) < key(stamps[i + 1L]),
+      TRUE,
+      info = stamps[i]
+    )
+  }
+})
+
+test_that("constructors and validation reject precisely reversed fractions", {
+  start <- "2024-06-01T00:00:00.1Z"
+  end <- paste0("2024-06-01T00:00:00.1", strrep("0", 80L), "1+00:00")
+  make_item <- function(start, end) {
+    stac_item(
+      id = "range",
+      geometry = NULL,
+      start_datetime = start,
+      end_datetime = end
+    )
+  }
+  make_extent <- function(start, end) {
+    stac_extent(
+      spatial_bbox = list(c(0, 0, 1, 1)),
+      temporal_interval = list(list(start, end))
+    )
+  }
+
+  item <- make_item(start, end)
+  extent <- make_extent(start, end)
+  collection <- stac_collection(
+    id = "range",
+    description = "Time range",
+    license = "MIT",
+    extent = extent
+  )
+  expect_identical(item$properties$start_datetime, start)
+  expect_identical(item$properties$end_datetime, end)
+  expect_identical(extent$temporal$interval[[1]], list(start, end))
+  expect_identical(validate_stac(item)$valid, TRUE)
+  expect_identical(validate_stac(collection)$valid, TRUE)
+
+  expect_condition(make_item(end, start), "must be >=", class = "rlang_error")
+  expect_condition(make_extent(end, start), "must be >=", class = "rlang_error")
+
+  item$properties$start_datetime <- end
+  item$properties$end_datetime <- start
+  collection$extent$temporal$interval[[1]] <- list(end, start)
+  for (object in list(item, collection)) {
+    result <- validate_stac(object)
+    expect_identical(result$valid, FALSE)
+    expect_match(result$errors, "must not be before", fixed = TRUE)
+  }
+})

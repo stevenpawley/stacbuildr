@@ -3,8 +3,8 @@
 #' @description
 #' Validates a STAC Catalog, Collection, or Item against the STAC specification.
 #' Checks for required fields, proper structure, and valid values. This is a
-#' fast, offline, hand-written validator; it deliberately covers things the
-#' published JSON schemas cannot express (see [validate_stac_schema()]):
+#' fast, offline, hand-written validator; it checks selected rules, including
+#' requirements not enforced by the published JSON schemas:
 #'
 #' * GeoJSON geometry correctness per RFC 7946: position arity, finite
 #'   numbers, WGS 84 longitude/latitude ranges, linear-ring closure, and
@@ -23,6 +23,16 @@
 #' * link and asset `href` values must be non-empty strings without
 #'   whitespace or control characters (the schemas' `iri` formats are not
 #'   enforced by ajv, so schema validation never checks href shape).
+#' * STAC 1.1 Item `properties$bands` is allowed only if an Item asset has
+#'   the exact `bands` key. Core `bands` arrays on Item properties, Item and
+#'   Collection assets, and Collection `item_assets` are checked for shape,
+#'   `name`, and fields from the common data-values schema. Empty arrays are
+#'   allowed; empty band objects are rejected by the specification prose even
+#'   though the schema permits them. Item Asset templates may not have `href`.
+#'   This check does not validate band extension fields, other common metadata
+#'   in bands, or all Item Asset template requirements.
+#'   The Item-level placement check follows the published 1.1 schema, whose
+#'   condition differs from the wording in the STAC asset documentation.
 #'
 #' For authoritative validation against the exact JSON Schemas that define
 #' the specification, use [validate_stac_schema()] (requires network access).
@@ -65,7 +75,7 @@ stac_validation <- function(
     errors = errors,
     warnings = warnings
   )
-  check_flag(object$valid, "valid")
+  rlang::check_bool(object$valid, arg = "valid")
   check_character_vector(object$errors, "errors")
   check_character_vector(object$warnings, "warnings")
   class(object) <- c("stac_validation", "stac_object")
@@ -102,11 +112,9 @@ print.stac_validation <- function(x, ...) {
   stac_print_header("STAC Validation")
 
   if (isTRUE(x$valid)) {
-    cat(sprintf(
-      "  %s %s\n",
-      stac_style_ok(stac_sym("tick")),
-      stac_style_ok("valid")
-    ))
+    cat(glue::glue(
+      "  {stac_style_ok(stac_sym('tick'))} {stac_style_ok('valid')}"
+    ), "\n", sep = "")
   } else {
     stac_print_issues(x$errors, "error", stac_sym("cross"), stac_style_bad)
   }
@@ -123,24 +131,15 @@ stac_print_issues <- function(issues, label, symbol, style) {
     return(invisible(NULL))
   }
 
-  cat(sprintf(
-    "  %s %s\n",
-    style(symbol),
-    style(sprintf(
-      "%d %s%s",
-      length(issues),
-      label,
-      if (length(issues) == 1L) "" else "s"
-    ))
-  ))
+  n_issues <- length(issues)
+  heading <- glue::glue("{n_issues} {label}{if (n_issues == 1L) '' else 's'}")
+  cat(glue::glue("  {style(symbol)} {style(heading)}"), "\n", sep = "")
 
-  width <- nchar(as.character(length(issues)))
+  width <- nchar(as.character(n_issues))
   for (i in seq_along(issues)) {
-    cat(sprintf(
-      "      %s %s\n",
-      stac_style_muted(sprintf("%*d.", width, i)),
-      stac_truncate(issues[[i]], stac_avail(9L + width))
-    ))
+    num <- stac_style_muted(formatC(i, width = width, format = "d"))
+    issue <- stac_truncate(issues[[i]], stac_avail(9L + width))
+    cat(glue::glue("      {num}. {issue}"), "\n", sep = "")
   }
   return(invisible(NULL))
 }
@@ -184,22 +183,20 @@ validate_stac_version_field <- function(stac_version) {
   }
   if (!grepl("^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$", stac_version)) {
     return(list(
-      errors = sprintf(
-        "Field 'stac_version' ('%s') is not a valid version string (expected e.g. '1.1.0')",
-        stac_version
-      ),
+      errors = as.character(glue::glue(
+        "Field 'stac_version' ('{stac_version}') is not a valid version ",
+        "string (expected e.g. '1.1.0')"
+      )),
       warnings = character()
     ))
   }
   warnings <- character()
   if (!identical(stac_version, "1.1.0")) {
-    warnings <- sprintf(
-      paste0(
-        "stac_version '%s' is not the version this package targets ('1.1.0'); ",
-        "the object may not validate against the 1.1.0 JSON schema"
-      ),
-      stac_version
-    )
+    warnings <- as.character(glue::glue(
+      "stac_version '{stac_version}' is not the version this package ",
+      "targets ('1.1.0'); the object may not validate against the ",
+      "1.1.0 JSON schema"
+    ))
   }
   return(list(errors = character(), warnings = warnings))
 }
@@ -351,6 +348,14 @@ validate_collection <- function(collection, strict = FALSE) {
     }
   }
 
+  extra_fields <- unclass(collection)[["extra_fields"]]
+  if (has_validation_field(extra_fields, "item_assets")) {
+    errors <- c(
+      errors,
+      validate_item_asset_templates(extra_fields[["item_assets"]])
+    )
+  }
+
   return(new_stac_validation(errors = errors, warnings = warnings))
 }
 
@@ -387,7 +392,7 @@ validate_item <- function(item) {
     if (is.null(item$bbox)) {
       errors <- c(errors, "Field 'bbox' is required when geometry is not null")
     } else {
-      bbox_errors <- validate_bbox(item$bbox)
+      bbox_errors <- bbox_errors(item$bbox)
       errors <- c(errors, bbox_errors)
       # A bbox is the bounding box of the geometry (RFC 7946 section 5), so
       # every geometry position must lie inside it.
@@ -410,6 +415,15 @@ validate_item <- function(item) {
   } else {
     prop_errors <- validate_item_properties(item$properties)
     errors <- c(errors, prop_errors)
+    if (
+      has_validation_field(item$properties, "bands") &&
+        !any_asset_has_core_bands(item[["assets"]])
+    ) {
+      errors <- c(
+        errors,
+        "Field 'properties$bands' is only allowed when at least one Item asset has a 'bands' key"
+      )
+    }
   }
 
   if (is.null(item$links)) {
@@ -434,27 +448,6 @@ validate_item <- function(item) {
   if (is.list(item$assets) && length(item$assets) > 0) {
     asset_errors <- validate_assets(item$assets)
     errors <- c(errors, asset_errors)
-  }
-
-  # STAC 1.1.0 core only allows `bands` in item `properties` when at least one
-  # asset also declares `bands` (the item schema's if/then on `assets`), so
-  # mirror that rule here for offline validation
-  if (
-    !is.null(item$properties) &&
-      !is.null(item$properties$bands) &&
-      !any(vapply(
-        item$assets %||% list(),
-        function(a) !is.null(a$extra_fields[["bands"]]),
-        logical(1)
-      ))
-  ) {
-    errors <- c(
-      errors,
-      paste(
-        "Field 'properties$bands' is only valid when at least one asset",
-        "declares 'bands'; place bands on an asset with 'asset_key'"
-      )
-    )
   }
 
   return(new_stac_validation(errors = errors, warnings = warnings))
@@ -537,18 +530,19 @@ validate_assets <- function(assets) {
   }
 
   for (i in seq_along(assets)) {
-    key <- if (
-      !is.null(asset_keys) &&
-        length(asset_keys) >= i &&
-        !is.na(asset_keys[[i]]) &&
-        nzchar(asset_keys[[i]])
-    ) {
-      paste0("'", asset_keys[[i]], "'")
-    } else {
-      paste0("[", i, "]")
-    }
+    key <- if (is.null(asset_keys)) NULL else asset_keys[[i]]
+    label <- if (is_nonempty_string(key)) encodeString(key, quote = "'") else i
     asset <- assets[[i]]
-    if (!inherits(asset, "stac_asset")) {
+    errors <- c(
+      errors,
+      validate_core_bands_field(
+        asset_validation_fields(asset),
+        paste0("assets[", label, "]")
+      )
+    )
+
+    key <- if (is.character(label)) label else paste0("[", i, "]")
+    if (!is.list(asset) || !inherits(asset, "stac_asset")) {
       errors <- c(
         errors,
         paste0("Asset ", key, " must be a stac_asset object")
@@ -563,6 +557,202 @@ validate_assets <- function(assets) {
       errors <- c(
         errors,
         paste0("Asset ", key, " 'roles' must be a character vector")
+      )
+    }
+  }
+  return(errors)
+}
+
+
+has_validation_field <- function(x, field) {
+  # Test presence, not value: an explicit JSON null is not omission.
+  return(is.list(x) && field %in% names(x))
+}
+
+
+asset_validation_fields <- function(asset) {
+  # as.list.stac_asset() flattens extra_fields into the JSON object. A plain,
+  # parsed asset already has these fields at the top level.
+  if (is.list(asset) && inherits(asset, "stac_asset")) {
+    return(asset[["extra_fields"]])
+  }
+  return(asset)
+}
+
+
+any_asset_has_core_bands <- function(assets) {
+  if (!is.list(assets)) {
+    return(FALSE)
+  }
+  # The executable if/then rule in item.json tests key presence, irrespective
+  # of the value. An empty array (or even a malformed value) still counts.
+  return(any(vapply(assets, function(asset) {
+    return(has_validation_field(asset_validation_fields(asset), "bands"))
+  }, logical(1))))
+}
+
+
+validate_item_asset_templates <- function(templates) {
+  if (!is_validation_object(templates)) {
+    return("Field 'item_assets' must be an object")
+  }
+
+  errors <- character()
+  for (i in seq_along(templates)) {
+    key <- names(templates)[[i]]
+    label <- if (is_nonempty_string(key)) encodeString(key, quote = "'") else i
+    path <- paste0("item_assets[", label, "]")
+    template <- templates[[i]]
+    if (!is_validation_object(template)) {
+      errors <- c(errors, paste0(path, " must be an object"))
+      next
+    }
+    if (has_validation_field(template, "href")) {
+      errors <- c(
+        errors,
+        paste0(path, "$href is prohibited in an Item Asset template")
+      )
+    }
+    errors <- c(errors, validate_core_bands_field(template, path))
+  }
+  return(errors)
+}
+
+
+is_validation_object <- function(x) {
+  # The writer preserves list names: list() is [], a named empty list is {}.
+  return(is.list(x) && !is.null(names(x)))
+}
+
+
+validate_core_bands_field <- function(fields, path) {
+  if (!has_validation_field(fields, "bands")) {
+    return(character())
+  }
+
+  bands <- fields[["bands"]]
+  path <- paste0(path, "$bands")
+  # read_stac() may flatten arrays of scalars in Item properties to vectors.
+  # They are not bands, but retain their array indices in the error messages.
+  # Plain zero-length vectors also serialize to [] (except raw and NULL).
+  if (
+    !is.object(bands) && is.null(dim(bands)) && length(bands) != 1L &&
+      typeof(bands) %in% c("logical", "integer", "double", "complex", "character")
+  ) {
+    bands <- unname(as.list(bands))
+  }
+  if (!is.list(bands) || !is.null(names(bands))) {
+    return(paste0(path, " must be an array of band objects"))
+  }
+
+  errors <- character()
+  for (i in seq_along(bands)) {
+    errors <- c(
+      errors,
+      validate_core_band(bands[[i]], paste0(path, "[", i, "]"))
+    )
+  }
+  return(errors)
+}
+
+
+is_band_scalar <- function(x) {
+  return(length(x) == 1L && is.null(dim(x)) && !inherits(x, "AsIs"))
+}
+
+
+is_band_string <- function(x) {
+  return(is.character(x) && is_band_scalar(x) && !is.na(x))
+}
+
+
+is_band_number <- function(x) {
+  return(is.numeric(x) && is_band_scalar(x) && is.finite(x))
+}
+
+
+validate_core_band <- function(band, path) {
+  if (!is_validation_object(band)) {
+    return(paste0(path, " must be a band object"))
+  }
+  if (length(band) == 0L) {
+    # The STAC Band Object prose requires this; bands.json has no minProperties.
+    return(paste0(path, " must have at least one property"))
+  }
+
+  errors <- character()
+  for (field in intersect(c("name", "unit"), names(band))) {
+    if (!is_band_string(band[[field]])) {
+      errors <- c(errors, paste0(path, "$", field, " must be a string"))
+    }
+  }
+
+  if (has_validation_field(band, "description")) {
+    value <- band[["description"]]
+    if (!is_band_string(value) || !nzchar(value)) {
+      errors <- c(errors, paste0(path, "$description must be a non-empty string"))
+    }
+  }
+
+  if (has_validation_field(band, "data_type")) {
+    value <- band[["data_type"]]
+    data_types <- c(
+      "int8", "int16", "int32", "int64", "uint8", "uint16", "uint32", "uint64",
+      "float16", "float32", "float64", "cint16", "cint32", "cfloat32", "cfloat64",
+      "other"
+    )
+    if (!is_band_string(value) || !value %in% data_types) {
+      errors <- c(errors, paste0(path, "$data_type must be a STAC data type"))
+    }
+  }
+
+  if (has_validation_field(band, "nodata")) {
+    value <- band[["nodata"]]
+    if (
+      !is_band_number(value) &&
+        !(is_band_string(value) && value %in% c("nan", "inf", "-inf"))
+    ) {
+      errors <- c(
+        errors,
+        paste0(path, "$nodata must be a finite number or 'nan', 'inf', or '-inf'")
+      )
+    }
+  }
+
+  if (has_validation_field(band, "statistics")) {
+    errors <- c(
+      errors,
+      validate_core_band_statistics(band[["statistics"]], paste0(path, "$statistics"))
+    )
+  }
+  return(errors)
+}
+
+
+validate_core_band_statistics <- function(statistics, path) {
+  if (!is_validation_object(statistics) || length(statistics) == 0L) {
+    return(paste0(path, " must be an object with at least one property"))
+  }
+
+  errors <- character()
+  numeric_fields <- c("minimum", "maximum", "mean", "stddev")
+  for (field in intersect(numeric_fields, names(statistics))) {
+    if (!is_band_number(statistics[[field]])) {
+      errors <- c(errors, paste0(path, "$", field, " must be a finite number"))
+    }
+  }
+  if (has_validation_field(statistics, "count")) {
+    count <- statistics[["count"]]
+    if (!is_band_number(count) || count < 0 || count != trunc(count)) {
+      errors <- c(errors, paste0(path, "$count must be a non-negative integer"))
+    }
+  }
+  if (has_validation_field(statistics, "valid_percent")) {
+    percent <- statistics[["valid_percent"]]
+    if (!is_band_number(percent) || percent < 0 || percent > 100) {
+      errors <- c(
+        errors,
+        paste0(path, "$valid_percent must be a number between 0 and 100")
       )
     }
   }
@@ -603,11 +793,7 @@ validate_extent <- function(extent) {
   if (is.null(extent$spatial)) {
     errors <- c(errors, "Field 'extent$spatial' is required")
   } else {
-    spatial <- if (inherits(extent$spatial, "SpatialExtent")) {
-      as.list(extent$spatial)
-    } else {
-      extent$spatial
-    }
+    spatial <- extent$spatial
     if (is.null(spatial$bbox)) {
       errors <- c(errors, "Field 'extent$spatial$bbox' is required")
     } else if (!is.list(spatial$bbox)) {
@@ -620,11 +806,13 @@ validate_extent <- function(extent) {
     } else {
       for (i in seq_along(spatial$bbox)) {
         bbox <- spatial$bbox[[i]]
-        bbox_errors <- validate_bbox(
-          bbox,
-          prefix = paste0("extent$spatial$bbox[", i, "]")
+        errors <- c(
+          errors,
+          bbox_errors(
+            bbox,
+            prefix = paste0("extent$spatial$bbox[", i, "]")
+          )
         )
-        errors <- c(errors, bbox_errors)
       }
     }
   }
@@ -633,11 +821,7 @@ validate_extent <- function(extent) {
   if (is.null(extent$temporal)) {
     errors <- c(errors, "Field 'extent$temporal' is required")
   } else {
-    temporal <- if (inherits(extent$temporal, "TemporalExtent")) {
-      as.list(extent$temporal)
-    } else {
-      extent$temporal
-    }
+    temporal <- extent$temporal
     if (is.null(temporal$interval)) {
       errors <- c(errors, "Field 'extent$temporal$interval' is required")
     } else if (!is.list(temporal$interval)) {
@@ -648,11 +832,11 @@ validate_extent <- function(extent) {
     } else {
       for (i in seq_along(temporal$interval)) {
         iv <- temporal$interval[[i]]
-        label <- sprintf("extent$temporal$interval[[%d]]", i)
+        label <- glue::glue("extent$temporal$interval[[{i}]]")
         if (length(iv) != 2) {
           errors <- c(
             errors,
-            sprintf("%s must have exactly 2 elements (start, end)", label)
+            glue::glue("{label} must have exactly 2 elements (start, end)")
           )
           next
         }
@@ -665,11 +849,10 @@ validate_extent <- function(extent) {
           if (!is_stac_datetime(endpoint)) {
             errors <- c(
               errors,
-              sprintf(
-                "%s endpoint %d ('%s') is not a valid RFC 3339 UTC timestamp (expected e.g. '2020-01-01T00:00:00Z')",
-                label,
-                j,
-                endpoint
+              glue::glue(
+                "{label} endpoint {j} ('{endpoint}') is not a valid ",
+                "RFC 3339 UTC timestamp ",
+                "(expected e.g. '2020-01-01T00:00:00Z')"
               )
             )
           }
@@ -681,11 +864,8 @@ validate_extent <- function(extent) {
         ) {
           errors <- c(
             errors,
-            sprintf(
-              "%s end ('%s') must not be before start ('%s')",
-              label,
-              iv[[2]],
-              iv[[1]]
+            glue::glue(
+              "{label} end ('{iv[[2]]}') must not be before start ('{iv[[1]]}')"
             )
           )
         }
@@ -697,38 +877,7 @@ validate_extent <- function(extent) {
 }
 
 
-#' Validate Bounding Box
-#'
-#' @noRd
-validate_bbox <- function(bbox, prefix = "bbox") {
-  errors <- character()
-
-  if (!is.numeric(bbox)) {
-    return(paste0(prefix, " must be numeric"))
-  }
-
-  if (!length(bbox) %in% c(4, 6)) {
-    errors <- c(errors, paste0(prefix, " must have 4 or 6 elements"))
-  } else if (length(bbox) == 4) {
-    # West may exceed east: that is how RFC 7946 section 5.2 represents a bbox
-    # crossing the antimeridian. Only latitude and elevation are ordered.
-    if (bbox[2] > bbox[4]) {
-      errors <- c(errors, paste0(prefix, ": south must be <= north"))
-    }
-  } else if (length(bbox) == 6) {
-    if (bbox[2] > bbox[5]) {
-      errors <- c(errors, paste0(prefix, ": south must be <= north"))
-    }
-    if (bbox[3] > bbox[6]) {
-      errors <- c(
-        errors,
-        paste0(prefix, ": min elevation must be <= max elevation")
-      )
-    }
-  }
-
-  return(errors)
-}
+# bbox_errors() in R/checks.R is the single implementation of the bbox rules.
 
 
 #' Validate Geometry
@@ -759,10 +908,9 @@ validate_geometry <- function(geometry) {
   )
 
   if (!geometry$type %in% valid_types) {
-    return(sprintf(
-      "Geometry type '%s' is not valid. Must be one of: %s",
-      geometry$type,
-      paste(valid_types, collapse = ", ")
+    return(glue::glue(
+      "Geometry type '{geometry$type}' is not valid. ",
+      "Must be one of: {paste(valid_types, collapse = ', ')}"
     ))
   }
 
@@ -771,9 +919,8 @@ validate_geometry <- function(geometry) {
   }
 
   if (is.null(geometry$coordinates)) {
-    return(sprintf(
-      "Geometry type '%s' must have a 'coordinates' field",
-      geometry$type
+    return(glue::glue(
+      "Geometry type '{geometry$type}' must have a 'coordinates' field"
     ))
   }
 
@@ -838,9 +985,8 @@ positions_equal <- function(a, b) {
 # Returns a character vector of error strings (empty when valid).
 validate_geojson_position <- function(pos, label) {
   if (!is_geojson_position(pos)) {
-    return(sprintf(
-      "%s must be a position (2 or 3 finite numbers [lon, lat[, elev]])",
-      label
+    return(glue::glue(
+      "{label} must be a position (2 or 3 finite numbers [lon, lat[, elev]])"
     ))
   }
   ll <- position_lon_lat(pos)
@@ -848,13 +994,13 @@ validate_geojson_position <- function(pos, label) {
   if (ll[1] < -180 || ll[1] > 180) {
     errors <- c(
       errors,
-      sprintf("%s longitude %g is outside [-180, 180]", label, ll[1])
+      glue::glue("{label} longitude {stac_fmt_g(ll[1])} is outside [-180, 180]")
     )
   }
   if (ll[2] < -90 || ll[2] > 90) {
     errors <- c(
       errors,
-      sprintf("%s latitude %g is outside [-90, 90]", label, ll[2])
+      glue::glue("{label} latitude {stac_fmt_g(ll[2])} is outside [-90, 90]")
     )
   }
   return(errors)
@@ -866,20 +1012,17 @@ validate_geojson_position <- function(pos, label) {
 validate_linear_ring <- function(ring, label) {
   errors <- character()
   if (!is.list(ring)) {
-    return(sprintf(
-      "%s must be a list of positions, got %s",
-      label,
-      class(ring)[1]
+    return(glue::glue(
+      "{label} must be a list of positions, got {class(ring)[1]}"
     ))
   }
   n <- length(ring)
   if (n < 4L) {
     errors <- c(
       errors,
-      sprintf(
-        "%s must have at least 4 positions (got %d); the first and last must be identical",
-        label,
-        n
+      glue::glue(
+        "{label} must have at least 4 positions (got {n}); ",
+        "the first and last must be identical"
       )
     )
     # Can't do closure or per-position checks without enough points; return early
@@ -888,7 +1031,7 @@ validate_linear_ring <- function(ring, label) {
   for (i in seq_len(n)) {
     errors <- c(
       errors,
-      validate_geojson_position(ring[[i]], sprintf("%s position[%d]", label, i))
+      validate_geojson_position(ring[[i]], glue::glue("{label} position[{i}]"))
     )
   }
   if (!positions_equal(ring[[1]], ring[[n]])) {
@@ -896,11 +1039,9 @@ validate_linear_ring <- function(ring, label) {
     last <- paste(round(position_lon_lat(ring[[n]]), 6), collapse = ", ")
     errors <- c(
       errors,
-      sprintf(
-        "%s is not closed: first position [%s] != last position [%s]",
-        label,
-        first,
-        last
+      glue::glue(
+        "{label} is not closed: first position [{first}] != ",
+        "last position [{last}]"
       )
     )
   }
@@ -921,9 +1062,8 @@ validate_linestring_coords <- function(coords) {
   if (length(coords) < 2L) {
     errors <- c(
       errors,
-      sprintf(
-        "LineString must have at least 2 positions, got %d",
-        length(coords)
+      glue::glue(
+        "LineString must have at least 2 positions, got {length(coords)}"
       )
     )
   }
@@ -932,7 +1072,7 @@ validate_linestring_coords <- function(coords) {
       errors,
       validate_geojson_position(
         coords[[i]],
-        sprintf("LineString position[%d]", i)
+        glue::glue("LineString position[{i}]")
       )
     )
   }
@@ -951,7 +1091,7 @@ validate_polygon_coords <- function(coords) {
     label <- if (i == 1L) {
       "Polygon outer ring"
     } else {
-      sprintf("Polygon hole[%d]", i - 1L)
+      glue::glue("Polygon hole[{i - 1L}]")
     }
     errors <- c(errors, validate_linear_ring(coords[[i]], label))
   }
@@ -968,7 +1108,7 @@ validate_multipoint_coords <- function(coords) {
       errors,
       validate_geojson_position(
         coords[[i]],
-        sprintf("MultiPoint position[%d]", i)
+        glue::glue("MultiPoint position[{i}]")
       )
     )
   }
@@ -985,7 +1125,7 @@ validate_multilinestring_coords <- function(coords) {
   for (i in seq_along(coords)) {
     errs <- validate_linestring_coords(coords[[i]])
     if (length(errs)) {
-      errors <- c(errors, sprintf("MultiLineString[%d]: %s", i, errs))
+      errors <- c(errors, glue::glue("MultiLineString[{i}]: {errs}"))
     }
   }
   return(errors)
@@ -1001,7 +1141,7 @@ validate_multipolygon_coords <- function(coords) {
   for (i in seq_along(coords)) {
     errs <- validate_polygon_coords(coords[[i]])
     if (length(errs)) {
-      errors <- c(errors, sprintf("MultiPolygon[%d]: %s", i, errs))
+      errors <- c(errors, glue::glue("MultiPolygon[{i}]: {errs}"))
     }
   }
   return(errors)
@@ -1018,95 +1158,18 @@ validate_geometry_collection <- function(geometry) {
   for (i in seq_along(geometry$geometries)) {
     errs <- validate_geometry(geometry$geometries[[i]])
     if (length(errs)) {
-      errors <- c(errors, sprintf("geometries[%d]: %s", i, errs))
+      errors <- c(errors, glue::glue("geometries[{i}]: {errs}"))
     }
   }
   return(errors)
 }
 
 
-# --- RFC 3339 datetime helpers (STAC 1.1.0 requires UTC) -------------------
+# --- RFC 3339 datetime helpers ---------------------------------------------
 #
-# STAC datetimes must be RFC 3339 date-times in UTC: the published schemas
-# enforce "format": "date-time" plus the pattern "(\+00:00|Z)$", so only a
-# "Z" or "+00:00" offset is acceptable.  Leap seconds (":60") are allowed by
-# RFC 3339.
-
-stac_datetime_pattern <- paste0(
-  "^([0-9]{4})-([0-9]{2})-([0-9]{2})[Tt ]([0-9]{2}):([0-9]{2}):([0-9]{2})",
-  "(\\.[0-9]+)?(Z|\\+00:00)$"
-)
-
-# TRUE when x is a single string holding a valid RFC 3339 UTC timestamp,
-# including calendar validation (e.g. rejects 2023-02-30).
-is_stac_datetime <- function(x) {
-  if (!is.character(x) || length(x) != 1L || is.na(x)) {
-    return(FALSE)
-  }
-  m <- regmatches(x, regexec(stac_datetime_pattern, x))[[1]]
-  if (length(m) == 0L) {
-    return(FALSE)
-  }
-  year <- as.integer(m[2])
-  month <- as.integer(m[3])
-  day <- as.integer(m[4])
-  hour <- as.integer(m[5])
-  minute <- as.integer(m[6])
-  second <- as.integer(m[7])
-  if (month < 1L || month > 12L) return(FALSE)
-  if (day < 1L || day > 31L) return(FALSE)
-  if (hour > 23L || minute > 59L || second > 60L) return(FALSE)
-  # Roundtrip through POSIXct catches impossible dates such as Feb 30.
-  # A leap second (60) would roll over, so clamp it for the roundtrip.
-  # as.POSIXct() errors (rather than returning NA) on out-of-range components.
-  dt <- tryCatch(
-    as.POSIXct(
-      sprintf(
-        "%04d-%02d-%02d %02d:%02d:%02d",
-        year,
-        month,
-        day,
-        hour,
-        minute,
-        min(second, 59L)
-      ),
-      tz = "UTC"
-    ),
-    error = function(e) NA_real_
-  )
-  if (is.na(dt)) {
-    return(FALSE)
-  }
-  return(
-    as.integer(format(dt, "%Y", tz = "UTC")) == year &&
-      as.integer(format(dt, "%m", tz = "UTC")) == month &&
-      as.integer(format(dt, "%d", tz = "UTC")) == day &&
-      as.integer(format(dt, "%H", tz = "UTC")) == hour &&
-      as.integer(format(dt, "%M", tz = "UTC")) == minute
-  )
-}
-
-# Parse an RFC 3339 UTC timestamp to seconds since the epoch.
-# Returns NA_real_ for invalid input.  Only "Z"/"+00:00" offsets are
-# accepted by is_stac_datetime(), so no offset arithmetic is needed.
-parse_stac_datetime <- function(x) {
-  if (!is_stac_datetime(x)) {
-    return(NA_real_)
-  }
-  m <- regmatches(x, regexec(stac_datetime_pattern, x))[[1]]
-  return(as.numeric(as.POSIXct(
-    sprintf(
-      "%04d-%02d-%02d %02d:%02d:%02d",
-      as.integer(m[2]),
-      as.integer(m[3]),
-      as.integer(m[4]),
-      as.integer(m[5]),
-      as.integer(m[6]),
-      min(as.integer(m[7]), 59L)
-    ),
-    tz = "UTC"
-  )))
-}
+# is_stac_datetime(), parse_stac_datetime(), as_stac_datetime() and
+# posixct_to_rfc3339() live in R/checks.R so constructors and validators
+# share one implementation.
 
 
 #' Validate Item Properties
@@ -1164,13 +1227,9 @@ validate_item_properties <- function(properties) {
     if (!is_stac_datetime(value)) {
       errors <- c(
         errors,
-        sprintf(
-          paste0(
-            "Field 'properties$%s' is not a valid RFC 3339 UTC timestamp ",
-            "(got '%s'; expected e.g. '2023-01-01T00:00:00Z')"
-          ),
-          key,
-          value
+        glue::glue(
+          "Field 'properties${key}' is not a valid RFC 3339 UTC timestamp ",
+          "(got '{value}'; expected e.g. '2023-01-01T00:00:00Z')"
         )
       )
     }
@@ -1184,15 +1243,14 @@ validate_item_properties <- function(properties) {
   ) {
     errors <- c(
       errors,
-      sprintf(
-        "'properties$end_datetime' ('%s') must not be before 'properties$start_datetime' ('%s')",
-        end,
-        start
+      glue::glue(
+        "'properties$end_datetime' ('{end}') must not be before ",
+        "'properties$start_datetime' ('{start}')"
       )
     )
   }
 
-  return(errors)
+  return(c(errors, validate_core_bands_field(properties, "properties")))
 }
 
 
@@ -1259,13 +1317,11 @@ validate_bbox_covers_geometry <- function(bbox, geometry) {
         (position_elevation(pos) >= bbox[3] &&
           position_elevation(pos) <= bbox[6]))
     if (!lon_ok || !lat_ok || !elev_ok) {
-      return(sprintf(
-        paste0(
-          "Field 'bbox' does not contain the geometry: position [%s] ",
-          "lies outside bbox [%s]"
-        ),
-        paste(format(ll, digits = 6), collapse = ", "),
-        paste(format(bbox, digits = 6), collapse = ", ")
+      return(glue::glue(
+        "Field 'bbox' does not contain the geometry: position ",
+        "[{paste(format(ll, digits = 6), collapse = ', ')}] ",
+        "lies outside bbox ",
+        "[{paste(format(bbox, digits = 6), collapse = ', ')}]"
       ))
     }
   }
@@ -1377,13 +1433,11 @@ validate_stac_schema <- function(stac_object, validate_extensions = TRUE) {
       !grepl("^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$", stac_version)
   ) {
     return(new_stac_validation(
-      errors = sprintf(
-        paste0(
-          "Field 'stac_version' is not a valid STAC version string ",
-          "(got '%s'), so no published schema can be selected for it"
-        ),
-        paste(stac_version, collapse = ", ")
-      )
+      errors = as.character(glue::glue(
+        "Field 'stac_version' is not a valid STAC version string ",
+        "(got '{paste(stac_version, collapse = ', ')}'), ",
+        "so no published schema can be selected for it"
+      ))
     ))
   }
   core_url <- stac_core_schema_url(stac_object, stac_version)
@@ -1396,7 +1450,7 @@ validate_stac_schema <- function(stac_object, validate_extensions = TRUE) {
     for (ext_uri in ext_uris) {
       errs <- run_schema_validation(json, ext_uri)
       if (length(errs) > 0) {
-        ext_errors <- c(ext_errors, sprintf("[%s] %s", ext_uri, errs))
+        ext_errors <- c(ext_errors, glue::glue("[{ext_uri}] {errs}"))
       }
     }
   }

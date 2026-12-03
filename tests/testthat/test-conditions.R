@@ -11,7 +11,7 @@ test_that("errors are raised as cli conditions", {
     add_asset(item, "k", asset = list(no_href = 1)),
     class = "rlang_error"
   )
-  expect_error(stac_asset(href = ""), "non-empty string")
+  expect_error(stac_asset(href = ""), class = "rlang_error")
   expect_error(add_item(item, item), class = "rlang_error")
 })
 
@@ -33,8 +33,8 @@ test_that("error messages keep their text and interpolate values", {
     fixed = TRUE
   )
   expect_error(
-    raster_histogram(count = 3, min = 0, max = 1, buckets = c(1, 2)),
-    "'buckets' length (2) must equal 'count' (3)",
+    raster_histogram(count = 4, min = 0, max = 1, buckets = c(1, 2, 3)),
+    "'buckets' length (3) must equal 'count' (4)",
     fixed = TRUE
   )
 })
@@ -62,10 +62,10 @@ test_that("hints are carried as a separate bullet", {
   expect_match(msg, "Use stac_asset() to build one.", fixed = TRUE)
 })
 
-test_that("warnings are raised as cli conditions", {
-  expect_warning(
+test_that("EO validation errors and raster warnings are cli conditions", {
+  expect_error(
     eo_band(name = "B4", common_name = "not-a-name"),
-    "is not a standard common_name"
+    class = "rlang_error"
   )
   expect_warning(
     raster_statistics(valid_percent = 150),

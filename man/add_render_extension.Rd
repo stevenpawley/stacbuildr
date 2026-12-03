@@ -11,8 +11,8 @@ add_render_extension(item, renders)
 object.}
 
 \item{renders}{(named list, required) A named list of render objects
-created with \code{\link[=render_object]{render_object()}}. Names are used as render keys and must
-be unique.}
+created with \code{\link[=render_object]{render_object()}}, or plain lists in the \code{renders} JSON form.
+Names are used as render keys and must be unique.}
 }
 \value{
 The modified STAC Item or Collection with Render extension fields

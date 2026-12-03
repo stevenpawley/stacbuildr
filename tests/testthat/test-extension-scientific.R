@@ -8,7 +8,8 @@ test_that("scientific_publication creates an object with both doi and citation",
 
   expect_equal(pub$doi, "10.1000/abc456")
   expect_equal(pub$citation, "Smith, J. (2022). My Paper. Journal of Examples.")
-  expect_true(inherits(pub, "scientific_publication"))
+  expect_type(pub, "list")
+  expect_false(inherits(pub, "stac_object"))
 })
 
 test_that("scientific_publication creates an object with only doi", {
@@ -16,7 +17,8 @@ test_that("scientific_publication creates an object with only doi", {
 
   expect_equal(pub$doi, "10.1000/abc456")
   expect_null(pub$citation)
-  expect_true(inherits(pub, "scientific_publication"))
+  expect_type(pub, "list")
+  expect_false(inherits(pub, "stac_object"))
 })
 
 test_that("scientific_publication creates an object with only citation", {
@@ -26,7 +28,8 @@ test_that("scientific_publication creates an object with only citation", {
 
   expect_equal(pub$citation, "Jones, A. (2020). Background Study.")
   expect_null(pub$doi)
-  expect_true(inherits(pub, "scientific_publication"))
+  expect_type(pub, "list")
+  expect_false(inherits(pub, "stac_object"))
 })
 
 test_that("scientific_publication errors when neither doi nor citation is provided", {
@@ -122,7 +125,7 @@ test_that("add_scientific_extension errors when publications is an empty list", 
 test_that("add_scientific_extension errors when publications contains non-publication objects", {
   expect_error(
     add_scientific_extension(make_item(), publications = list("not a pub")),
-    "scientific_publication objects"
+    "not a valid scientific_publication object"
   )
 })
 

@@ -143,12 +143,8 @@ test_that("extent_from_items returns an Extent S3 object", {
   result <- extent_from_items(list(item))
 
   expect_true(any(grepl("Extent", class(result), fixed = TRUE)))
-  expect_true(any(grepl("SpatialExtent", class(result$spatial), fixed = TRUE)))
-  expect_true(any(grepl(
-    "TemporalExtent",
-    class(result$temporal),
-    fixed = TRUE
-  )))
+  expect_type(result$spatial$bbox, "list")
+  expect_type(result$temporal$interval, "list")
 })
 
 # --- Non-spatial and 3D-bbox items ---

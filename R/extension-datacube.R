@@ -8,11 +8,13 @@
 #'
 #' @param item A STAC Item object created with `stac_item()`.
 #' @param dimensions (named list, optional) A named list of dimension objects
-#'   created with `cube_dimension()`. Names are used as the dimension keys
-#'   (e.g. `"x"`, `"y"`, `"time"`) and must be unique.
+#'   created with `cube_dimension()`, or plain lists in the `cube:dimensions`
+#'   JSON form. Names are used as the dimension keys (e.g. `"x"`, `"y"`,
+#'   `"time"`) and must be unique.
 #' @param variables (named list, optional) A named list of variable objects
-#'   created with `cube_variable()`. Names are used as the variable keys and
-#'   must be unique, and must not clash with any name used in `dimensions`.
+#'   created with `cube_variable()`, or plain lists in the `cube:variables` JSON
+#'   form. Names are used as the variable keys and must be unique, and must not
+#'   clash with any name used in `dimensions`.
 #' @param asset_key (character, optional) If provided, adds the datacube
 #'   fields to a specific asset rather than to the item properties. Useful
 #'   when different assets within an item (e.g. separate NetCDF files)
@@ -99,18 +101,10 @@ add_datacube_extension <- function(
     )
   }
   if (!is.null(dimensions)) {
-    dimensions <- validate_cube_named_list(
-      dimensions,
-      "dimensions",
-      "cube_dimension"
-    )
+    dimensions <- validate_cube_dimensions(dimensions)
   }
   if (!is.null(variables)) {
-    variables <- validate_cube_named_list(
-      variables,
-      "variables",
-      "cube_variable"
-    )
+    variables <- validate_cube_variables(variables)
   }
   if (!is.null(dimensions) && !is.null(variables)) {
     overlap <- intersect(names(dimensions), names(variables))
@@ -147,7 +141,27 @@ add_datacube_extension <- function(
 
 
 #' @noRd
-validate_cube_named_list <- function(x, arg_name, class_name) {
+validate_cube_dimensions <- function(dimensions) {
+  return(validate_cube_named_list(
+    dimensions,
+    "dimensions",
+    cube_dimension,
+    "cube_dimension"
+  ))
+}
+
+#' @noRd
+validate_cube_variables <- function(variables) {
+  return(validate_cube_named_list(
+    variables,
+    "variables",
+    cube_variable,
+    "cube_variable"
+  ))
+}
+
+#' @noRd
+validate_cube_named_list <- function(x, arg_name, constructor, what) {
   if (!is.list(x) || length(x) == 0) {
     cli::cli_abort("'{arg_name}' must be a non-empty named list")
   }
@@ -158,11 +172,9 @@ validate_cube_named_list <- function(x, arg_name, class_name) {
   if (any(duplicated(nms))) {
     cli::cli_abort("'{arg_name}' must not contain duplicate names")
   }
-  not_cls <- !vapply(x, inherits, logical(1), class_name)
-  if (any(not_cls)) {
-    cli::cli_abort("All elements of '{arg_name}' must be {class_name} objects")
-  }
-  return(x)
+  return(validate_extension_objects(
+    x, constructor, arg_name, what, preserve_names = TRUE
+  ))
 }
 
 
@@ -212,7 +224,8 @@ validate_cube_named_list <- function(x, arg_name, class_name) {
 #'   `"Polygon"`).
 #' @param ... Additional fields for the dimension object.
 #'
-#' @return A `cube_dimension` S3 object. Access fields with `$`.
+#' @return A plain named list in the dimension's JSON form, ready to store in
+#'   the `cube:dimensions` field. Access fields with `$`.
 #'
 #' @details
 #' ## Dimension Types
@@ -270,147 +283,87 @@ cube_dimension <- function(
   if (missing(type)) {
     cli::cli_abort("'type' is required")
   }
-  object <- list(
-    type = type,
-    extent = extent,
-    values = if (is.null(values)) {} else {
-      unlist(values, use.names = FALSE)
-    },
-    step = step,
-    unit = unit,
-    reference_system = if (
-      identical(type, "spatial") ||
-        identical(
-          type,
-          "geometry"
-        )
-    ) {
-      reference_system
-    } else {},
-    description = description,
-    axis = if (identical(type, "spatial")) axis else NULL,
-    axes = if (
-      identical(
-        type,
-        "geometry"
-      ) &&
-        !is.null(axes)
-    ) {
-      unlist(axes, use.names = FALSE)
-    } else {},
-    bbox = if (identical(type, "geometry")) bbox else NULL,
-    geometry_types = if (
-      identical(type, "geometry") &&
-        !is.null(geometry_types)
-    ) {
-      unlist(geometry_types, use.names = FALSE)
-    } else {},
-    extra_fields = list(...)
-  )
-  if (!is.character(object[["type"]])) {
-    cli::cli_abort("type must be character.")
+  rlang::check_string(type, arg = "type")
+  extra_fields <- list(...)
+
+  if (is.list(values) && !is.null(names(values))) {
+    cli::cli_abort("'values' must be an array, not a named object")
   }
-  if (length(object[["type"]]) != 1L || is.na(object[["type"]])) {
-    cli::cli_abort(paste("type", "must be a single character string"))
+  reference_system <- if (type %in% c("spatial", "geometry")) {
+    reference_system
+  } else {
+    NULL
   }
-  if (!is.list(object[["extra_fields"]])) {
-    cli::cli_abort("extra_fields must be list.")
+  axis <- if (identical(type, "spatial")) axis else NULL
+  axes <- if (identical(type, "geometry") && !is.null(axes)) {
+    unlist(axes, use.names = FALSE)
+  } else {
+    NULL
   }
-  if (identical(object$type, "spatial")) {
+  bbox <- if (identical(type, "geometry")) bbox else NULL
+  geometry_types <- if (
+    identical(type, "geometry") && !is.null(geometry_types)
+  ) {
+    unlist(geometry_types, use.names = FALSE)
+  } else {
+    NULL
+  }
+
+  if (identical(type, "spatial")) {
     if (
-      !is.character(object$axis) ||
-        length(object$axis) != 1L ||
-        is.na(object$axis) ||
-        !object$axis %in%
-          c("x", "y", "z")
+      !is.character(axis) ||
+        length(axis) != 1L ||
+        is.na(axis) ||
+        !axis %in% c("x", "y", "z")
     ) {
       cli::cli_abort(
         "@axis must be one of 'x', 'y', or 'z' when @type = 'spatial'"
       )
     }
-    if (object$axis %in% c("x", "y") && length(object$extent) != 2L) {
+    if (axis %in% c("x", "y") && length(extent) != 2L) {
       cli::cli_abort(
         "@extent (length 2) is required for horizontal spatial dimensions"
       )
     }
-    if (
-      identical(object$axis, "z") &&
-        is.null(object$extent) &&
-        is.null(object$values)
-    ) {
+    if (identical(axis, "z") && is.null(extent) && is.null(values)) {
       cli::cli_abort(
         "Either @extent or @values is required for vertical ('z') spatial dimensions"
       )
     }
-  } else if (identical(object$type, "geometry")) {
-    if (is.null(object$bbox)) {
+  } else if (identical(type, "geometry")) {
+    if (is.null(bbox)) {
       cli::cli_abort("@bbox is required when @type = 'geometry'")
     }
-  } else if (identical(object$type, "temporal")) {
-    if (length(object$extent) != 2L) {
+  } else if (identical(type, "temporal")) {
+    if (length(extent) != 2L) {
       cli::cli_abort("@extent (length 2) is required when @type = 'temporal'")
     }
-  } else if (is.null(object$extent) && is.null(object$values)) {
+  } else if (is.null(extent) && is.null(values)) {
     cli::cli_abort(
       "Either @extent or @values is required for additional dimensions"
     )
   }
-  class(object) <- c("cube_dimension", "stac_object")
-  return(object)
-}
-
-#'
-#' @exportS3Method
-as.list.cube_dimension <- function(x, ...) {
+  # Return the plain JSON form: array-typed fields (axes, geometry_types,
+  # values) stay arrays even when they hold a single value. NULL fields are
+  # dropped.
   fields <- compact_nulls(list(
-    type = x$type,
-    axis = x$axis,
-    axes = if (is.null(x$axes)) NULL else as_json_array(x$axes),
-    bbox = x$bbox,
-    geometry_types = if (is.null(x$geometry_types)) {
+    type = type,
+    axis = axis,
+    axes = if (is.null(axes)) NULL else as_json_array(axes),
+    bbox = bbox,
+    geometry_types = if (is.null(geometry_types)) {
       NULL
     } else {
-      as_json_array(x$geometry_types)
+      as_json_array(geometry_types)
     },
-    extent = x$extent,
-    values = if (is.null(x$values)) NULL else as_json_array(x$values),
-    step = x$step,
-    unit = x$unit,
-    reference_system = x$reference_system,
-    description = x$description
+    extent = extent,
+    values = if (is.null(values)) NULL else as_json_array(values),
+    step = step,
+    unit = unit,
+    reference_system = reference_system,
+    description = description
   ))
-  return(c(fields, x$extra_fields))
-}
-
-
-#' Print method for cube_dimension objects
-#'
-#' @param x A cube_dimension object.
-#' @param ... Additional arguments (ignored).
-#'
-#' @noRd
-#'
-#' @exportS3Method
-print.cube_dimension <- function(x, ...) {
-  stac_print_header("Datacube Dimension")
-  fields <- c(
-    compact_nulls(list(
-      type = x$type,
-      axis = x$axis,
-      axes = x$axes,
-      bbox = x$bbox,
-      geometry_types = x$geometry_types,
-      extent = x$extent,
-      values = x$values,
-      step = x$step,
-      unit = x$unit,
-      reference_system = x$reference_system,
-      description = x$description
-    )),
-    x$extra_fields
-  )
-  stac_print_list_fields(fields, styles = list(type = stac_style_key))
-  return(invisible(x))
+  return(c(fields, extra_fields))
 }
 
 
@@ -442,7 +395,8 @@ print.cube_dimension <- function(x, ...) {
 #'   representation.
 #' @param ... Additional fields for the variable object.
 #'
-#' @return A `cube_variable` S3 object. Access fields with `$`.
+#' @return A plain named list in the variable's JSON form, ready to store in
+#'   the `cube:variables` field. Access fields with `$`.
 #'
 #' @examples
 #' temperature <- cube_variable(
@@ -473,83 +427,31 @@ cube_variable <- function(
   if (missing(type)) {
     cli::cli_abort("'type' is required")
   }
-  object <- list(
+  if (
+    !is.character(type) ||
+      length(type) != 1L ||
+      is.na(type) ||
+      !type %in% c("data", "auxiliary")
+  ) {
+    cli::cli_abort("type must be either 'data' or 'auxiliary'")
+  }
+  check_character_vector(dimensions, "dimensions")
+  extra_fields <- list(...)
+  if (is.list(values) && !is.null(names(values))) {
+    cli::cli_abort("'values' must be an array, not a named object")
+  }
+
+  # Return the plain JSON form: array-typed fields (dimensions, values) stay
+  # arrays even when they hold a single value. NULL fields are dropped.
+  fields <- compact_nulls(list(
+    dimensions = as_json_array(dimensions),
     type = type,
-    dimensions = dimensions,
     extent = extent,
-    values = if (is.null(values)) {} else {
-      unlist(values, use.names = FALSE)
-    },
+    values = if (is.null(values)) NULL else as_json_array(values),
     unit = unit,
     nodata = nodata,
     data_type = data_type,
-    description = description,
-    extra_fields = list(...)
-  )
-  if (!is.character(object[["type"]])) {
-    cli::cli_abort("type must be character.")
-  }
-  if (
-    length(object[["type"]]) != 1L ||
-      is.na(object[["type"]]) ||
-      !object[["type"]] %in%
-        c(
-          "data",
-          "auxiliary"
-        )
-  ) {
-    cli::cli_abort(paste("type", "must be either 'data' or 'auxiliary'"))
-  }
-  if (!is.character(object[["dimensions"]])) {
-    cli::cli_abort("dimensions must be character.")
-  }
-  if (!is.list(object[["extra_fields"]])) {
-    cli::cli_abort("extra_fields must be list.")
-  }
-  class(object) <- c("cube_variable", "stac_object")
-  return(object)
-}
-
-#'
-#' @exportS3Method
-as.list.cube_variable <- function(x, ...) {
-  fields <- compact_nulls(list(
-    dimensions = as_json_array(x$dimensions),
-    type = x$type,
-    extent = x$extent,
-    values = if (is.null(x$values)) NULL else as_json_array(x$values),
-    unit = x$unit,
-    nodata = x$nodata,
-    data_type = x$data_type,
-    description = x$description
+    description = description
   ))
-  return(c(fields, x$extra_fields))
-}
-
-
-#' Print method for cube_variable objects
-#'
-#' @param x A cube_variable object.
-#' @param ... Additional arguments (ignored).
-#'
-#' @noRd
-#'
-#' @exportS3Method
-print.cube_variable <- function(x, ...) {
-  stac_print_header("Datacube Variable")
-  fields <- c(
-    compact_nulls(list(
-      dimensions = x$dimensions,
-      type = x$type,
-      extent = x$extent,
-      values = x$values,
-      unit = x$unit,
-      nodata = x$nodata,
-      data_type = x$data_type,
-      description = x$description
-    )),
-    x$extra_fields
-  )
-  stac_print_list_fields(fields, styles = list(type = stac_style_key))
-  return(invisible(x))
+  return(c(fields, extra_fields))
 }

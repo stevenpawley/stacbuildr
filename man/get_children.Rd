@@ -21,7 +21,7 @@ A named list of child catalogs/collections, or NULL if none exist.
 }
 \description{
 Retrieves the stored child catalogs/collections from a catalog object.
-When children are not in memory (e.g. after \code{read_stac()}), set
+When children are not in memory (e.g. after \code{read_stac(recursive = FALSE)}), set
 \code{resolve = TRUE} to follow the \code{child} links and load them from disk.
 }
 \examples{
@@ -30,7 +30,7 @@ When children are not in memory (e.g. after \code{read_stac()}), set
 children <- get_children(catalog)
 
 # After read_stac(), follow links from disk
-catalog <- read_stac("path/to/catalog.json")
+catalog <- read_stac("path/to/catalog.json", recursive = FALSE)
 children <- get_children(catalog, resolve = TRUE, base_path = "path/to")
 names(children)
 }

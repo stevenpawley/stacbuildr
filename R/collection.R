@@ -176,9 +176,9 @@
 #'     instruments = c("msi"),
 #'     gsd = c(10, 20, 60),
 #'     bands = list(
-#'       list(name = "B01", `eo:common_name` = "coastal"),
-#'       list(name = "B02", `eo:common_name` = "blue"),
-#'       list(name = "B03", `eo:common_name` = "green")
+#'       list(name = "B01", common_name = "coastal"),
+#'       list(name = "B02", common_name = "blue"),
+#'       list(name = "B03", common_name = "green")
 #'     )
 #'   )
 #' )
@@ -261,9 +261,9 @@ stac_collection <- function(
         "'extent' must be an Extent object (from stac_extent()) or a list with 'spatial' and 'temporal' elements"
       )
     }
-    extent <- Extent(
-      spatial = SpatialExtent(bbox = extent$spatial$bbox),
-      temporal = TemporalExtent(interval = extent$temporal$interval)
+    extent <- stac_extent(
+      spatial_bbox = extent$spatial$bbox,
+      temporal_interval = extent$temporal$interval
     )
   }
 
@@ -291,29 +291,9 @@ stac_collection <- function(
   )
 
   # Validation
-  check_single_character(object$license, "license")
+  rlang::check_string(object$license, arg = "license", allow_empty = FALSE)
   warn_unsupported_stac_version(object$stac_version)
-  if (!inherits(object[["extent"]], "Extent")) {
-    cli::cli_abort("extent must be Extent.")
-  }
   check_character_vector(object$keywords, "keywords", allow_null = TRUE)
-  if (!(is.list(object[["providers"]]) || is.null(object[["providers"]]))) {
-    cli::cli_abort("providers must be list or NULL.")
-  }
-
-  is_stac_provider <- vapply(
-    object[["providers"]],
-    FUN = inherits,
-    FUN.VALUE = logical(1),
-    what = "stac_provider"
-  )
-
-  if (!is.null(object[["providers"]]) && !all(is_stac_provider)) {
-    cli::cli_abort(paste("providers must contain only stac_provider objects"))
-  }
-  if (!(is.list(object[["assets"]]) || is.null(object[["assets"]]))) {
-    cli::cli_abort("assets must be list or NULL.")
-  }
   if (object$type != "Collection") {
     cli::cli_abort("'type' must be 'Collection'")
   }
@@ -354,7 +334,7 @@ as.list.stac_collection <- function(x, ...) {
   }
 
   out$links <- stac_to_nested_list(x$links)
-  if (!is.null(x$summaries) && length(x$summaries$extra_fields) > 0) {
+  if (!is.null(x$summaries) && length(unclass(x$summaries)) > 0) {
     out$summaries <- stac_to_nested_list(x$summaries)
   }
 
@@ -401,20 +381,14 @@ print.stac_collection <- function(x, ..., expand = NULL) {
   bbox <- x$extent$spatial$bbox[[1]]
   stac_print_field(
     "bbox",
-    sprintf(
-      "[%.4f, %.4f, %.4f, %.4f]",
-      bbox[1],
-      bbox[2],
-      bbox[3],
-      bbox[4]
-    )
+    glue::glue("[{stac_fmt_numbers(bbox[1:4], digits = 4)}]")
   )
 
   # Temporal extent - show first interval
   interval <- x$extent$temporal$interval[[1]]
   t_start <- if (is.null(interval[[1]])) ".." else interval[[1]]
   t_end <- if (is.null(interval[[2]])) ".." else interval[[2]]
-  stac_print_field("datetime", sprintf("%s / %s", t_start, t_end))
+  stac_print_field("datetime", glue::glue("{t_start} / {t_end}"))
 
   if (!is.null(x$keywords) && length(x$keywords) > 0) {
     stac_print_field(
@@ -427,7 +401,7 @@ print.stac_collection <- function(x, ..., expand = NULL) {
 
   extensions <- x$stac_extensions %||% character(0)
   providers <- x$providers %||% list()
-  summaries <- if (is.null(x$summaries)) list() else x$summaries$extra_fields
+  summaries <- if (is.null(x$summaries)) list() else unclass(x$summaries)
   assets <- x$assets %||% list()
   children <- attr(x, "stac_children") %||% list()
   items <- attr(x, "stac_items") %||% list()
@@ -550,7 +524,8 @@ print.stac_collection <- function(x, ..., expand = NULL) {
 #'   accepted and converted to UTC (`Date` means midnight UTC that day).
 #'   Note: use `list()` not `c()` - `c()` drops `NULL`, producing an invalid interval.
 #'
-#' @return An `Extent` S3 object formatted for STAC Collections.
+#' @return An `Extent` S3 object formatted for STAC Collections, with
+#'   `extent$spatial$bbox` and `extent$temporal$interval`.
 #'
 #' @examples
 #' # Simple global extent
@@ -577,10 +552,55 @@ print.stac_collection <- function(x, ..., expand = NULL) {
 #'
 #' @export
 stac_extent <- function(spatial_bbox, temporal_interval) {
-  return(Extent(
-    spatial = SpatialExtent(bbox = spatial_bbox),
-    temporal = TemporalExtent(interval = temporal_interval)
-  ))
+  object <- list(
+    spatial = list(bbox = spatial_bbox),
+    temporal = list(interval = temporal_interval)
+  )
+  if (!is.list(object[["spatial"]][["bbox"]])) {
+    cli::cli_abort("spatial_bbox must be a list of bounding boxes.")
+  }
+  if (length(object$spatial$bbox) == 0) {
+    cli::cli_abort("stac_extent must contain at least one spatial bbox")
+  }
+  for (i in seq_along(object$spatial$bbox)) {
+    errors <- bbox_errors(
+      object$spatial$bbox[[i]],
+      prefix = glue::glue("Bbox[{i}]")
+    )
+    if (length(errors) > 0) {
+      cli::cli_abort(errors)
+    }
+  }
+
+  interval <- object[["temporal"]][["interval"]]
+  if (!is.list(interval)) {
+    cli::cli_abort("temporal_interval must be a list of intervals.")
+  }
+  if (length(interval) == 0) {
+    cli::cli_abort("stac_extent must contain at least one temporal interval")
+  }
+  for (i in seq_along(interval)) {
+    iv <- interval[[i]]
+    if (length(iv) != 2) {
+      cli::cli_abort(glue::glue(
+        "Interval[{i}] must have exactly 2 elements (start, end)"
+      ))
+    }
+    # Accept R date/time objects too; store everything as RFC 3339 UTC strings
+    start_val <- as_stac_datetime_or_null(iv[[1]], "interval start")
+    end_val <- as_stac_datetime_or_null(iv[[2]], "interval end")
+    object$temporal$interval[[i]] <- list(start_val, end_val)
+    # compare as instants, not strings, so fractional seconds order correctly
+    if (!is.null(start_val) && !is.null(end_val) &&
+        parse_stac_datetime(end_val) < parse_stac_datetime(start_val)) {
+      cli::cli_abort(glue::glue(
+        "Interval[{i}]: end ('{end_val}') must be >= start ('{start_val}')"
+      ))
+    }
+  }
+
+  class(object) <- c("Extent", "stac_object")
+  return(object)
 }
 
 
@@ -619,30 +639,19 @@ stac_provider <- function(name, description = NULL, roles = NULL, url = NULL) {
     roles = roles,
     url = url
   )
-  check_single_character(object$name, "name")
-  check_single_character(
-    object$description,
-    "description",
-    allow_null = TRUE,
-    allow_empty = TRUE
-  )
+  rlang::check_string(object$name, arg = "name", allow_empty = FALSE)
+  rlang::check_string(object$description, arg = "description", allow_null = TRUE)
   check_character_vector(object$roles, "roles", allow_null = TRUE)
   invalid <- setdiff(
     object[["roles"]] %||% character(0),
     c("producer", "licensor", "processor", "host")
   )
   if (length(invalid) > 0) {
-    cli::cli_abort(paste(
-      "roles",
-      sprintf("contains invalid roles: %s", paste(invalid, collapse = ", "))
+    cli::cli_abort(glue::glue(
+      "roles contains invalid roles: {paste(invalid, collapse = ', ')}"
     ))
   }
-  check_single_character(
-    object$url,
-    "url",
-    allow_null = TRUE,
-    allow_empty = TRUE
-  )
+  rlang::check_string(object$url, arg = "url", allow_null = TRUE)
   class(object) <- c("stac_provider", "stac_object")
   return(object)
 }
@@ -704,10 +713,7 @@ print.stac_provider <- function(x, ...) {
   if (!is.null(x$roles)) {
     stac_print_field(
       "roles",
-      sprintf(
-        "[%s]",
-        paste(x$roles, collapse = ", ")
-      )
+      glue::glue("[{paste(x$roles, collapse = ', ')}]")
     )
   }
   if (!is.null(x$url)) {
@@ -732,8 +738,8 @@ print.stac_provider <- function(x, ...) {
 #'   * A list with `minimum` and `maximum` elements
 #'   * A nested list for complex properties
 #'
-#' @return A `stac_summaries` S3 object. Summary fields are stored in
-#'   `summaries$extra_fields`.
+#' @return A `stac_summaries` S3 object. Each summary is accessed directly, as
+#'   in `summaries$platform`.
 #'
 #' @examples
 #' summaries <- stac_summaries(
@@ -741,31 +747,26 @@ print.stac_provider <- function(x, ...) {
 #'   instruments = c("oli", "tirs"),
 #'   gsd = list(minimum = 15, maximum = 30),
 #'   bands = list(
-#'     list(name = "B1", `eo:common_name` = "coastal"),
-#'     list(name = "B2", `eo:common_name` = "blue")
+#'     list(name = "B1", common_name = "coastal"),
+#'     list(name = "B2", common_name = "blue")
 #'   )
 #' )
 #'
 #' @export
 stac_summaries <- function(...) {
-
   # Ensure that all objects containing atomic vectors are coerced to lists
   summaries <- lapply(list(...), as_json_array)
-  
-  object <- list(extra_fields = summaries)
-  
-  if (!is.list(object[["extra_fields"]])) {
-    cli::cli_abort("extra_fields must be list.")
-  }
-  
-  class(object) <- c("stac_summaries", "stac_object")
-  return(object)
+  class(summaries) <- c("stac_summaries", "stac_object")
+  return(summaries)
 }
 
 
 #' @exportS3Method
 as.list.stac_summaries <- function(x, ...) {
-  return(x$extra_fields)
+  # Strip the class so summaries serialise as a plain JSON object.
+  out <- unclass(x)
+  attributes(out) <- list(names = names(out))
+  return(out)
 }
 
 as_stac_summaries <- function(x) {
@@ -792,7 +793,8 @@ as_stac_summaries <- function(x) {
 print.stac_summaries <- function(x, ...) {
   stac_print_header("STAC Summaries")
 
-  fields <- x$extra_fields
+  fields <- unclass(x)
+  attributes(fields) <- list(names = names(fields))
   if (length(fields) == 0) {
     stac_print_empty()
     return(invisible(x))
@@ -836,6 +838,9 @@ print.stac_summaries <- function(x, ...) {
 #' single shared definition is derived per key (from the first item that
 #' contains it), fields such as `title`, `description`, `type`, and `roles`
 #' should ideally be consistent across all items in a collection.
+#' Per-asset raster statistics are excluded. If that leaves an empty band,
+#' the whole `raster:bands` field is omitted with a warning rather than
+#' changing band positions.
 #'
 #' @param collection A `stac_collection` object with items added via
 #'   `add_item()`.
@@ -898,52 +903,99 @@ add_item_assets <- function(collection) {
   })))
 
   # For each key, take the definition from the first item that contains it
-  item_assets <- lapply(stats::setNames(all_keys, all_keys), function(key) {
+  item_assets <- stats::setNames(vector("list", length(all_keys)), all_keys)
+  for (key in all_keys) {
     for (item in items) {
       asset <- item$assets[[key]]
-      
-      if (!is.null(asset)) {
-        item_asset <- list()
-        # Copy only the fields allowed on item_assets - `href` must not be carried over
-        for (field in c("title", "description", "type", "roles")) {
-          value <- asset[[field]]
-          if (!is.null(value)) {
-            item_asset[[field]] <- if (field == "roles") {
-              as_json_array(value)
-            } else {
-              value
-            }
+      if (is.null(asset)) {
+        next
+      }
+
+      item_asset <- list()
+      # Copy asset metadata without its item-specific `href`.
+      for (field in c("title", "description", "type", "roles")) {
+        value <- asset[[field]]
+        if (!is.null(value)) {
+          item_asset[[field]] <- if (field == "roles") {
+            as_json_array(value)
+          } else {
+            value
           }
         }
-
-        # Carry over any additional asset fields (e.g. `nodata`, `bands`).
-        # stac_to_nested_list() serialises any S3 objects in there (eo_band,
-        # raster_band, ...) to their plain JSON-ready lists; subsetting them
-        # raw instead would drop the class, leaving unprefixed field names,
-        # empty vectors as [] and a stray `extra_fields` key in the output.
-        item_asset <- c(item_asset, stac_to_nested_list(asset$extra_fields))
-
-        # Statistics are per-asset measurements, so they don't belong in a
-        # shared definition - drop them from any band entries
-        if (!is.null(item_asset$bands)) {
-          item_asset$bands <- lapply(item_asset$bands, function(band) {
-            return(band[setdiff(names(band), "statistics")])
-          })
-        }
-        return(item_asset)
       }
+
+      # Reduce S3 extension objects to their JSON-ready shapes before editing.
+      item_asset <- c(item_asset, stac_to_nested_list(asset$extra_fields))
+
+      # Statistics are per-asset measurements. If stripping them leaves an
+      # empty band, omit the field rather than shift the other band positions.
+      if (!is.null(item_asset[["raster:bands"]])) {
+        bands <- lapply(item_asset[["raster:bands"]], function(band) {
+          return(band[!names(band) %in% "statistics"])
+        })
+        if (length(bands) > 0L && all(lengths(bands) > 0L)) {
+          item_asset[["raster:bands"]] <- bands
+        } else {
+          cli::cli_warn(c(
+            "Omitting {.field raster:bands} from item asset {.val {key}}.",
+            i = "Removing per-asset statistics would leave an empty band."
+          ))
+          item_asset[["raster:bands"]] <- NULL
+        }
+      }
+
+      for (name in c("eo", "raster")) {
+        uri <- item_asset_extension_uri(item, item_asset, key, name)
+        if (!is.null(uri)) {
+          collection <- declare_stac_extension_uri(collection, name, uri)
+        }
+      }
+      item_assets[[key]] <- item_asset
+      break
     }
+  }
 
-    return(NULL)
-  })
-
-  # Drop keys whose definition could not be built
-  item_assets <- Filter(Negate(is.null), item_assets)
-
-  # Store under `item_assets` in the collection's extra fields. The package
-  # targets STAC 1.1.0, where `item_assets` is part of the core spec, so no
-  # extension URI is needed.
-  collection$extra_fields[["item_assets"]] <- item_assets
+  # `item_assets` itself is core in STAC 1.1.0, so it needs no separate URI.
+  collection$extra_fields[["item_assets"]] <- Filter(Negate(is.null), item_assets)
 
   return(collection)
+}
+
+
+item_asset_extension_uri <- function(item, item_asset, key, name) {
+  prefix <- paste0(name, ":")
+  fields <- names(item_asset) %||% character()
+  fields <- fields[startsWith(fields, prefix)]
+  in_core_bands <- any(vapply(item_asset[["bands"]], function(band) {
+    return(any(startsWith(names(band) %||% character(), prefix)))
+  }, logical(1)))
+  if (!length(fields) && !in_core_bands) {
+    return(NULL)
+  }
+
+  uris <- unique(stac_extension_uris(item$stac_extensions, name))
+  if (length(uris) > 1L) {
+    cli::cli_abort(c(
+      "Source item {.val {item$id}} has conflicting {name} declarations: {.val {uris}}.",
+      i = "Migrate the {name} fields and their schema declaration together before retrying."
+    ))
+  }
+
+  # Respect an explicit source version. Only infer v1.1 for its known asset
+  # fields; v2 moves band extension fields into the asset or core `bands`.
+  v1_uri <- extension_schema_uri(name, stac_extension_entry(name)$version)
+  v1_fields <- switch(name,
+    eo = c("eo:bands", "eo:cloud_cover", "eo:snow_cover"),
+    raster = "raster:bands"
+  )
+  if (length(uris) && !identical(uris[[1L]], v1_uri)) {
+    return(uris[[1L]])
+  }
+  if (in_core_bands || !all(fields %in% v1_fields)) {
+    cli::cli_abort(c(
+      "Cannot use the {name} v1.1 schema for asset {.val {key}} on source item {.val {item$id}}.",
+      i = "Declare the matching schema on the source item or migrate its {name} metadata to v1.1 before retrying."
+    ))
+  }
+  return(v1_uri)
 }

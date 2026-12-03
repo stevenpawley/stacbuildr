@@ -27,15 +27,16 @@ suggests \code{"lidar"}, \code{"eopc"}, \code{"radar"}, \code{"sonar"}, and \cod
 other value is accepted with a warning.}
 
 \item{schemas}{(list, optional) A list of Schema objects created with
-\code{\link[=pc_schema]{pc_schema()}}, defining the dimensions/channels of the point cloud in
-order.}
+\code{\link[=pc_schema]{pc_schema()}}, or plain lists in the \code{pc:schemas} JSON form, defining the
+dimensions/channels of the point cloud in order.}
 
 \item{density}{(numeric, optional) The number of points per square unit
 area, in the units of the data's own coordinate reference system. Must be
 greater than or equal to 0.}
 
 \item{statistics}{(list, optional) A list of Stats objects created with
-\code{\link[=pc_statistic]{pc_statistic()}}, giving per-channel statistics.}
+\code{\link[=pc_statistic]{pc_statistic()}}, or plain lists in the \code{pc:statistics} JSON form, giving
+per-channel statistics.}
 
 \item{asset_key}{(character, optional) If provided, adds the point cloud
 fields to a specific asset rather than to the item properties. Useful when

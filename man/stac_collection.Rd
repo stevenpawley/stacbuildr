@@ -220,9 +220,9 @@ collection <- stac_collection(
     instruments = c("msi"),
     gsd = c(10, 20, 60),
     bands = list(
-      list(name = "B01", `eo:common_name` = "coastal"),
-      list(name = "B02", `eo:common_name` = "blue"),
-      list(name = "B03", `eo:common_name` = "green")
+      list(name = "B01", common_name = "coastal"),
+      list(name = "B02", common_name = "blue"),
+      list(name = "B03", common_name = "green")
     )
   )
 )

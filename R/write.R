@@ -8,12 +8,12 @@
 #'   or `stac_collection()`.
 #' @param path (character, required) Root directory path where the catalog should
 #'   be written. Will be created if it doesn't exist.
-#' @param catalog_type (character, optional) Link layout: 
+#' @param catalog_type (character, optional) Link layout:
 #'   - `"self-contained"` uses relative links without `self` links. This makes the
 #'     catalog portable because `self` has to refer to an absolute file path;
-#'   - `"relative"`  adds an absolute `self` link to the root. Identical to 
+#'   - `"relative"`  adds an absolute `self` link to the root. Identical to
 #'     `"self-contained"` except the root catalog gets one absolute `self` link
-#'     built from the `base_url`; 
+#'     built from the `base_url`;
 #'   - `"absolute"` uses absolute URLs throughout. This is where every link is a
 #'     full URL starting at `base_url`. Remote clients need absolute.
 #'   The latter two require `base_url`. Default is `"self-contained"`.
@@ -33,7 +33,10 @@
 #' links are regenerated for `catalog_type` and the output layout, so custom
 #' child or Item hrefs already in the catalog are not preserved.
 #'
-#' `write_stac()` writes JSON only; it does not copy or move asset files. See
+#' `write_stac()` writes JSON only; it does not copy or move asset files. Relative
+#' asset hrefs are interpreted relative to the new Item location and may no
+#' longer point to the original assets when a loaded tree is rewritten. Adjust
+#' the hrefs or arrange the asset files for the new layout before writing. See
 #' `vignette("stac-catalog")` for the complete writing model, directory layout,
 #' asset handling, and catalog-type comparison.
 #'
@@ -97,6 +100,8 @@ write_stac <- function(
     ))
   }
 
+  preflight_stac_output(catalog, path, overwrite)
+
   if (!dir.exists(path)) {
     dir.create(path, recursive = TRUE)
   }
@@ -112,7 +117,7 @@ write_stac <- function(
     is_root = TRUE,
     parent_href = NULL
   )
-  
+
   cli::cli_alert_success("STAC catalog written to {.file {path}}")
   return(invisible(path))
 }
@@ -259,6 +264,131 @@ check_path_segment <- function(id, what) {
 }
 
 
+stac_catalog_filename <- function(catalog) {
+  if (inherits(catalog, "stac_collection")) "collection.json" else "catalog.json"
+}
+
+
+stac_item_filename <- function(id) {
+  paste0(id, ".json")
+}
+
+
+# Check the entire layout before creating directories or opening any files.
+# An Item and a child can share a directory, but each JSON needs its own path,
+# and no JSON path can also serve as a directory.
+preflight_stac_output <- function(catalog, path, overwrite) {
+  rlang::check_string(path, allow_empty = FALSE)
+  planned <- new.env(parent = emptyenv())
+  checked_dirs <- new.env(parent = emptyenv())
+
+  collision <- function(path, detail) {
+    cli::cli_abort(
+      c("STAC output path collision at {.file {path}}.", i = detail),
+      class = "stac_write_path_collision"
+    )
+  }
+
+  claim <- function(path, kind) {
+    previous <- planned[[path]]
+    if (!is.null(previous)) {
+      if (kind != previous) {
+        collision(
+          path,
+          "The tree needs this path as both a file and a directory."
+        )
+      }
+      if (kind == "file") {
+        collision(path, "Multiple STAC objects would be written to this file.")
+      }
+    }
+    planned[[path]] <- kind
+  }
+
+  is_symlink <- function(path) {
+    isTRUE(nzchar(Sys.readlink(path), keepNA = TRUE))
+  }
+
+  check_dir <- function(dir) {
+    resolved <- checked_dirs[[dir]]
+    if (!is.null(resolved)) {
+      return(resolved)
+    }
+
+    if (dir.exists(dir)) {
+      resolved <- normalizePath(dir, winslash = "/", mustWork = TRUE)
+    } else {
+      parent <- dirname(dir)
+      if (identical(parent, dir)) {
+        collision(dir, "The output directory is not available.")
+      }
+      # Resolve the existing ancestor even when the output directory is new.
+      segment <- basename(dir)
+      parent <- check_dir(parent)
+      resolved <- switch(
+        segment,
+        "." = parent,
+        ".." = dirname(parent),
+        file.path(parent, segment)
+      )
+      if (dir.exists(resolved)) {
+        resolved <- normalizePath(resolved, winslash = "/", mustWork = TRUE)
+      } else if (file.exists(resolved) || is_symlink(resolved)) {
+        collision(
+          dir,
+          "An existing file or broken link blocks a required directory."
+        )
+      }
+    }
+
+    claim(resolved, "directory")
+    checked_dirs[[dir]] <- resolved
+    checked_dirs[[resolved]] <- resolved
+    return(resolved)
+  }
+
+  check_file <- function(file) {
+    if (dir.exists(file)) {
+      collision(file, "An existing directory blocks a required JSON file.")
+    }
+    on_disk <- file.exists(file)
+    if (!on_disk && is_symlink(file)) {
+      collision(file, "A broken link blocks a required JSON file.")
+    }
+
+    resolved <- if (on_disk) {
+      normalizePath(file, winslash = "/", mustWork = TRUE)
+    } else {
+      file
+    }
+    claim(resolved, "file")
+    if (on_disk && !overwrite) {
+      cli::cli_abort(
+        "File '{file}' already exists. Use overwrite = TRUE to replace."
+      )
+    }
+  }
+
+  visit <- function(catalog, dir) {
+    dir <- check_dir(dir)
+    check_file(file.path(dir, stac_catalog_filename(catalog)))
+
+    children <- attr(catalog, "stac_children")
+    for (id in names(children)) {
+      check_path_segment(id, "a child")
+      visit(children[[id]], file.path(dir, id))
+    }
+    for (item in attr(catalog, "stac_items")) {
+      check_path_segment(item$id, "an item")
+      item_dir <- check_dir(file.path(dir, item$id))
+      check_file(file.path(item_dir, stac_item_filename(item$id)))
+    }
+  }
+
+  visit(catalog, path.expand(path))
+}
+
+
 #' Recursively Write Catalog Structure
 #'
 #' @description
@@ -281,13 +411,8 @@ write_catalog_recursive <- function(
   parent_title = NULL,
   root_title = NULL
 ) {
-  # Get filename based on class of the object (catalog or collection)
-  catalog_file <- if (inherits(catalog, "stac_collection")) {
-    "collection.json"
-  } else {
-    "catalog.json"
-  }
-  
+  catalog_file <- stac_catalog_filename(catalog)
+
   # The root_href is:
   # - base_url/catalog.json for absolute
   # - ./catalog.json for relative and self-contained
@@ -300,7 +425,7 @@ write_catalog_recursive <- function(
       paste0("./", catalog_file)
     }
   } else if (catalog_type != "absolute") {
-    # for non-absolute catalog type, the children's href is ../ (repeated by depth) 
+    # for non-absolute catalog type, the children's href is ../ (repeated by depth)
     root_href <- paste0(strrep("../", depth), root_file)
   }
 
@@ -326,7 +451,6 @@ write_catalog_recursive <- function(
   if (!is.null(stored_children) && length(stored_children) > 0) {
     for (child_id in names(stored_children)) {
       child <- stored_children[[child_id]]
-      check_path_segment(child_id, "a child")
       child_path <- file.path(path, child_id)
       if (!dir.exists(child_path)) {
         dir.create(child_path, recursive = TRUE)
@@ -367,19 +491,19 @@ write_catalog_recursive <- function(
   # Links are rewritten
   if (!is.null(stored_items) && length(stored_items) > 0) {
     for (item in stored_items) {
-      check_path_segment(item$id, "an item")
       item_dir <- file.path(path, item$id)
 
       if (!dir.exists(item_dir)) {
         dir.create(item_dir, recursive = TRUE)
       }
 
-      item_file <- file.path(item_dir, paste0(item$id, ".json"))
+      item_filename <- stac_item_filename(item$id)
+      item_file <- file.path(item_dir, item_filename)
       if (catalog_type == "absolute") {
         item_base_url <- paste0(base_url, "/", item$id)
         item <- update_item_links(
           item,
-          paste0(item_base_url, "/", item$id, ".json"),
+          paste0(item_base_url, "/", item_filename),
           paste0(
             base_url,
             "/",
@@ -447,14 +571,11 @@ update_catalog_links <- function(
   parent_title = NULL,
   root_title = NULL
 ) {
-  # Choose filename based of object class
-  if (inherits(catalog, "stac_collection")) {
-    catalog_file <- "collection.json"
-  } else {
-    catalog_file <- "catalog.json"
-  }
+  catalog_file <- stac_catalog_filename(catalog)
 
-  self_href <- if (catalog_type == "absolute" || (catalog_type == "relative" && is_root)) {
+  self_href <- if (
+    catalog_type == "absolute" || (catalog_type == "relative" && is_root)
+  ) {
     paste0(base_url, "/", catalog_file)
   } else {
     NULL
@@ -466,18 +587,18 @@ update_catalog_links <- function(
     },
     catalog$links
   )
-  
+
   if (!is.null(self_href)) {
     catalog <- add_self_link(catalog, self_href)
   }
-  
+
   catalog$links <- Filter(
     function(x) {
       return(x$rel != "root")
     },
     catalog$links
   )
-  
+
   catalog <- add_root_link(catalog, root_href, title = root_title)
 
   if (!is_root && !is.null(parent_href)) {
@@ -489,36 +610,35 @@ update_catalog_links <- function(
     )
     catalog <- add_parent_link(catalog, parent_href, title = parent_title)
   }
-  
+
   stored_children <- attr(catalog, "stac_children")
   if (!is.null(stored_children) && length(stored_children) > 0) {
     attached_ids <- names(stored_children)
+    loaded_hrefs <- attr(catalog, "stac_loaded_child_hrefs") %||% character()
+    attached_hrefs <- unname(loaded_hrefs[intersect(attached_ids, names(loaded_hrefs))])
+    other_ids <- setdiff(attached_ids, names(loaded_hrefs))
     # Only remove child links for attached children; links to resources that
     # were never attached (e.g. read back from disk) are kept as-is.
     catalog$links <- Filter(
       function(x) {
-        return(!(
-          x$rel == "child" &&
-            stac_child_id_from_link(x) %in% attached_ids
-        ))
+        return(
+          !(x$rel == "child" &&
+            (x$href %in% attached_hrefs || stac_child_id_from_link(x) %in% other_ids))
+        )
       },
       catalog$links
     )
-    
+
     for (child_id in names(stored_children)) {
       child <- stored_children[[child_id]]
-      if (inherits(child, "stac_collection")) {
-        child_file <- "collection.json"
-      } else {
-        child_file <- "catalog.json"
-      }
-      
+      child_file <- stac_catalog_filename(child)
+
       if (catalog_type == "absolute") {
         child_href <- paste0(base_url, "/", child_id, "/", child_file)
       } else {
         child_href <- paste0("./", child_id, "/", child_file)
       }
-      
+
       catalog <- add_link(
         catalog,
         rel = "child",
@@ -528,9 +648,9 @@ update_catalog_links <- function(
       )
     }
   }
-  
+
   stored_items <- attr(catalog, "stac_items")
-  
+
   if (!is.null(stored_items) && length(stored_items) > 0) {
     attached_ids <- vapply(
       stored_items,
@@ -539,24 +659,28 @@ update_catalog_links <- function(
       },
       character(1)
     )
-    
+    loaded_hrefs <- attr(catalog, "stac_loaded_item_hrefs") %||% character()
+    attached_hrefs <- unname(loaded_hrefs[intersect(attached_ids, names(loaded_hrefs))])
+    other_ids <- setdiff(attached_ids, names(loaded_hrefs))
+
     # Only remove item links for attached items; links to resources that were
     # never attached (e.g. read back from disk) are kept as-is.
     catalog$links <- Filter(
       function(x) {
-        return(!(
-          x$rel == "item" &&
-            stac_id_from_link(x) %in% attached_ids
-        ))
+        return(
+          !(x$rel == "item" &&
+            (x$href %in% attached_hrefs || stac_id_from_link(x) %in% other_ids))
+        )
       },
       catalog$links
     )
-    
+
     for (item in stored_items) {
+      item_file <- stac_item_filename(item$id)
       if (catalog_type == "absolute") {
-        item_href <- paste0(base_url, "/", item$id, "/", item$id, ".json")
+        item_href <- paste0(base_url, "/", item$id, "/", item_file)
       } else {
-        item_href <- paste0("./", item$id, "/", item$id, ".json")
+        item_href <- paste0("./", item$id, "/", item_file)
       }
       catalog <- add_link(
         catalog,
@@ -902,10 +1026,35 @@ strip_stored_objects <- function(stac_obj) {
 #' @description
 #' Reads a STAC Catalog, Collection, or Item from a JSON file and returns the
 #' corresponding S3 object (`stac_catalog`, `stac_collection`, or `stac_item`).
-#' The returned object is fully usable with all package functions, completing
-#' the write/read round-trip.
+#' By default, follows local `child` and `item` links recursively and retains
+#' the linked objects in memory. Set `recursive = FALSE` to read one file only.
+#'
+#' @details
+#' Extension sub-objects such as bands and table columns are read as plain
+#' lists, without invoking their constructors. JSON arrays may be represented
+#' as R lists or vectors, so their R representation need not match the one used
+#' to create the file. Core objects, links, assets, and extents are reconstructed
+#' using package constructors and must satisfy their input checks.
+#' Unrecognized top-level fields are retained in the object's `extra_fields`.
+#'
+#' Relative links are resolved against the directory of the file containing
+#' them. Only `child` and `item` links are followed; links such as `root`,
+#' `parent`, and `self` are retained but not followed. Recursive reading fails
+#' for missing files, remote URLs, cycles, duplicate IDs under a parent, or
+#' links to an unexpected object type. Use `recursive = FALSE` to inspect a
+#' file without resolving its links. Loading a large tree can take substantial
+#' time and memory. Hrefs are treated as filesystem paths, not decoded URI
+#' references; percent-encoded paths and `file://` URLs are not supported.
+#'
+#' Writers serialize objects in the package's JSON format, not necessarily the
+#' original formatting or field order. Some optional empty fields are omitted,
+#' foreign members inside geometries and Collection extents are not retained,
+#' and [write_item()] reconciles an Item's collection field and link. Therefore
+#' reading and writing a file does not guarantee an identical file.
 #'
 #' @param file (character, required) Path to the STAC JSON file.
+#' @param recursive (logical) Follow local child and Item links recursively.
+#'   Default `TRUE`; use `FALSE` to read only `file`.
 #'
 #' @return An S3 object of class `stac_catalog`, `stac_collection`, or
 #'   `stac_item`, depending on the `type` field in the JSON.
@@ -917,9 +1066,25 @@ strip_stored_objects <- function(stac_obj) {
 #' }
 #'
 #' @export
-read_stac <- function(file) {
+read_stac <- function(file, recursive = TRUE) {
+  rlang::check_string(file, allow_empty = FALSE)
+  rlang::check_bool(recursive)
+  return(read_stac_node(file, recursive, character()))
+}
+
+read_stac_node <- function(file, recursive, ancestors) {
+  if (grepl("^[A-Za-z][A-Za-z0-9+.-]*://", file)) {
+    cli::cli_abort(c(
+      "Cannot read STAC URL {.val {file}}.",
+      "i" = "Reading currently supports local filesystem paths only."
+    ))
+  }
   if (!file.exists(file)) {
     cli::cli_abort("File not found: {file}")
+  }
+  canonical <- normalizePath(file, winslash = "/", mustWork = TRUE)
+  if (canonical %in% ancestors) {
+    cli::cli_abort("Cycle detected while following STAC link: {.file {file}}.")
   }
 
   parsed <- jsonlite::fromJSON(file, simplifyVector = FALSE)
@@ -928,7 +1093,7 @@ read_stac <- function(file) {
     cli::cli_abort("Invalid STAC file: missing 'type' field")
   }
 
-  return(switch(
+  object <- switch(
     parsed$type,
     "Feature" = parse_stac_item(parsed),
     "Catalog" = parse_stac_catalog(parsed),
@@ -937,7 +1102,46 @@ read_stac <- function(file) {
       cli::cli_warn("Unknown STAC type: {parsed$type}")
       parsed
     }
-  ))
+  )
+  if (!recursive || !inherits(object, "stac_catalog")) {
+    return(object)
+  }
+
+  ancestors <- c(ancestors, canonical)
+  base_path <- dirname(file)
+  for (rel in c("child", "item")) {
+    links <- Filter(function(link) identical(link$rel, rel), object$links)
+    if (length(links) == 0L) next
+
+    loaded <- lapply(links, function(link) {
+      href <- link$href
+      path <- if (is_absolute_local_path(href) ||
+                  grepl("^[A-Za-z][A-Za-z0-9+.-]*://", href)) {
+        href
+      } else {
+        file.path(base_path, href)
+      }
+      result <- read_stac_node(path, TRUE, ancestors)
+      expected <- if (rel == "child") "stac_catalog" else "stac_item"
+      if (!inherits(result, expected)) {
+        cli::cli_abort("STAC {.val {rel}} link {.val {href}} does not point to a {expected}.")
+      }
+      return(result)
+    })
+    ids <- vapply(loaded, function(x) x$id, character(1))
+    if (anyDuplicated(ids)) {
+      cli::cli_abort("Duplicate {rel} IDs under STAC catalog {.val {object$id}}: {.val {unique(ids[duplicated(ids)])}}.")
+    }
+    hrefs <- stats::setNames(vapply(links, function(x) x$href, character(1)), ids)
+    if (rel == "child") {
+      attr(object, "stac_children") <- stats::setNames(loaded, ids)
+      attr(object, "stac_loaded_child_hrefs") <- hrefs
+    } else {
+      attr(object, "stac_items") <- loaded
+      attr(object, "stac_loaded_item_hrefs") <- hrefs
+    }
+  }
+  return(object)
 }
 
 
@@ -945,11 +1149,13 @@ read_stac <- function(file) {
 #'
 #' @noRd
 parse_stac_item <- function(parsed) {
-  props <- parsed$properties %||% list()
+  # A JSON array of scalars parses as a list of length-1 values while the
+  # writers hold such fields as vectors, so flatten them back: the read model
+  # then matches the built model, and re-writing the item reproduces the file.
+  props <- flatten_json_scalars(parsed$properties) %||% list()
 
-  # Extract datetime fields for the constructor's validation, but leave them
-  # in `props` as well: assigning an existing key keeps its position, so the
-  # written JSON preserves the original property order
+  # Do not pass the range as constructor arguments when datetime is present:
+  # stac_item() otherwise replaces the instant with NULL.
   dt <- props$datetime
   start_dt <- props$start_datetime
   end_dt <- props$end_datetime
@@ -961,8 +1167,8 @@ parse_stac_item <- function(parsed) {
     geometry = flatten_json_scalars(parsed$geometry),
     bbox = if (!is.null(parsed$bbox)) unlist(parsed$bbox) else NULL,
     datetime = dt,
-    start_datetime = start_dt,
-    end_datetime = end_dt,
+    start_datetime = if (is.null(dt)) start_dt else NULL,
+    end_datetime = if (is.null(dt)) end_dt else NULL,
     properties = props,
     assets = parsed$assets %||% list(),
     links = parsed$links %||% list(),
@@ -975,9 +1181,14 @@ parse_stac_item <- function(parsed) {
     collection = parsed$collection
   )
 
-  # JSON carries no S3 classes, so rebuild the extension objects (bands,
-  # table:columns, ...) that the writers serialised from them
-  return(restore_read_classes(item))
+  # Preserve the original property values, including datetime spelling and nulls.
+  item$properties <- props
+  known <- c(
+    "type", "stac_version", "id", "geometry", "bbox", "properties", "links",
+    "assets", "stac_extensions", "collection"
+  )
+  item$extra_fields <- parsed[setdiff(names(parsed), known)]
+  return(item)
 }
 
 
@@ -1091,9 +1302,7 @@ parse_stac_collection <- function(parsed) {
     )
   )
 
-  # JSON carries no S3 classes, so rebuild the extension objects that the
-  # writers serialised from them (in assets and item_assets)
-  return(restore_read_classes(collection))
+  return(collection)
 }
 
 
@@ -1101,7 +1310,7 @@ parse_stac_collection <- function(parsed) {
 #'
 #' @description
 #' Retrieves the stored child catalogs/collections from a catalog object.
-#' When children are not in memory (e.g. after `read_stac()`), set
+#' When children are not in memory (e.g. after `read_stac(recursive = FALSE)`), set
 #' `resolve = TRUE` to follow the `child` links and load them from disk.
 #'
 #' @param catalog A STAC Catalog or Collection object.
@@ -1119,7 +1328,7 @@ parse_stac_collection <- function(parsed) {
 #' children <- get_children(catalog)
 #'
 #' # After read_stac(), follow links from disk
-#' catalog <- read_stac("path/to/catalog.json")
+#' catalog <- read_stac("path/to/catalog.json", recursive = FALSE)
 #' children <- get_children(catalog, resolve = TRUE, base_path = "path/to")
 #' names(children)
 #' }
@@ -1147,7 +1356,7 @@ get_children <- function(catalog, resolve = FALSE, base_path = ".") {
     if (!grepl("^https?://", href) && !startsWith(href, "/")) {
       href <- file.path(base_path, href)
     }
-    return(read_stac(href))
+    return(read_stac(href, recursive = FALSE))
   })
   ids <- vapply(
     children,
@@ -1166,7 +1375,7 @@ get_children <- function(catalog, resolve = FALSE, base_path = ".") {
 #' Retrieves complete Item objects retained in the internal `"stac_items"`
 #' attribute of a catalog or collection. The catalog's `links` property contains
 #' only links to those Items, not the Items themselves.
-#' When items are not in memory (e.g. after `read_stac()`), set
+#' When items are not in memory (e.g. after `read_stac(recursive = FALSE)`), set
 #' `resolve = TRUE` to follow the `item` links and load them from disk.
 #'
 #' @param catalog A STAC Catalog or Collection object.
@@ -1184,7 +1393,7 @@ get_children <- function(catalog, resolve = FALSE, base_path = ".") {
 #' items <- get_items(collection)
 #'
 #' # After read_stac(), follow links from disk
-#' collection <- read_stac("path/to/collection.json")
+#' collection <- read_stac("path/to/collection.json", recursive = FALSE)
 #' items <- get_items(collection, resolve = TRUE, base_path = "path/to")
 #' length(items)
 #' }

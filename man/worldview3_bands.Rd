@@ -11,7 +11,8 @@ A list of EO band objects representing WorldView-3 bands.
 }
 \description{
 Helper function to create standard band definitions for WorldView-3
-sensors.
+sensors. Bands outside the EO common-name spectral ranges retain their
+provider band name and wavelengths but omit \code{common_name}.
 }
 \examples{
 bands <- worldview3_bands()
