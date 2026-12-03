@@ -28,6 +28,101 @@ test_that("raster_band stores all optional fields", {
   expect_equal(band$bits_per_sample, 16L)
 })
 
+test_that("raster_band normalizes scalar nodata values for Raster 1.1", {
+  expect_identical(raster_band(nodata = -9999L)[["nodata"]], -9999L)
+  expect_null(raster_band(nodata = NULL)[["nodata"]])
+  expect_identical(raster_band(nodata = NaN)$nodata, "nan")
+  expect_identical(raster_band(nodata = Inf)$nodata, "inf")
+  expect_identical(raster_band(nodata = -Inf)$nodata, "-inf")
+  for (sentinel in c("nan", "inf", "-inf")) {
+    expect_identical(raster_band(nodata = sentinel)$nodata, sentinel)
+  }
+})
+
+test_that("raster_band rejects invalid nodata and data_type values", {
+  for (value in list(
+    NA,
+    NA_real_,
+    NA_character_,
+    TRUE,
+    1i,
+    numeric(),
+    c(1, 2),
+    list(0),
+    matrix(0),
+    "NaN",
+    "-9999"
+  )) {
+    expect_condition(
+      raster_band(nodata = value),
+      "nodata",
+      class = "rlang_error"
+    )
+  }
+  for (value in c("", "not_a_type")) {
+    expect_condition(
+      raster_band(data_type = value),
+      "data_type",
+      class = "rlang_error"
+    )
+  }
+  expect_identical(raster_band(data_type = "other")$data_type, "other")
+})
+
+test_that("raster constructors reject nonfinite numbers outside nodata", {
+  expect_condition(raster_band(scale = Inf), "scale", class = "rlang_error")
+  expect_condition(raster_band(offset = -Inf), "offset", class = "rlang_error")
+  expect_condition(
+    raster_band(spatial_resolution = Inf),
+    "spatial_resolution",
+    class = "rlang_error"
+  )
+  expect_condition(
+    raster_band(scale = matrix(1)),
+    "scale",
+    class = "rlang_error"
+  )
+  expect_condition(
+    raster_statistics(minimum = -Inf),
+    "minimum",
+    class = "rlang_error"
+  )
+  expect_condition(
+    raster_histogram(3, 0, Inf, 1:3),
+    "max",
+    class = "rlang_error"
+  )
+  expect_condition(
+    raster_histogram(3, 0, 1, c(1, 2, Inf)),
+    "buckets",
+    class = "rlang_error"
+  )
+})
+
+test_that("raster statistics are nonempty and histograms have at least three buckets", {
+  expect_condition(
+    raster_statistics(),
+    "at least one statistic",
+    class = "rlang_error"
+  )
+  expect_condition(
+    raster_band(statistics = list()),
+    "at least one statistic",
+    class = "rlang_error"
+  )
+  for (count in 0:2) {
+    expect_condition(
+      raster_histogram(count, 0, 1, seq_len(count)),
+      "at least three buckets",
+      class = "rlang_error"
+    )
+  }
+  expect_identical(
+    raster_histogram(3, 0, 1, c(1, 2, 2^31))$buckets,
+    c(1, 2, 2^31)
+  )
+})
+
 
 # --- add_raster_extension() ---
 make_item <- function() {
@@ -74,6 +169,63 @@ test_that("add_raster_extension writes bands to a named asset", {
 
   expect_length(item$assets$B4$extra_fields$`raster:bands`, 1L)
   expect_null(item$properties$`raster:bands`)
+})
+
+test_that("plain raster bands are normalized without introducing defaults", {
+  item <- make_item() |>
+    add_raster_extension(
+      bands = list(
+        first = list(
+          nodata = NaN,
+          offset = NULL,
+          histogram = list(
+            count = 3,
+            min = 0,
+            max = 1,
+            buckets = list(1, 2, 3)
+          ),
+          data_typ = "extension field"
+        ),
+        second = list(scale = NULL, offset = NULL, custom = "extra")
+      ),
+      asset_key = "B4"
+    )
+
+  parsed <- jsonlite::fromJSON(
+    jsonlite::toJSON(as.list(item), auto_unbox = TRUE),
+    simplifyVector = FALSE
+  )
+  bands <- parsed$assets$B4$`raster:bands`
+  expect_null(names(bands))
+  expect_named(bands[[1]], c("nodata", "histogram", "data_typ"))
+  expect_identical(bands[[1]]$nodata, "nan")
+  expect_identical(bands[[1]]$histogram$buckets, as.list(1:3))
+  expect_identical(bands[[1]]$data_typ, "extension field")
+  expect_identical(bands[[2]], list(custom = "extra"))
+})
+
+test_that("add_raster_extension rejects empty raster arrays and bands", {
+  expect_condition(
+    add_raster_extension(make_item(), bands = list(), asset_key = "B4"),
+    "at least one raster band",
+    class = "rlang_error"
+  )
+  for (band in list(list(), list(scale = NULL))) {
+    expect_condition(
+      add_raster_extension(make_item(), bands = list(band), asset_key = "B4"),
+      "at least one field",
+      class = "rlang_error"
+    )
+  }
+  expect_condition(
+    add_raster_extension(
+      make_item(),
+      bands = list(list(nodata = list(0))),
+      asset_key = "B4"
+    ),
+    "nodata",
+    class = "rlang_error"
+  )
 })
 
 test_that("add_raster_extension errors on unknown asset_key", {

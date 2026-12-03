@@ -10,7 +10,8 @@
 \item{...}{Ignored.}
 
 \item{resolve}{(logical) When the Items are not held in memory — as after
-\code{\link[=read_stac]{read_stac()}} — read each one from its \code{item} link. Default \code{FALSE}.}
+\code{read_stac(recursive = FALSE)} — read each one from its \code{item} link.
+Default \code{FALSE}.}
 
 \item{base_path}{(character) Directory that relative item hrefs are resolved
 against when \code{resolve = TRUE}. Default \code{"."}.}

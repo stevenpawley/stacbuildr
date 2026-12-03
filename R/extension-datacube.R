@@ -172,7 +172,9 @@ validate_cube_named_list <- function(x, arg_name, constructor, what) {
   if (any(duplicated(nms))) {
     cli::cli_abort("'{arg_name}' must not contain duplicate names")
   }
-  return(validate_extension_objects(x, constructor, arg_name, what))
+  return(validate_extension_objects(
+    x, constructor, arg_name, what, preserve_names = TRUE
+  ))
 }
 
 
@@ -284,7 +286,9 @@ cube_dimension <- function(
   rlang::check_string(type, arg = "type")
   extra_fields <- list(...)
 
-  values <- if (is.null(values)) NULL else unlist(values, use.names = FALSE)
+  if (is.list(values) && !is.null(names(values))) {
+    cli::cli_abort("'values' must be an array, not a named object")
+  }
   reference_system <- if (type %in% c("spatial", "geometry")) {
     reference_system
   } else {
@@ -433,7 +437,9 @@ cube_variable <- function(
   }
   check_character_vector(dimensions, "dimensions")
   extra_fields <- list(...)
-  values <- if (is.null(values)) NULL else unlist(values, use.names = FALSE)
+  if (is.list(values) && !is.null(names(values))) {
+    cli::cli_abort("'values' must be an array, not a named object")
+  }
 
   # Return the plain JSON form: array-typed fields (dimensions, values) stay
   # arrays even when they hold a single value. NULL fields are dropped.

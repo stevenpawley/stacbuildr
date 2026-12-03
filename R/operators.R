@@ -61,7 +61,7 @@ as_json_array <- function(x) {
   if (is.list(x)) {
     return(x)
   }
-  return(as.list(x))
+  return(unname(as.list(x)))
 }
 
 

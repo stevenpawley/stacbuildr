@@ -35,7 +35,7 @@ test_that("extension constructors return plain lists, not S3 objects", {
     eo_band = eo_band(name = "B4", common_name = "red"),
     raster_band = raster_band(data_type = "uint16"),
     raster_statistics = raster_statistics(minimum = 0, maximum = 1),
-    raster_histogram = raster_histogram(count = 1, min = 0, max = 1, buckets = 1),
+    raster_histogram = raster_histogram(count = 3, min = 0, max = 1, buckets = c(1, 2, 3)),
     classification_class = classification_class(value = 1, name = "water"),
     classification_bitfield = classification_bitfield(
       offset = 2,
@@ -101,7 +101,7 @@ test_that("extension sub-objects stay plain inside S3 objects", {
   band <- raster_band(
     data_type = "uint16",
     statistics = raster_statistics(minimum = 1, maximum = 10),
-    histogram = raster_histogram(count = 2, min = 0, max = 1, buckets = c(1, 2))
+    histogram = raster_histogram(count = 3, min = 0, max = 1, buckets = c(1, 2, 3))
   )
   expect_type(band$statistics, "list")
   expect_false(inherits(band$statistics, "stac_object"))

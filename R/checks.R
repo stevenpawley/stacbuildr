@@ -193,21 +193,19 @@ is_stac_datetime <- function(x) {
   )
 }
 
-# Parse an RFC 3339 UTC timestamp to seconds since the epoch.
-# Returns NA_real_ for invalid input.  Only "Z"/"+00:00" offsets are
-# accepted by is_stac_datetime(), so no offset arithmetic is needed.
+# Build an exact comparison key for a validated UTC timestamp (NA if invalid).
+# Both accepted offsets ("Z" and "+00:00") denote UTC, so compare calendar
+# fields directly. Keeping second 60 distinct places it after 59 and before
+# the next minute. numeric_version() compares integer components in order,
+# treating missing trailing components as zeros. One component per fractional
+# digit preserves arbitrary precision and makes, for example, .1 equal .100.
 parse_stac_datetime <- function(x) {
   if (!is_stac_datetime(x)) {
-    return(NA_real_)
+    return(numeric_version(NA_character_))
   }
   m <- regmatches(x, regexec(stac_datetime_pattern, x))[[1]]
-  stamp <- glue::glue(
-    "{stac_fmt_pad(as.integer(m[2]), 4L)}-{stac_fmt_pad(as.integer(m[3]))}-",
-    "{stac_fmt_pad(as.integer(m[4]))} ",
-    "{stac_fmt_pad(as.integer(m[5]))}:{stac_fmt_pad(as.integer(m[6]))}:",
-    "{stac_fmt_pad(min(as.integer(m[7]), 59L))}"
-  )
-  return(as.numeric(as.POSIXct(stamp, tz = "UTC")))
+  fraction_digits <- strsplit(substring(m[8], 2L), "", fixed = TRUE)[[1]]
+  return(numeric_version(paste(c(m[2:7], fraction_digits), collapse = ".")))
 }
 
 # Coerce a datetime-ish value to the canonical STAC form: an RFC 3339 UTC

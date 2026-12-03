@@ -537,7 +537,13 @@ scenarios[["add_eo_extension_bands_props"]] <- function() {
     eo_band(name = "B4", common_name = "red", center_wavelength = 0.665, full_width_half_max = 0.038),
     eo_band(name = "B3", common_name = "green", center_wavelength = 0.560, full_width_half_max = 0.043)
   )
-  add_eo_extension(mk_point_item(), bands = bands, cloud_cover = 5.2)
+  # EO v1.1 requires an asset with bands before adding an Item-level summary.
+  # The Python fixture has no asset, so the report will flag this difference
+  # while still comparing the Item-level bands and cloud cover.
+  item <- add_asset(mk_point_item(), key = "visual", href = "https://example.com/LC08_visual.tif",
+                    type = "image/tiff; application=geotiff", roles = c("data"))
+  item <- add_eo_extension(item, bands = bands, asset_key = "visual")
+  add_eo_extension(item, bands = bands, cloud_cover = 5.2)
 }
 
 scenarios[["add_eo_extension_bands_asset"]] <- function() {
@@ -1212,6 +1218,7 @@ NOTES <- c(
   item_from_terra_wgs84 = "proj:wkt2 ignored (not emitted for EPSG:4326 anyway)"
 )
 ANNOTATIONS <- c(
+  add_eo_extension_bands_props = "R fixture includes an asset with EO bands required by v1.1; Python's Item-level summary fixture has no asset",
   add_link_catalog = "pystac auto-adds a `root` link when a `self` link is set on a Catalog; stacbuildr's add_self_link/add_link does not",
   add_self_link_root_link = "pystac auto-adds a `root` link when `self` is set; stacbuildr does not",
   stac_catalog_full = "pystac auto-adds `root` link (with catalog title) when `self` link present; stacbuildr keeps only the explicit links",

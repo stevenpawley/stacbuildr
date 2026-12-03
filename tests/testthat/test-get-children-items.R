@@ -115,7 +115,7 @@ test_that("get_children with resolve = TRUE returns collections after round-trip
   on.exit(unlink(dir, recursive = TRUE))
   write_stac(tree$catalog, dir)
 
-  restored <- read_stac(file.path(dir, "catalog.json"))
+  restored <- read_stac(file.path(dir, "catalog.json"), recursive = FALSE)
   children <- get_children(restored, resolve = TRUE, base_path = dir)
 
   expect_type(children, "list")
@@ -133,7 +133,7 @@ test_that("get_items with resolve = TRUE returns items after round-trip", {
   write_stac(tree$catalog, dir)
 
   collection_path <- file.path(dir, "elevation")
-  collection <- read_stac(file.path(collection_path, "collection.json"))
+  collection <- read_stac(file.path(collection_path, "collection.json"), recursive = FALSE)
   items <- get_items(collection, resolve = TRUE, base_path = collection_path)
 
   expect_type(items, "list")
@@ -151,7 +151,7 @@ test_that("resolved item contains the expected asset after round-trip", {
   write_stac(tree$catalog, dir)
 
   collection_path <- file.path(dir, "elevation")
-  collection <- read_stac(file.path(collection_path, "collection.json"))
+  collection <- read_stac(file.path(collection_path, "collection.json"), recursive = FALSE)
   items <- get_items(collection, resolve = TRUE, base_path = collection_path)
 
   expect_true("dem" %in% names(items[[1]]$assets))
@@ -166,7 +166,7 @@ test_that("get_children returns NULL without resolve after round-trip", {
   on.exit(unlink(dir, recursive = TRUE))
   write_stac(tree$catalog, dir)
 
-  restored <- read_stac(file.path(dir, "catalog.json"))
+  restored <- read_stac(file.path(dir, "catalog.json"), recursive = FALSE)
   expect_null(get_children(restored))
 })
 
@@ -178,6 +178,6 @@ test_that("get_items returns NULL without resolve after round-trip", {
   write_stac(tree$catalog, dir)
 
   collection_path <- file.path(dir, "elevation")
-  collection <- read_stac(file.path(collection_path, "collection.json"))
+  collection <- read_stac(file.path(collection_path, "collection.json"), recursive = FALSE)
   expect_null(get_items(collection))
 })

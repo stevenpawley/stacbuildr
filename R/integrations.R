@@ -38,6 +38,9 @@
 #' uses a different CRS, the geometry will be reprojected automatically when
 #' `reproject_to_wgs84 = TRUE`.
 #'
+#' Raster band nodata values are read from local source files when their
+#' original band indices can be determined. Otherwise, nodata is omitted.
+#'
 #' @return A STAC Item object with the raster metadata.
 #'
 #' @examples
@@ -138,14 +141,6 @@ item_from_terra <- function(
       type = get_media_type(media_file),
       roles = asset_roles
     )
-
-    # Add nodata for file-backed rasters
-    if (has_local) {
-      nodata_val <- gdal_nodata(src[1])
-      if (!is.null(nodata_val)) {
-        item$assets[[asset_key]]$extra_fields[["nodata"]] <- nodata_val
-      }
-    }
   }
 
   # Add any additional assets
@@ -165,32 +160,29 @@ item_from_terra <- function(
 
   # Extract and add band information. raster:bands lives on an asset, so it
   # needs the main asset to have been added via `href`.
-  if (add_raster_bands || add_eo_bands) {
-    bands <- bands_from_terra(
-      terra_obj,
-      calculate_statistics = calculate_statistics
-    )
-
-    if (add_raster_bands) {
-      if (is.null(href)) {
-        cli::cli_warn(c(
-          "Cannot add raster bands: {.arg href} was not provided.",
-          i = "{.field raster:bands} is defined on assets, so the raster must be attached to the item."
-        ))
-      } else {
-        item <- add_raster_extension(
-          item,
-          bands = bands,
-          asset_key = asset_key
-        )
-      }
-    }
-
-    if (add_eo_bands) {
-      cli::cli_warn(
-        "EO extension requires wavelength metadata not available in raster data"
+  if (add_raster_bands) {
+    if (is.null(href)) {
+      cli::cli_warn(c(
+        "Cannot add raster bands: {.arg href} was not provided.",
+        i = "{.field raster:bands} is defined on assets, so the raster must be attached to the item."
+      ))
+    } else {
+      bands <- bands_from_terra(
+        terra_obj,
+        calculate_statistics = calculate_statistics
+      )
+      item <- add_raster_extension(
+        item,
+        bands = bands,
+        asset_key = asset_key
       )
     }
+  }
+
+  if (add_eo_bands) {
+    cli::cli_warn(
+      "EO extension requires wavelength metadata not available in raster data"
+    )
   }
 
   # Add projection extension if CRS is not WGS84
@@ -272,9 +264,10 @@ item_from_sf <- function(
     sf_obj <- sf::st_transform(sf_obj, 4326)
   }
 
-  # Extract geometry and bbox
-  geom_geojson <- geometry_from_sf(sf_obj)
-  bbox_vec <- bbox_from_sf(sf_obj)
+  # Use the same unioned geometry for both the footprint and its bbox.
+  geom <- stac_sfc_from_sf(sf_obj)
+  geom_geojson <- stac_geometry_from_sfc(geom)
+  bbox_vec <- bbox_from_sf(geom)
 
   # Create item
   item <- stac_item(
@@ -327,13 +320,10 @@ geometry_from_sf <- function(sf_obj) {
     cli::cli_abort("Package 'sf' is required")
   }
 
-  if (!requireNamespace("geojsonsf", quietly = TRUE)) {
-    cli::cli_abort(c(
-      "Package 'geojsonsf' is required.",
-      "i" = "Install with: install.packages('geojsonsf')"
-    ))
-  }
+  return(stac_geometry_from_sfc(stac_sfc_from_sf(sf_obj)))
+}
 
+stac_sfc_from_sf <- function(sf_obj) {
   # Drop the attribute columns up front. sf_geojson(atomise = TRUE) only omits
   # the Feature wrapper for an sf object that has no attributes; given one that
   # does, it returns a whole Feature (properties included), which is not a
@@ -358,6 +348,16 @@ geometry_from_sf <- function(sf_obj) {
       sf::st_geometrycollection(geom),
       crs = sf::st_crs(geom)
     )
+  }
+  return(geom)
+}
+
+stac_geometry_from_sfc <- function(geom) {
+  if (!requireNamespace("geojsonsf", quietly = TRUE)) {
+    cli::cli_abort(c(
+      "Package 'geojsonsf' is required.",
+      "i" = "Install with: install.packages('geojsonsf')"
+    ))
   }
 
   geojson_str <- geojsonsf::sfc_geojson(geom)
@@ -729,12 +729,23 @@ extent_from_items <- function(items) {
     cli::cli_abort("No datetime information found in items")
   }
 
-  # Calculate temporal extent
-  temporal_start <- min(datetimes)
-  temporal_end <- max(datetimes)
+  # Compare exact datetime keys, keeping the first original string on ties.
+  temporal_start <- temporal_end <- datetimes[[1L]]
+  start_key <- end_key <- parse_stac_datetime(temporal_start)
+  for (datetime in datetimes[-1L]) {
+    key <- parse_stac_datetime(datetime)
+    if (key < start_key) {
+      temporal_start <- datetime
+      start_key <- key
+    }
+    if (key > end_key) {
+      temporal_end <- datetime
+      end_key <- key
+    }
+  }
 
-  # If all datetimes are the same, use NULL for end (ongoing)
-  if (temporal_start == temporal_end) {
+  # If all datetimes denote the same instant, use NULL for end (ongoing).
+  if (start_key == end_key) {
     temporal_end <- NULL
   }
 
@@ -787,10 +798,12 @@ bands_from_terra <- function(
     character(1)
   )
 
+  nodata <- terra_band_nodata(terra_obj, n_bands)
   bands <- vector("list", n_bands)
 
   for (i in seq_len(n_bands)) {
     band <- raster_band(
+      nodata = nodata[[i]],
       data_type = data_types[[i]],
       spatial_resolution = spatial_resolution
     )
@@ -840,35 +853,83 @@ terra_dtype <- function(dt) {
 }
 
 
-#' Extract the NoData Value from a File Using GDAL
-#'
-#' @noRd
-gdal_nodata <- function(file) {
-  if (!file.exists(file)) {
+# terra's layer order may differ from the on-disk band order, even for a
+# single source. Do not infer band IDs from layer positions or names.
+terra_band_nodata <- function(terra_obj, n_bands) {
+  nodata <- vector("list", n_bands)
+  layers <- tryCatch(
+    terra::sources(terra_obj, bands = TRUE),
+    error = \(e) NULL
+  )
+  if (
+    !is.data.frame(layers) ||
+      nrow(layers) != n_bands ||
+      !is.character(layers[["source"]]) ||
+      !is.numeric(layers[["bands"]])
+  ) {
+    # Older terra versions may not expose the layer-to-band mapping.
+    return(nodata)
+  }
+
+  source <- layers[["source"]]
+  band <- layers[["bands"]]
+  # Do not probe remote or non-file GDAL sources for optional metadata.
+  local <- file.exists(source) & is.finite(band) & band >= 1 & band == trunc(band)
+
+  for (idx in split(which(local), source[local])) {
+    vals <- gdal_band_nodata(source[idx[1L]])
+    nodata[idx] <- vals[band[idx]]
+  }
+  return(nodata)
+}
+
+gdal_band_nodata <- function(file) {
+  bands <- tryCatch(
+    {
+      info <- suppressWarnings(sf::gdal_utils(
+        "info",
+        source = file,
+        options = "-json",
+        quiet = TRUE
+      ))
+      jsonlite::fromJSON(
+        info,
+        simplifyVector = FALSE,
+        # Do not round integer sentinels that cannot be represented as doubles.
+        bigint_as_char = TRUE
+      )[["bands"]]
+    },
+    error = \(e) NULL
+  )
+  # Check the explicit band IDs before using them as positions in the list.
+  if (
+    !is.list(bands) ||
+      !all(vapply(bands, is.list, logical(1))) ||
+      !identical(lapply(bands, \(b) b[["band"]]), as.list(seq_along(bands)))
+  ) {
+    return(list())
+  }
+  return(lapply(bands, \(b) gdal_nodata_value(b[["noDataValue"]])))
+}
+
+gdal_nodata_value <- function(value) {
+  if (length(value) != 1L) {
     return(NULL)
   }
-  return(tryCatch(
-    {
-      info <- sf::gdal_utils("info", source = file, quiet = TRUE)
-      # Capture only the value token. TRE does not treat \n/\r inside a
-      # character class as newline/carriage-return escapes, so the previous
-      # "[^\\n\\r]+" swallowed the rest of the gdalinfo output, as.numeric()
-      # returned NA, and the asset serialised as the string "NA" instead of a
-      # number. \S+ with perl = TRUE stops at the first whitespace.
-      m <- regmatches(info, regexpr("NoData Value=(\\S+)", info, perl = TRUE))
-      if (length(m) == 0) {
-        return(NULL)
-      }
-      val <- as.numeric(sub("NoData Value=", "", m[[1]]))
-      # "nan" (float rasters) is not representable as a JSON number, so treat
-      # it as no usable nodata rather than emitting an invalid value
-      if (!is.finite(val)) {
-        return(NULL)
-      }
-      return(val)
-    },
-    error = function(e) {
-      return(NULL)
-    }
-  ))
+  if (is.numeric(value) && is.finite(value)) {
+    return(value)
+  }
+  # GDAL encodes nonfinite values as strings; use the Raster v1.1 spellings.
+  if (is.character(value)) {
+    return(switch(
+      tolower(value),
+      nan = "nan",
+      inf = "inf",
+      infinity = "inf",
+      "-inf" = "-inf",
+      "-infinity" = "-inf",
+      NULL
+    ))
+  }
+  return(NULL)
 }

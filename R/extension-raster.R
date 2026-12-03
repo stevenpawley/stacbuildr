@@ -140,13 +140,21 @@ add_raster_extension <- function(item, bands, asset_key) {
     ))
   }
   item <- add_stac_extension(item, "raster")
-  return(attach_bands(
+  item <- attach_bands(
     item,
     bands,
     asset_key = asset_key,
     field = "raster:bands",
     constructor = raster_band
-  ))
+  )
+  bands <- item$assets[[asset_key]]$extra_fields[["raster:bands"]]
+  if (length(bands) == 0L) {
+    cli::cli_abort("{.arg bands} must contain at least one raster band.")
+  }
+  if (any(lengths(bands) == 0L)) {
+    cli::cli_abort("A raster band must contain at least one field.")
+  }
+  return(item)
 }
 
 # raster_band ----
@@ -159,9 +167,9 @@ add_raster_extension <- function(item, bands, asset_key) {
 #' `raster_band()` validates and returns a plain list used as an entry in the
 #' `raster:bands` array, carrying the Raster extension's fields
 #'
-#' @param nodata (numeric or NULL, optional) Pixel value(s) that should be
-#'   interpreted as "no data". Can be a single value or vector of values. Common
-#'   values: 0, -9999, NaN.
+#' @param nodata (optional) A single numeric nodata value, one of the strings
+#'   `"nan"`, `"inf"`, or `"-inf"`, or `NULL` to omit the field. R's `NaN`,
+#'   `Inf`, and `-Inf` are converted to the corresponding strings.
 #' @param data_type (character, optional) Data type of the band. Must be one of:
 #'   "int8", "int16", "int32", "int64", "uint8", "uint16", "uint32", "uint64",
 #'   "float16", "float32", "float64", "cint16", "cint32", "cfloat32",
@@ -207,12 +215,11 @@ raster_band <- function(
 ) {
   extra_fields <- list(...)
 
-  if (!is.null(nodata) && !is.numeric(nodata)) {
-    cli::cli_abort("{.arg nodata} must be NULL or numeric.")
-  }
+  nodata <- normalize_raster_nodata(nodata)
 
   rlang::check_string(data_type, arg = "data_type", allow_null = TRUE)
-  if (!is.null(data_type) && nzchar(data_type)) {
+  data_type <- raster_scalar(data_type)
+  if (!is.null(data_type)) {
     valid_types <- c(
       "int8",
       "int16",
@@ -232,49 +239,127 @@ raster_band <- function(
       "other"
     )
     if (!data_type %in% valid_types) {
-      cli::cli_warn(c(
-        "'{data_type}' is not a standard data type.",
+      cli::cli_abort(c(
+        "{.arg data_type} must be a Raster Extension data type.",
         i = "Valid types: {paste(valid_types, collapse = ', ')}"
       ))
     }
   }
 
   rlang::check_string(unit, arg = "unit", allow_null = TRUE)
+  unit <- raster_scalar(unit)
   statistics <- as_raster_statistics(statistics)
 
-  rlang::check_string(sampling, arg = "sampling", allow_null = TRUE, allow_empty = FALSE)
+  rlang::check_string(
+    sampling,
+    arg = "sampling",
+    allow_null = TRUE,
+    allow_empty = FALSE
+  )
+  sampling <- raster_scalar(sampling)
   if (!is.null(sampling) && !sampling %in% c("area", "point")) {
     cli::cli_abort("'sampling' must be either 'area' or 'point'")
   }
 
-  rlang::check_number_whole(bits_per_sample, arg = "bits_per_sample", allow_null = TRUE, min = 1)
-  if (!is.null(bits_per_sample)) bits_per_sample <- as.integer(bits_per_sample)
-
-  rlang::check_number_decimal(spatial_resolution, arg = "spatial_resolution", allow_null = TRUE)
+  bits_per_sample <- raster_number(bits_per_sample, whole = TRUE, min = 1)
+  spatial_resolution <- raster_number(spatial_resolution)
   if (!is.null(spatial_resolution) && spatial_resolution <= 0) {
     cli::cli_abort("'spatial_resolution' must be greater than zero")
   }
 
-  rlang::check_number_decimal(scale, arg = "scale", allow_null = TRUE)
-  rlang::check_number_decimal(offset, arg = "offset", allow_null = TRUE)
+  scale <- raster_number(scale)
+  offset <- raster_number(offset)
   histogram <- as_raster_histogram(histogram)
 
   # Return the plain JSON form: the fields use their bare names, matching
   # this function's arguments. NULL fields are dropped.
   fields <- compact_nulls(list(
-    nodata = if (length(nodata) > 0) nodata else NULL,
-    data_type = if (length(data_type) > 0) data_type else NULL,
-    unit = if (length(unit) > 0) unit else NULL,
-    statistics = if (length(statistics) > 0) statistics else NULL,
+    nodata = nodata,
+    data_type = data_type,
+    unit = unit,
+    statistics = statistics,
     sampling = sampling,
     bits_per_sample = bits_per_sample,
     spatial_resolution = spatial_resolution,
     scale = scale,
     offset = offset,
-    histogram = if (length(histogram) > 0) histogram else NULL
+    histogram = histogram
   ))
 
-  return(c(fields, extra_fields))
+  fields <- c(fields, extra_fields)
+  field_names <- names(fields)
+  if (
+    length(fields) > 0L &&
+      (is.null(field_names) ||
+        anyNA(field_names) ||
+        any(!nzchar(field_names)) ||
+        anyDuplicated(field_names))
+  ) {
+    cli::cli_abort("A raster band must have unique, non-empty field names.")
+  }
+  return(fields)
+}
+
+normalize_raster_nodata <- function(x) {
+  if (is.null(x)) {
+    return(NULL)
+  }
+  if (length(x) == 1L && is.null(dim(x))) {
+    if (is.character(x) && x %in% c("nan", "inf", "-inf")) {
+      return(as.vector(x))
+    }
+    if (is.numeric(x)) {
+      if (is.nan(x)) {
+        return("nan")
+      }
+      if (is.infinite(x)) {
+        return(if (x < 0) "-inf" else "inf")
+      }
+      if (!is.na(x)) {
+        return(as.vector(x))
+      }
+    }
+  }
+  cli::cli_abort(
+    "{.arg nodata} must be NULL, a single number, or one of 'nan', 'inf', and '-inf'."
+  )
+}
+
+raster_scalar <- function(
+  x,
+  arg = rlang::caller_arg(x),
+  call = rlang::caller_env()
+) {
+  if (!is.null(dim(x))) {
+    cli::cli_abort("{.arg {arg}} must be a scalar, not an array.", call = call)
+  }
+  return(as.vector(x))
+}
+
+raster_number <- function(
+  x,
+  allow_null = TRUE,
+  whole = FALSE,
+  min = NULL,
+  arg = rlang::caller_arg(x),
+  call = rlang::caller_env()
+) {
+  check <- if (whole) rlang::check_number_whole else rlang::check_number_decimal
+  check(
+    x,
+    min = min,
+    allow_infinite = FALSE,
+    allow_null = allow_null,
+    arg = arg,
+    call = call
+  )
+  x <- raster_scalar(x, arg = arg, call = call)
+  return(if (whole && !is.null(x)) raster_integer(x) else x)
+}
+
+raster_integer <- function(x) {
+  # JSON integers are not limited to R's 32-bit integer range.
+  return(if (all(abs(x) <= .Machine$integer.max)) as.integer(x) else x)
 }
 
 # raster_statistics ----
@@ -283,7 +368,7 @@ raster_band <- function(
 #'
 #' @description
 #' Creates a statistics object for describing the distribution of pixel values
-#' in a raster band.
+#' in a raster band. Supply at least one statistic.
 #'
 #' @param minimum (numeric, optional) Minimum pixel value in the band.
 #' @param maximum (numeric, optional) Maximum pixel value in the band.
@@ -314,23 +399,27 @@ raster_statistics <- function(
   stddev = NULL,
   valid_percent = NULL
 ) {
-  rlang::check_number_decimal(minimum, arg = "minimum", allow_null = TRUE)
-  rlang::check_number_decimal(maximum, arg = "maximum", allow_null = TRUE)
-  rlang::check_number_decimal(mean, arg = "mean", allow_null = TRUE)
-  rlang::check_number_decimal(stddev, arg = "stddev", allow_null = TRUE)
-  rlang::check_number_decimal(valid_percent, arg = "valid_percent", allow_null = TRUE)
+  minimum <- raster_number(minimum)
+  maximum <- raster_number(maximum)
+  mean <- raster_number(mean)
+  stddev <- raster_number(stddev)
+  valid_percent <- raster_number(valid_percent)
 
   if (!is.null(valid_percent) && (valid_percent < 0 || valid_percent > 100)) {
     cli::cli_warn("'valid_percent' should be between 0 and 100")
   }
 
-  return(compact_nulls(list(
+  fields <- compact_nulls(list(
     minimum = minimum,
     maximum = maximum,
     mean = mean,
     stddev = stddev,
     valid_percent = valid_percent
-  )))
+  ))
+  if (length(fields) == 0L) {
+    cli::cli_abort("Raster statistics must contain at least one statistic.")
+  }
+  return(fields)
 }
 
 as_raster_statistics <- function(x) {
@@ -340,7 +429,11 @@ as_raster_statistics <- function(x) {
   if (!is.list(x)) {
     cli::cli_abort("'statistics' must be a raster_statistics list or NULL.")
   }
-  return(do.call(raster_statistics, x))
+  return(validate_extension_subobject(
+    x,
+    raster_statistics,
+    "raster_statistics"
+  ))
 }
 
 # raster_histogram ----
@@ -356,7 +449,7 @@ as_raster_statistics <- function(x) {
 #' @param min (numeric, required) Lower bound of the histogram.
 #' @param max (numeric, required) Upper bound of the histogram.
 #' @param buckets (integer vector, required) Array of counts for each bucket.
-#'   Length must equal `count`.
+#'   Length must equal `count` and be at least three.
 #'
 #' @return A plain named list in the histogram JSON form, for example
 #'   `hist$count` and `hist$buckets`.
@@ -379,20 +472,18 @@ raster_histogram <- function(
   max = cli::cli_abort("'max' is required"),
   buckets = cli::cli_abort("'buckets' is required")
 ) {
-  rlang::check_number_whole(count, arg = "count", min = 0)
-  count <- as.integer(count)
-  rlang::check_number_decimal(min, arg = "min")
-  rlang::check_number_decimal(max, arg = "max")
+  count <- raster_number(count, allow_null = FALSE, whole = TRUE, min = 0)
+  min <- raster_number(min, allow_null = FALSE)
+  max <- raster_number(max, allow_null = FALSE)
 
   if (
     !is.numeric(buckets) ||
-      anyNA(buckets) ||
+      !is.null(dim(buckets)) ||
+      !all(is.finite(buckets)) ||
       !all(buckets == trunc(buckets))
   ) {
     cli::cli_abort("'buckets' must contain only integers")
   }
-  buckets <- as.integer(buckets)
-
   if (min >= max) {
     cli::cli_abort("'min' must be smaller than 'max'")
   }
@@ -402,8 +493,16 @@ raster_histogram <- function(
       "'buckets' length ({length(buckets)}) must equal 'count' ({count})"
     ))
   }
+  if (length(buckets) < 3L) {
+    cli::cli_abort("A raster histogram must contain at least three buckets.")
+  }
 
-  return(list(count = count, min = min, max = max, buckets = buckets))
+  return(list(
+    count = count,
+    min = min,
+    max = max,
+    buckets = raster_integer(as.vector(buckets))
+  ))
 }
 
 as_raster_histogram <- function(x) {
@@ -415,7 +514,7 @@ as_raster_histogram <- function(x) {
     cli::cli_abort("'histogram' must be a raster_histogram list or NULL.")
   }
 
-  return(do.call(raster_histogram, x))
+  return(validate_extension_subobject(x, raster_histogram, "raster_histogram"))
 }
 
 

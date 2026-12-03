@@ -56,6 +56,11 @@ test_that("extension sub-objects come back as the plain lists that were stored",
 
 test_that("a read item and a built item hold the same extension fields", {
   item <- make_item() |>
+    add_asset("B4", href = "./b4.tif") |>
+    add_eo_extension(
+      bands = list(eo_band(name = "B4", common_name = "red", description = "Red")),
+      asset_key = "B4"
+    ) |>
     add_eo_extension(
       bands = list(eo_band(name = "B4", common_name = "red", description = "Red"))
     )
@@ -148,6 +153,7 @@ test_that("an EO band on an item keeps exactly the fields it was given", {
   "assets": {
     "B4": {
       "href": "https://example.com/b4.tif",
+      "eo:bands": [{"name": "B4", "common_name": "red"}],
       "raster:bands": [{"data_type": "uint16", "scale": 2}]
     }
   },
@@ -194,7 +200,10 @@ test_that("both EO and Raster fields on one band survive unchanged", {
     spatial_resolution = 30,
     data_type = "uint16"
   )
-  item <- add_eo_extension(make_item(), bands = list(band))
+  item <- make_item() |>
+    add_asset("B4", href = "./b4.tif") |>
+    add_eo_extension(bands = list(band), asset_key = "B4") |>
+    add_eo_extension(bands = list(band))
   out <- round_trip(item)
 
   expect_equal(out$restored$properties$`eo:bands`[[1]], band)
@@ -291,7 +300,7 @@ test_that("collections keep item_assets and their band definitions", {
   path <- tempfile(fileext = ".json")
   on.exit(unlink(path), add = TRUE)
   write_catalog(collection, path, overwrite = TRUE)
-  restored <- read_stac(path)
+  restored <- read_stac(path, recursive = FALSE)
 
   expect_named(restored$extra_fields[["item_assets"]], "B4")
   expect_equal(
@@ -309,10 +318,13 @@ test_that("a restored item writes back byte-identical JSON", {
     ),
     row_count = 3
   )
-  item <- add_eo_extension(
-    item,
-    bands = list(eo_band(name = "B4", common_name = "red"))
-  )
+  item <- item |>
+    add_asset("B4", href = "./b4.tif") |>
+    add_eo_extension(
+      bands = list(eo_band(name = "B4", common_name = "red")),
+      asset_key = "B4"
+    ) |>
+    add_eo_extension(bands = list(eo_band(name = "B4", common_name = "red")))
   out <- round_trip(item)
 
   write_again(out$restored, out$path)
@@ -334,6 +346,54 @@ test_that("a restored range item keeps datetime null and property order", {
   )
   expect_null(out$restored$properties$datetime)
   write_again(out$restored, out$path)
+})
+
+test_that("reading an item preserves an instant alongside its time range", {
+  path <- tempfile(fileext = ".json")
+  out <- tempfile(fileext = ".json")
+  on.exit(unlink(c(path, out)), add = TRUE)
+  writeLines(
+    '{"type":"Feature","stac_version":"1.1.0","id":"instant-range",
+      "geometry":null,"properties":{"datetime":"2023-01-15T00:00:00+00:00",
+      "start_datetime":"2023-01-01T00:00:00Z",
+      "end_datetime":"2023-02-01T00:00:00Z"},"links":[],"assets":{}}',
+    path
+  )
+
+  item <- read_stac(path)
+  expect_identical(item$properties$datetime, "2023-01-15T00:00:00+00:00")
+  expect_identical(item$properties$start_datetime, "2023-01-01T00:00:00Z")
+  expect_identical(item$properties$end_datetime, "2023-02-01T00:00:00Z")
+  write_item(item, out)
+  expect_equal(
+    jsonlite::fromJSON(out, simplifyVector = FALSE)$properties,
+    jsonlite::fromJSON(path, simplifyVector = FALSE)$properties
+  )
+})
+
+test_that("reading and writing preserves foreign top-level Item fields", {
+  path <- tempfile(fileext = ".json")
+  out <- tempfile(fileext = ".json")
+  on.exit(unlink(c(path, out)), add = TRUE)
+  writeLines(
+    '{"type":"Feature","stac_version":"1.1.0","id":"foreign",
+      "geometry":null,"properties":{"datetime":"2023-01-01T00:00:00Z",
+      "custom:arrays":[[1],[1,2],[],{},[1,null,"x"]]},
+      "links":[],"assets":{},"custom:field":{"single":[1],
+      "empty_object":{},"empty_array":[],"null":null},
+      "extra_fields":["foreign"],"custom:null":null}',
+    path
+  )
+
+  item <- read_stac(path)
+  expect_named(item$extra_fields, c("custom:field", "extra_fields", "custom:null"))
+  expect_null(item$extra_fields[["custom:null"]])
+  write_item(item, out)
+  expect_equal(
+    jsonlite::fromJSON(out, simplifyVector = FALSE),
+    jsonlite::fromJSON(path, simplifyVector = FALSE),
+    ignore_attr = FALSE
+  )
 })
 
 test_that("writers accept plain lists wherever they accept classed objects", {
@@ -393,10 +453,10 @@ test_that("every extension sub-object validates back from its stored form", {
         scale = 2.75e-5,
         statistics = raster_statistics(minimum = 0, maximum = 1),
         histogram = raster_histogram(
-          count = 2,
+          count = 3,
           min = 0,
           max = 1,
-          buckets = c(1, 2)
+          buckets = c(1, 2, 3)
         )
       )
     ),

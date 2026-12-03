@@ -19,7 +19,7 @@ raster_histogram(
 \item{max}{(numeric, required) Upper bound of the histogram.}
 
 \item{buckets}{(integer vector, required) Array of counts for each bucket.
-Length must equal \code{count}.}
+Length must equal \code{count} and be at least three.}
 }
 \value{
 A plain named list in the histogram JSON form, for example

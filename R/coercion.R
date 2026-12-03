@@ -61,13 +61,13 @@ catalog_items <- function(x, resolve, base_path) {
   items <- get_items(x, resolve = resolve, base_path = base_path)
   items <- if (is.null(items)) list() else items
 
-  # A catalog read back from disk carries item links but no Item objects, so
+  # A catalog read without recursion carries item links but no Item objects, so
   # without resolve = TRUE it would quietly produce an empty table while
   # length() reports the linked items. Say so rather than return nothing.
   if (length(items) == 0 && !resolve && count_items(x) > 0) {
     cli::cli_warn(c(
       "{.val {count_items(x)}} item{?s} {?is/are} linked but not held in memory.",
-      "i" = "A catalog read with {.fn read_stac} stores links, not items.",
+      "i" = "A catalog read with {.code recursive = FALSE} stores links, not items.",
       ">" = "Pass {.code resolve = TRUE} to read them from their links."
     ))
   }
@@ -137,7 +137,8 @@ length.stac_catalog <- function(x) {
 #' @param row.names,optional Ignored, for compatibility with the generic.
 #' @param ... Ignored.
 #' @param resolve (logical) When the Items are not held in memory — as after
-#'   [read_stac()] — read each one from its `item` link. Default `FALSE`.
+#'   `read_stac(recursive = FALSE)` — read each one from its `item` link.
+#'   Default `FALSE`.
 #' @param base_path (character) Directory that relative item hrefs are resolved
 #'   against when `resolve = TRUE`. Default `"."`.
 #'
@@ -228,7 +229,8 @@ as.data.frame.stac_item <- function(
 #' @param x A `stac_catalog`, `stac_collection` or `stac_item` object.
 #' @param ... Ignored.
 #' @param resolve (logical) When the Items are not held in memory — as after
-#'   [read_stac()] — read each one from its `item` link. Default `FALSE`.
+#'   `read_stac(recursive = FALSE)` — read each one from its `item` link.
+#'   Default `FALSE`.
 #' @param base_path (character) Directory that relative item hrefs are resolved
 #'   against when `resolve = TRUE`. Default `"."`.
 #'
@@ -369,7 +371,7 @@ st_crs.stac_item <- function(x, ...) {
 #'
 #' Both accept a character index, matched against Item `id`s. Subsetting reads
 #' the Items held in memory; it does not follow `item` links to disk, so it
-#' returns nothing for a catalog read back with [read_stac()]. Use
+#' returns nothing for a catalog read with `read_stac(recursive = FALSE)`. Use
 #' [get_items()] with `resolve = TRUE` for that.
 #'
 #' @param x A `stac_catalog` or `stac_collection` object.

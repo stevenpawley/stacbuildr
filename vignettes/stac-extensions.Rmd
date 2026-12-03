@@ -571,9 +571,8 @@ One caveat on how much the spec backs any of this. The item/asset split is
 stated only in the README's field tables; the extension's JSON schema reuses a
 single permissive `fields` definition for properties, assets and `item_assets`
 alike, so a validator will not object wherever you put the columns — and it does
-not mention `table:storage_options` at all. Table is a *Pilot*-maturity
-extension. Treat the placement above as the documented convention rather than
-something a schema check enforces.
+not mention `table:storage_options` at all. Treat the placement above as the
+documented convention rather than something a schema check enforces.
 
 ## Vector
 

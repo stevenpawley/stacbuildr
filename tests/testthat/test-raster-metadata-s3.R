@@ -30,17 +30,17 @@ test_that("raster histograms coerce and validate at construction", {
 test_that("raster bands normalize legacy metadata lists", {
   band <- raster_band(
     statistics = list(minimum = 1, maximum = 10),
-    histogram = list(count = 2, min = 0, max = 2, buckets = c(3, 4))
+    histogram = list(count = 3, min = 0, max = 2, buckets = c(3, 4, 5))
   )
 
   expect_type(band$statistics, "list")
   expect_type(band$histogram, "list")
   expect_identical(band$statistics$minimum, 1)
-  expect_identical(band$histogram$count, 2L)
+  expect_identical(band$histogram$count, 3L)
 
   expect_identical(band$statistics, list(minimum = 1, maximum = 10))
   expect_identical(
     band$histogram,
-    list(count = 2L, min = 0, max = 2, buckets = c(3L, 4L))
+    list(count = 3L, min = 0, max = 2, buckets = c(3L, 4L, 5L))
   )
 })

@@ -15,10 +15,10 @@ add_eo_extension(
 \arguments{
 \item{item}{A STAC Item object created with \code{stac_item()}.}
 
-\item{bands}{(list, optional) A list of band objects created with \code{eo_band()},
-or plain lists in the \code{eo:bands} JSON form (e.g. \code{list(name = "B1", common_name = "coastal")}). Each band describes the characteristics of
-a spectral band. If the asset has multiple bands, provide a list with one
-entry per band in order.}
+\item{bands}{(list, optional) A non-empty list of band objects created with
+\code{eo_band()}, or plain lists in the \code{eo:bands} JSON form (e.g.
+\code{list(name = "B1", common_name = "coastal")}). Each band must contain at
+least one field. For a multiband asset, list its bands in order.}
 
 \item{cloud_cover}{(numeric, optional) Estimate of cloud cover as a
 percentage (0-100). Should only include valid data regions, excluding nodata
@@ -42,9 +42,11 @@ considered to be data that represents a snapshot of the Earth for a single date
 and time. It could consist of multiple spectral bands in any part of the
 electromagnetic spectrum.
 
-Bands are stored in the \code{eo:bands} field in item properties or asset
-metadata. The EO-specific band fields use their bare names, matching the
-arguments of \code{\link[=eo_band]{eo_band()}}.
+Bands are stored in the \code{eo:bands} field on assets. Item properties can also
+include \code{eo:bands} as a summary, but only if at least one asset already has a
+valid \code{eo:bands} array. Prefer the asset's bands when interpreting an asset.
+The EO-specific band fields use their bare names, matching the arguments of
+\code{\link[=eo_band]{eo_band()}}.
 }
 \details{
 \subsection{Extension Schema URI}{
@@ -128,7 +130,7 @@ nir_band <- eo_band(
   full_width_half_max = 0.033
 )
 
-# Add bands to the item
+# Add bands to the asset, then optionally summarize them on the item
 item <- item |>
   add_asset(
     "visual",
@@ -140,7 +142,8 @@ item <- item |>
     bands = list(red_band, green_band, blue_band, nir_band),
     cloud_cover = 5.2,
     asset_key = "visual"
-  )
+  ) |>
+  add_eo_extension(bands = list(red_band, green_band, blue_band, nir_band))
 
 # Combine EO and Raster extensions
 combined_band <- eo_band(

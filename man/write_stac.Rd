@@ -58,7 +58,10 @@ the objects themselves. Complete objects attached by \code{\link[=add_child]{add
 links are regenerated for \code{catalog_type} and the output layout, so custom
 child or Item hrefs already in the catalog are not preserved.
 
-\code{write_stac()} writes JSON only; it does not copy or move asset files. See
+\code{write_stac()} writes JSON only; it does not copy or move asset files. Relative
+asset hrefs are interpreted relative to the new Item location and may no
+longer point to the original assets when a loaded tree is rewritten. Adjust
+the hrefs or arrange the asset files for the new layout before writing. See
 \code{vignette("stac-catalog")} for the complete writing model, directory layout,
 asset handling, and catalog-type comparison.
 }

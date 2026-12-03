@@ -63,14 +63,14 @@ test_that("read_stac restores item collection field", {
 # ── read_stac: catalog ───────────────────────────────────────────────────────
 
 test_that("read_stac returns a stac_catalog for a Catalog JSON", {
-  catalog <- read_stac(fixture("catalog.json"))
+  catalog <- read_stac(fixture("catalog.json"), recursive = FALSE)
 
   expect_true(inherits(catalog, "stac_catalog"))
   expect_false(inherits(catalog, "stac_collection"))
 })
 
 test_that("read_stac restores catalog core fields", {
-  catalog <- read_stac(fixture("catalog.json"))
+  catalog <- read_stac(fixture("catalog.json"), recursive = FALSE)
 
   expect_equal(catalog$id, "examples")
   expect_equal(catalog$type, "Catalog")
@@ -80,7 +80,7 @@ test_that("read_stac restores catalog core fields", {
 })
 
 test_that("read_stac restores catalog links", {
-  catalog <- read_stac(fixture("catalog.json"))
+  catalog <- read_stac(fixture("catalog.json"), recursive = FALSE)
 
   rels <- vapply(catalog$links, function(link) link$rel, character(1))
   expect_true("root" %in% rels)
@@ -91,14 +91,14 @@ test_that("read_stac restores catalog links", {
 # ── read_stac: collection ────────────────────────────────────────────────────
 
 test_that("read_stac returns a stac_collection for a Collection JSON", {
-  collection <- read_stac(fixture("collection.json"))
+  collection <- read_stac(fixture("collection.json"), recursive = FALSE)
 
   expect_true(inherits(collection, "stac_collection"))
   expect_true(inherits(collection, "stac_catalog"))
 })
 
 test_that("read_stac restores collection core fields", {
-  collection <- read_stac(fixture("collection.json"))
+  collection <- read_stac(fixture("collection.json"), recursive = FALSE)
 
   expect_equal(collection$id, "simple-collection")
   expect_equal(collection$type, "Collection")
@@ -108,7 +108,7 @@ test_that("read_stac restores collection core fields", {
 })
 
 test_that("read_stac restores collection stac_extensions as character vector", {
-  collection <- read_stac(fixture("collection.json"))
+  collection <- read_stac(fixture("collection.json"), recursive = FALSE)
 
   expect_type(collection$stac_extensions, "character")
   expect_length(collection$stac_extensions, 3L)
@@ -116,14 +116,14 @@ test_that("read_stac restores collection stac_extensions as character vector", {
 })
 
 test_that("read_stac restores collection keywords as character vector", {
-  collection <- read_stac(fixture("collection.json"))
+  collection <- read_stac(fixture("collection.json"), recursive = FALSE)
 
   expect_type(collection$keywords, "character")
   expect_equal(collection$keywords, c("simple", "example", "collection"))
 })
 
 test_that("read_stac restores collection spatial extent as numeric bboxes", {
-  collection <- read_stac(fixture("collection.json"))
+  collection <- read_stac(fixture("collection.json"), recursive = FALSE)
 
   bbox <- collection$extent$spatial$bbox[[1]]
   expect_type(bbox, "double")
@@ -132,7 +132,7 @@ test_that("read_stac restores collection spatial extent as numeric bboxes", {
 })
 
 test_that("read_stac restores collection temporal extent", {
-  collection <- read_stac(fixture("collection.json"))
+  collection <- read_stac(fixture("collection.json"), recursive = FALSE)
 
   interval <- collection$extent$temporal$interval[[1]]
   expect_length(interval, 2L)
@@ -141,7 +141,7 @@ test_that("read_stac restores collection temporal extent", {
 })
 
 test_that("read_stac restores collection providers", {
-  collection <- read_stac(fixture("collection.json"))
+  collection <- read_stac(fixture("collection.json"), recursive = FALSE)
 
   expect_length(collection$providers, 1L)
   expect_true(inherits(collection$providers[[1]], "stac_provider"))
@@ -149,14 +149,14 @@ test_that("read_stac restores collection providers", {
 })
 
 test_that("read_stac restores collection summaries", {
-  collection <- read_stac(fixture("collection.json"))
+  collection <- read_stac(fixture("collection.json"), recursive = FALSE)
 
   expect_false(is.null(collection$summaries))
   expect_true("platform" %in% names(collection$summaries))
 })
 
 test_that("read_stac restores collection links", {
-  collection <- read_stac(fixture("collection.json"))
+  collection <- read_stac(fixture("collection.json"), recursive = FALSE)
 
   rels <- vapply(collection$links, function(link) link$rel, character(1))
   expect_true("root" %in% rels)
@@ -227,7 +227,7 @@ test_that("stac_catalog survives a write/read round-trip", {
   path <- tempfile(fileext = ".json")
   on.exit(unlink(path))
   write_catalog(original, path)
-  restored <- read_stac(path)
+  restored <- read_stac(path, recursive = FALSE)
 
   expect_true(inherits(restored, "stac_catalog"))
   expect_false(inherits(restored, "stac_collection"))

@@ -6,16 +6,17 @@
 #' and time. It could consist of multiple spectral bands in any part of the
 #' electromagnetic spectrum.
 #'
-#' Bands are stored in the `eo:bands` field in item properties or asset
-#' metadata. The EO-specific band fields use their bare names, matching the
-#' arguments of [eo_band()].
+#' Bands are stored in the `eo:bands` field on assets. Item properties can also
+#' include `eo:bands` as a summary, but only if at least one asset already has a
+#' valid `eo:bands` array. Prefer the asset's bands when interpreting an asset.
+#' The EO-specific band fields use their bare names, matching the arguments of
+#' [eo_band()].
 #'
 #' @param item A STAC Item object created with `stac_item()`.
-#' @param bands (list, optional) A list of band objects created with `eo_band()`,
-#'   or plain lists in the `eo:bands` JSON form (e.g. `list(name = "B1",
-#'   common_name = "coastal")`). Each band describes the characteristics of
-#'   a spectral band. If the asset has multiple bands, provide a list with one
-#'   entry per band in order.
+#' @param bands (list, optional) A non-empty list of band objects created with
+#'   `eo_band()`, or plain lists in the `eo:bands` JSON form (e.g.
+#'   `list(name = "B1", common_name = "coastal")`). Each band must contain at
+#'   least one field. For a multiband asset, list its bands in order.
 #' @param cloud_cover (numeric, optional) Estimate of cloud cover as a
 #'   percentage (0-100). Should only include valid data regions, excluding nodata
 #'   areas. If not available or cannot be calculated, should not be provided.
@@ -106,7 +107,7 @@
 #'   full_width_half_max = 0.033
 #' )
 #'
-#' # Add bands to the item
+#' # Add bands to the asset, then optionally summarize them on the item
 #' item <- item |>
 #'   add_asset(
 #'     "visual",
@@ -118,7 +119,8 @@
 #'     bands = list(red_band, green_band, blue_band, nir_band),
 #'     cloud_cover = 5.2,
 #'     asset_key = "visual"
-#'   )
+#'   ) |>
+#'   add_eo_extension(bands = list(red_band, green_band, blue_band, nir_band))
 #'
 #' # Combine EO and Raster extensions
 #' combined_band <- eo_band(
@@ -153,18 +155,18 @@ add_eo_extension <- function(
     cli::cli_abort("'item' must be a stac_item object")
   }
 
-  if (!is.null(cloud_cover)) {
-    if (cloud_cover < 0 || cloud_cover > 100) {
-      cli::cli_abort("'cloud_cover' must be between 0 and 100")
+  for (field in c("cloud_cover", "snow_cover")) {
+    value <- if (field == "cloud_cover") cloud_cover else snow_cover
+    rlang::check_number_decimal(
+      value, min = 0, max = 100, allow_null = TRUE,
+      allow_infinite = FALSE, arg = field
+    )
+    if (!is.null(value)) {
+      if (!is.null(dim(value))) {
+        cli::cli_abort("{.arg {field}} must be a scalar, not an array.")
+      }
+      item$properties[[paste0("eo:", field)]] <- as.vector(value)
     }
-    item$properties[["eo:cloud_cover"]] <- cloud_cover
-  }
-
-  if (!is.null(snow_cover)) {
-    if (snow_cover < 0 || snow_cover > 100) {
-      cli::cli_abort("'snow_cover' must be between 0 and 100")
-    }
-    item$properties[["eo:snow_cover"]] <- snow_cover
   }
 
   # Add the extension
@@ -172,6 +174,13 @@ add_eo_extension <- function(
 
   if (!is.null(bands)) {
     item <- attach_bands(item, bands, asset_key = asset_key)
+  }
+
+  if ("eo:bands" %in% names(item$properties) && !has_eo_asset_bands(item$assets)) {
+    cli::cli_abort(c(
+      "Item properties can contain {.field eo:bands} only if an asset has valid {.field eo:bands}.",
+      i = "Use {.arg asset_key} to add bands to an asset first."
+    ))
   }
 
   return(item)
@@ -183,14 +192,14 @@ add_eo_extension <- function(
 #' @description
 #' Creates a band object for use with the Electro-Optical (EO) Extension.
 #' Describes the characteristics of a spectral band including wavelength
-#' information and common names.
+#' information and common names. At least one field must be supplied.
 #'
 #' @param name (character, optional) Name of the band as given by the data provider
 #'   (e.g., "B01", "B02", "B1", "B5", "QA").
-#' @param common_name (character, optional) Common name of the band. Should be
-#'   one of the standard names if applicable: "coastal", "blue", "green", "red",
-#'   "rededge", "rededge071", "rededge075", "rededge078", "nir", "nir08", "nir09",
-#'   "cirrus", "swir16", "swir22", "lwir", "lwir11", "lwir12", "pan".
+#' @param common_name (character, optional) Common name of the band. If supplied,
+#'   must be one of the EO v1.1 names: "coastal", "blue", "green", "red",
+#'   "rededge", "yellow", "pan", "nir", "nir08", "nir09", "cirrus", "swir16",
+#'   "swir22", "lwir", "lwir11", "lwir12".
 #' @param description (character, optional) Description to fully explain the band.
 #'   CommonMark 0.29 syntax may be used for rich text representation.
 #' @param center_wavelength (numeric, optional) Center wavelength of the band in
@@ -278,57 +287,16 @@ eo_band <- function(
   solar_illumination = NULL,
   ...
 ) {
-  extra_fields <- list(...)
-
-  if (!is.null(common_name)) {
-    valid_common_names <- c(
-      "coastal",
-      "blue",
-      "green",
-      "red",
-      "rededge",
-      "rededge071",
-      "rededge075",
-      "rededge078",
-      "nir",
-      "nir08",
-      "nir09",
-      "cirrus",
-      "swir16",
-      "swir22",
-      "lwir",
-      "lwir11",
-      "lwir12",
-      "pan"
-    )
-
-    if (!common_name %in% valid_common_names) {
-      cli::cli_warn(c(
-        "'{common_name}' is not a standard common_name.",
-        i = "Standard names: {paste(valid_common_names, collapse = ', ')}"
-      ))
-    }
-  }
-
-  rlang::check_string(name, arg = "name", allow_null = TRUE)
-  rlang::check_string(common_name, arg = "common_name", allow_null = TRUE)
-  rlang::check_string(description, arg = "description", allow_null = TRUE)
-  rlang::check_number_decimal(center_wavelength, arg = "center_wavelength", allow_null = TRUE)
-  rlang::check_number_decimal(full_width_half_max, arg = "full_width_half_max", allow_null = TRUE)
-  rlang::check_number_decimal(solar_illumination, arg = "solar_illumination", allow_null = TRUE)
-
-  # Return the plain JSON form: the fields use their bare names, matching
-  # this function's arguments. NULL fields are dropped.
-  fields <- compact_nulls(list(
+  fields <- list(
     name = name,
     description = description,
     common_name = common_name,
     center_wavelength = center_wavelength,
     full_width_half_max = full_width_half_max,
     solar_illumination = solar_illumination
-  ))
+  )
 
-  return(c(fields, extra_fields))
+  return(validate_eo_band(c(fields, list(...))))
 }
 
 
@@ -361,7 +329,8 @@ eo_band <- function(
 #' )
 #'
 #' item <- item |>
-#'   add_eo_extension(bands = bands)
+#'   add_asset("data", href = "https://example.com/landsat.tif") |>
+#'   add_eo_extension(bands = bands, asset_key = "data")
 #'
 #' @export
 landsat_oli_bands <- function(include_thermal = FALSE) {
@@ -472,7 +441,8 @@ landsat_oli_bands <- function(include_thermal = FALSE) {
 #' )
 #'
 #' item <- item |>
-#'   add_eo_extension(bands = bands)
+#'   add_asset("data", href = "https://example.com/sentinel2.tif") |>
+#'   add_eo_extension(bands = bands, asset_key = "data")
 #'
 #' @export
 sentinel2_msi_bands <- function() {
@@ -503,19 +473,19 @@ sentinel2_msi_bands <- function() {
     ),
     eo_band(
       name = "B05",
-      common_name = "rededge071",
+      common_name = "rededge",
       center_wavelength = 0.704,
       full_width_half_max = 0.015
     ),
     eo_band(
       name = "B06",
-      common_name = "rededge075",
+      common_name = "rededge",
       center_wavelength = 0.740,
       full_width_half_max = 0.014
     ),
     eo_band(
       name = "B07",
-      common_name = "rededge078",
+      common_name = "rededge",
       center_wavelength = 0.781,
       full_width_half_max = 0.019
     ),
@@ -562,7 +532,8 @@ sentinel2_msi_bands <- function() {
 #'
 #' @description
 #' Helper function to create standard band definitions for WorldView-3
-#' sensors.
+#' sensors. Bands outside the EO common-name spectral ranges retain their
+#' provider band name and wavelengths but omit `common_name`.
 #'
 #' @return A list of EO band objects representing WorldView-3 bands.
 #'
@@ -615,61 +586,59 @@ worldview3_bands <- function() {
     ),
     eo_band(
       name = "B07",
-      common_name = "nir01",
+      common_name = "nir08",
       center_wavelength = 0.833,
       full_width_half_max = 0.125
     ),
     eo_band(
       name = "B08",
-      common_name = "nir02",
+      common_name = "nir09",
       center_wavelength = 0.950,
       full_width_half_max = 0.180
     ),
     eo_band(
       name = "B09",
-      common_name = "swir01",
       center_wavelength = 1.210,
       full_width_half_max = 0.030
     ),
     eo_band(
       name = "B10",
-      common_name = "swir02",
+      common_name = "swir16",
       center_wavelength = 1.570,
       full_width_half_max = 0.040
     ),
     eo_band(
       name = "B11",
-      common_name = "swir03",
+      common_name = "swir16",
       center_wavelength = 1.660,
       full_width_half_max = 0.040
     ),
     eo_band(
       name = "B12",
-      common_name = "swir04",
+      common_name = "swir16",
       center_wavelength = 1.730,
       full_width_half_max = 0.040
     ),
     eo_band(
       name = "B13",
-      common_name = "swir05",
+      common_name = "swir22",
       center_wavelength = 2.165,
       full_width_half_max = 0.040
     ),
     eo_band(
       name = "B14",
-      common_name = "swir06",
+      common_name = "swir22",
       center_wavelength = 2.205,
       full_width_half_max = 0.040
     ),
     eo_band(
       name = "B15",
-      common_name = "swir07",
+      common_name = "swir22",
       center_wavelength = 2.260,
       full_width_half_max = 0.050
     ),
     eo_band(
       name = "B16",
-      common_name = "swir08",
       center_wavelength = 2.330,
       full_width_half_max = 0.070
     )
@@ -750,7 +719,7 @@ planetscope_bands <- function() {
     ),
     eo_band(
       name = "B03",
-      common_name = "green1",
+      common_name = "green",
       center_wavelength = 0.531,
       full_width_half_max = 0.036
     ),
@@ -795,6 +764,74 @@ planetscope_bands <- function() {
 # stored as plain lists, so an `eo:bands` entry that also carries raster
 # fields round-trips without reconstruction.
 #
+validate_eo_band <- function(band) {
+  if (length(band) && (!rlang::is_named(band) || anyDuplicated(names(band)))) {
+    cli::cli_abort("An EO band object must have unique, non-empty field names.")
+  }
+
+  rlang::check_string(band[["name"]], arg = "name", allow_null = TRUE)
+  common_name <- band[["common_name"]]
+  rlang::check_string(common_name, arg = "common_name", allow_null = TRUE)
+  if (!is.null(common_name)) {
+    rlang::arg_match0(common_name, c(
+      "coastal", "blue", "green", "red", "rededge", "yellow", "pan", "nir",
+      "nir08", "nir09", "cirrus", "swir16", "swir22", "lwir", "lwir11", "lwir12"
+    ))
+  }
+  rlang::check_string(
+    band[["description"]],
+    arg = "description",
+    allow_empty = FALSE,
+    allow_null = TRUE
+  )
+  for (field in c("center_wavelength", "full_width_half_max", "solar_illumination")) {
+    rlang::check_number_decimal(
+      band[[field]],
+      arg = field,
+      min = if (identical(field, "solar_illumination")) 0 else NULL,
+      allow_infinite = FALSE,
+      allow_null = TRUE
+    )
+  }
+
+  for (field in intersect(names(band), setdiff(names(formals(eo_band)), "..."))) {
+    value <- band[[field]]
+    if (!is.null(value)) {
+      if (!is.null(dim(value))) {
+        cli::cli_abort("{.arg {field}} must be a scalar, not an array.")
+      }
+      band[[field]] <- as.vector(value)
+    }
+  }
+
+  # Omit unset EO fields without dropping additional metadata fields.
+  optional <- setdiff(names(formals(eo_band)), "...")
+  for (field in intersect(names(band), optional)) {
+    if (is.null(band[[field]])) {
+      band[[field]] <- NULL
+    }
+  }
+  if (length(band) == 0L) {
+    cli::cli_abort("An EO band object must have at least one field.")
+  }
+  return(band)
+}
+
+has_eo_asset_bands <- function(assets) {
+  for (asset in assets) {
+    bands <- stac_to_nested_list(asset$extra_fields[["eo:bands"]])
+    # The companion array is already on the asset: it must be valid as stored,
+    # without normalizing away array names or explicit NULL EO fields.
+    if (!is.null(bands) && tryCatch(
+      identical(bands, validate_bands(bands)),
+      error = function(e) FALSE
+    )) {
+      return(TRUE)
+    }
+  }
+  return(FALSE)
+}
+
 # @keywords internal
 validate_bands <- function(bands, arg = "bands", constructor = eo_band) {
   if (inherits(bands, "stac_object")) {
@@ -806,14 +843,22 @@ validate_bands <- function(bands, arg = "bands", constructor = eo_band) {
   if (!is.list(bands)) {
     cli::cli_abort("'{arg}' must be a list of band objects or lists.")
   }
+  eo <- identical(constructor, eo_band)
+  if (eo && length(bands) == 0L) {
+    cli::cli_abort("'{arg}' must contain at least one EO band object.")
+  }
 
   for (i in seq_along(bands)) {
     entry <- bands[[i]]
     if (!is.list(entry)) {
       cli::cli_abort("'{arg}[[{i}]]' is not a valid band object.")
     }
-    tryCatch(
-      validate_extension_subobject(entry, constructor, deparse(substitute(constructor))),
+    bands[[i]] <- tryCatch(
+      if (eo) {
+        validate_eo_band(entry)
+      } else {
+        validate_extension_subobject(entry, constructor, deparse(substitute(constructor)))
+      },
       error = function(e) {
         cli::cli_abort(c(
           "'{arg}[[{i}]]' is not a valid STAC band object.",
@@ -823,5 +868,5 @@ validate_bands <- function(bands, arg = "bands", constructor = eo_band) {
     )
   }
 
-  return(stac_to_nested_list(bands))
+  return(stac_to_nested_list(unname(bands)))
 }

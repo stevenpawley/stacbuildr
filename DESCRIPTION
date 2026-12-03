@@ -22,14 +22,14 @@ Imports:
     cli,
     glue,
     jsonlite,
-    rlang,
+    rlang (>= 1.2.0),
     sf,
     geojsonsf,
     stats
 Suggests:
     terra,
     lidR,
-    testthat (>= 3.0.0),
+    testthat (>= 3.2.3),
     curl,
     withr,
     knitr,

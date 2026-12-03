@@ -83,10 +83,10 @@ stac_homogeneous_scalars <- function(x) {
   return(!anyNA(kinds) && length(unique(kinds)) == 1L)
 }
 
-# Validate one extension sub-object by running it through its constructor.
-# Writers use this to check incoming values; the return value is discarded
-# and the plain form of the input is what gets stored, so constructor
-# defaults can never leak into the JSON.
+# Validate known fields through the constructor, then keep its normalized form
+# only for fields supplied by the caller. Extra fields must not participate in
+# R's partial argument matching, and omitted constructor defaults must not be
+# introduced into parsed objects.
 #
 # @keywords internal
 validate_extension_subobject <- function(x, constructor, what) {
@@ -97,30 +97,84 @@ validate_extension_subobject <- function(x, constructor, what) {
     ))
   }
 
-  args <- flatten_json_scalars(x)
-  # The stored form of a one-element JSON array is an unnamed list of one
-  # scalar (see as_json_array()), while the constructors type those fields as
-  # vectors, so hand them back the vector they expect
-  args <- lapply(args, stac_array_to_vector)
-  return(do.call(constructor, args))
+  nms <- names(x)
+  if (length(x) > 0L &&
+      (is.null(nms) || anyNA(nms) || any(!nzchar(nms)) || anyDuplicated(nms))) {
+    cli::cli_abort("A {what} object must have unique, non-empty field names.")
+  }
+
+  formals <- names(formals(constructor))
+  known <- setdiff(formals, "...")
+  extra <- setdiff(nms, known)
+  if (length(extra) && !"..." %in% formals) {
+    cli::cli_abort("Unknown {what} field{?s}: {.val {extra}}.")
+  }
+
+  args <- x[intersect(nms, known)]
+  array_fields <- extension_vector_fields(constructor)
+  for (field in intersect(names(args), names(array_fields))) {
+    args[field] <- list(stac_array_to_vector(args[[field]], array_fields[[field]]))
+  }
+  if (identical(constructor, render_object) && !is.null(args$rescale)) {
+    if (is.list(args$rescale)) {
+      args$rescale <- unname(lapply(
+        args$rescale, stac_array_to_vector, empty = "numeric"
+      ))
+    }
+  }
+
+  normalized <- do.call(constructor, args)
+  for (field in names(args)) {
+    if (field %in% names(normalized)) {
+      x[field] <- normalized[field]
+    } else if (is.null(x[[field]])) {
+      x[field] <- NULL
+    } else {
+      cli::cli_abort("Field {.field {field}} is not valid for this {what} object.")
+    }
+  }
+  if (identical(constructor, cube_variable) && !"dimensions" %in% nms) {
+    x["dimensions"] <- normalized["dimensions"]
+  }
+  return(stac_to_nested_list(x))
 }
 
-# An unnamed list of scalars folds back to the vector a constructor takes.
+# Known JSON arrays use vectors as constructor inputs. Empty parsed arrays need
+# a field-specific type; mixed scalar arrays must not be silently coerced.
 # @keywords internal
-stac_array_to_vector <- function(x) {
-  if (
-    is.list(x) &&
-      is.null(names(x)) &&
-      length(x) > 0 &&
-      all(vapply(
-        x,
-        function(e) is.atomic(e) && length(e) == 1L,
-        logical(1)
-      ))
-  ) {
+stac_array_to_vector <- function(x, empty = "logical") {
+  if (is.list(x)) {
+    if (!is.null(names(x))) {
+      cli::cli_abort("An array cannot be a named object.")
+    }
+    if (length(x) == 0L) {
+      return(vector(empty, 0L))
+    }
+    if (!stac_homogeneous_scalars(x)) {
+      cli::cli_abort("An array must contain values of the same scalar type.")
+    }
     return(unlist(x, use.names = FALSE))
   }
   return(x)
+}
+
+extension_vector_fields <- function(constructor) {
+  if (identical(constructor, render_object)) {
+    return(c(assets = "character", bidx = "numeric", minmax_zoom = "numeric"))
+  }
+  if (identical(constructor, classification_bitfield)) {
+    return(c(roles = "character"))
+  }
+  if (identical(constructor, cube_dimension)) {
+    return(c(axes = "character", geometry_types = "character"))
+  }
+  if (identical(constructor, cube_variable)) {
+    return(c(dimensions = "character"))
+  }
+  if (identical(constructor, raster_histogram)) {
+    return(c(buckets = "integer"))
+  }
+  return(character())
 }
 
 # Validate a list of extension sub-objects, e.g. `classes` for
@@ -144,7 +198,8 @@ validate_extension_objects <- function(
   constructor,
   arg,
   what,
-  allow_null = TRUE
+  allow_null = TRUE,
+  preserve_names = FALSE
 ) {
   if (is.null(x)) {
     if (allow_null) {
@@ -164,7 +219,7 @@ validate_extension_objects <- function(
     if (!is.list(x[[i]])) {
       cli::cli_abort("'{arg}[[{i}]]' is not a valid {what} object.")
     }
-    tryCatch(
+    x[[i]] <- tryCatch(
       validate_extension_subobject(x[[i]], constructor, what),
       error = function(e) {
         cli::cli_abort(c(
@@ -175,5 +230,8 @@ validate_extension_objects <- function(
     )
   }
 
+  if (!preserve_names) {
+    x <- unname(x)
+  }
   return(stac_to_nested_list(x))
 }

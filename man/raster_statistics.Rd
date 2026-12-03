@@ -30,7 +30,7 @@ dropped, for example \code{stats$minimum} and \code{stats$valid_percent}.
 }
 \description{
 Creates a statistics object for describing the distribution of pixel values
-in a raster band.
+in a raster band. Supply at least one statistic.
 }
 \examples{
 stats <- raster_statistics(

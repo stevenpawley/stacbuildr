@@ -209,7 +209,7 @@ test_that("resolve = TRUE reads items back from their links", {
   )
   dir <- withr::local_tempdir()
   suppressMessages(write_stac(root, dir))
-  back <- read_stac(file.path(dir, "scenes", "collection.json"))
+  back <- read_stac(file.path(dir, "scenes", "collection.json"), recursive = FALSE)
 
   df <- as.data.frame(
     back,
@@ -231,7 +231,7 @@ test_that("linked-but-unresolved items warn rather than give a silent empty tabl
   )
   dir <- withr::local_tempdir()
   suppressMessages(write_stac(root, dir))
-  back <- read_stac(file.path(dir, "scenes", "collection.json"))
+  back <- read_stac(file.path(dir, "scenes", "collection.json"), recursive = FALSE)
 
   expect_warning(df <- as.data.frame(back), "not held in memory")
   expect_equal(nrow(df), 0L)

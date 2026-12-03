@@ -115,6 +115,9 @@ render_object <- function(
 
   extra_fields <- list(...)
   bidx <- if (is.null(bidx)) NULL else unlist(bidx, use.names = FALSE)
+  if (!is.null(bidx) && !is.numeric(bidx)) {
+    cli::cli_abort("bidx must be a numeric vector")
+  }
 
   # Return the plain JSON form: `assets` and `bidx` are arrays even when they
   # hold a single value. NULL fields are dropped.
@@ -265,6 +268,7 @@ validate_renders <- function(x) {
     x,
     render_object,
     "renders",
-    "render_object"
+    "render_object",
+    preserve_names = TRUE
   ))
 }

@@ -3,8 +3,8 @@
 #' @description
 #' Validates a STAC Catalog, Collection, or Item against the STAC specification.
 #' Checks for required fields, proper structure, and valid values. This is a
-#' fast, offline, hand-written validator; it deliberately covers things the
-#' published JSON schemas cannot express (see [validate_stac_schema()]):
+#' fast, offline, hand-written validator; it checks selected rules, including
+#' requirements not enforced by the published JSON schemas:
 #'
 #' * GeoJSON geometry correctness per RFC 7946: position arity, finite
 #'   numbers, WGS 84 longitude/latitude ranges, linear-ring closure, and
@@ -23,6 +23,16 @@
 #' * link and asset `href` values must be non-empty strings without
 #'   whitespace or control characters (the schemas' `iri` formats are not
 #'   enforced by ajv, so schema validation never checks href shape).
+#' * STAC 1.1 Item `properties$bands` is allowed only if an Item asset has
+#'   the exact `bands` key. Core `bands` arrays on Item properties, Item and
+#'   Collection assets, and Collection `item_assets` are checked for shape,
+#'   `name`, and fields from the common data-values schema. Empty arrays are
+#'   allowed; empty band objects are rejected by the specification prose even
+#'   though the schema permits them. Item Asset templates may not have `href`.
+#'   This check does not validate band extension fields, other common metadata
+#'   in bands, or all Item Asset template requirements.
+#'   The Item-level placement check follows the published 1.1 schema, whose
+#'   condition differs from the wording in the STAC asset documentation.
 #'
 #' For authoritative validation against the exact JSON Schemas that define
 #' the specification, use [validate_stac_schema()] (requires network access).
@@ -338,6 +348,14 @@ validate_collection <- function(collection, strict = FALSE) {
     }
   }
 
+  extra_fields <- unclass(collection)[["extra_fields"]]
+  if (has_validation_field(extra_fields, "item_assets")) {
+    errors <- c(
+      errors,
+      validate_item_asset_templates(extra_fields[["item_assets"]])
+    )
+  }
+
   return(new_stac_validation(errors = errors, warnings = warnings))
 }
 
@@ -397,6 +415,15 @@ validate_item <- function(item) {
   } else {
     prop_errors <- validate_item_properties(item$properties)
     errors <- c(errors, prop_errors)
+    if (
+      has_validation_field(item$properties, "bands") &&
+        !any_asset_has_core_bands(item[["assets"]])
+    ) {
+      errors <- c(
+        errors,
+        "Field 'properties$bands' is only allowed when at least one Item asset has a 'bands' key"
+      )
+    }
   }
 
   if (is.null(item$links)) {
@@ -503,18 +530,19 @@ validate_assets <- function(assets) {
   }
 
   for (i in seq_along(assets)) {
-    key <- if (
-      !is.null(asset_keys) &&
-        length(asset_keys) >= i &&
-        !is.na(asset_keys[[i]]) &&
-        nzchar(asset_keys[[i]])
-    ) {
-      paste0("'", asset_keys[[i]], "'")
-    } else {
-      paste0("[", i, "]")
-    }
+    key <- if (is.null(asset_keys)) NULL else asset_keys[[i]]
+    label <- if (is_nonempty_string(key)) encodeString(key, quote = "'") else i
     asset <- assets[[i]]
-    if (!inherits(asset, "stac_asset")) {
+    errors <- c(
+      errors,
+      validate_core_bands_field(
+        asset_validation_fields(asset),
+        paste0("assets[", label, "]")
+      )
+    )
+
+    key <- if (is.character(label)) label else paste0("[", i, "]")
+    if (!is.list(asset) || !inherits(asset, "stac_asset")) {
       errors <- c(
         errors,
         paste0("Asset ", key, " must be a stac_asset object")
@@ -529,6 +557,202 @@ validate_assets <- function(assets) {
       errors <- c(
         errors,
         paste0("Asset ", key, " 'roles' must be a character vector")
+      )
+    }
+  }
+  return(errors)
+}
+
+
+has_validation_field <- function(x, field) {
+  # Test presence, not value: an explicit JSON null is not omission.
+  return(is.list(x) && field %in% names(x))
+}
+
+
+asset_validation_fields <- function(asset) {
+  # as.list.stac_asset() flattens extra_fields into the JSON object. A plain,
+  # parsed asset already has these fields at the top level.
+  if (is.list(asset) && inherits(asset, "stac_asset")) {
+    return(asset[["extra_fields"]])
+  }
+  return(asset)
+}
+
+
+any_asset_has_core_bands <- function(assets) {
+  if (!is.list(assets)) {
+    return(FALSE)
+  }
+  # The executable if/then rule in item.json tests key presence, irrespective
+  # of the value. An empty array (or even a malformed value) still counts.
+  return(any(vapply(assets, function(asset) {
+    return(has_validation_field(asset_validation_fields(asset), "bands"))
+  }, logical(1))))
+}
+
+
+validate_item_asset_templates <- function(templates) {
+  if (!is_validation_object(templates)) {
+    return("Field 'item_assets' must be an object")
+  }
+
+  errors <- character()
+  for (i in seq_along(templates)) {
+    key <- names(templates)[[i]]
+    label <- if (is_nonempty_string(key)) encodeString(key, quote = "'") else i
+    path <- paste0("item_assets[", label, "]")
+    template <- templates[[i]]
+    if (!is_validation_object(template)) {
+      errors <- c(errors, paste0(path, " must be an object"))
+      next
+    }
+    if (has_validation_field(template, "href")) {
+      errors <- c(
+        errors,
+        paste0(path, "$href is prohibited in an Item Asset template")
+      )
+    }
+    errors <- c(errors, validate_core_bands_field(template, path))
+  }
+  return(errors)
+}
+
+
+is_validation_object <- function(x) {
+  # The writer preserves list names: list() is [], a named empty list is {}.
+  return(is.list(x) && !is.null(names(x)))
+}
+
+
+validate_core_bands_field <- function(fields, path) {
+  if (!has_validation_field(fields, "bands")) {
+    return(character())
+  }
+
+  bands <- fields[["bands"]]
+  path <- paste0(path, "$bands")
+  # read_stac() may flatten arrays of scalars in Item properties to vectors.
+  # They are not bands, but retain their array indices in the error messages.
+  # Plain zero-length vectors also serialize to [] (except raw and NULL).
+  if (
+    !is.object(bands) && is.null(dim(bands)) && length(bands) != 1L &&
+      typeof(bands) %in% c("logical", "integer", "double", "complex", "character")
+  ) {
+    bands <- unname(as.list(bands))
+  }
+  if (!is.list(bands) || !is.null(names(bands))) {
+    return(paste0(path, " must be an array of band objects"))
+  }
+
+  errors <- character()
+  for (i in seq_along(bands)) {
+    errors <- c(
+      errors,
+      validate_core_band(bands[[i]], paste0(path, "[", i, "]"))
+    )
+  }
+  return(errors)
+}
+
+
+is_band_scalar <- function(x) {
+  return(length(x) == 1L && is.null(dim(x)) && !inherits(x, "AsIs"))
+}
+
+
+is_band_string <- function(x) {
+  return(is.character(x) && is_band_scalar(x) && !is.na(x))
+}
+
+
+is_band_number <- function(x) {
+  return(is.numeric(x) && is_band_scalar(x) && is.finite(x))
+}
+
+
+validate_core_band <- function(band, path) {
+  if (!is_validation_object(band)) {
+    return(paste0(path, " must be a band object"))
+  }
+  if (length(band) == 0L) {
+    # The STAC Band Object prose requires this; bands.json has no minProperties.
+    return(paste0(path, " must have at least one property"))
+  }
+
+  errors <- character()
+  for (field in intersect(c("name", "unit"), names(band))) {
+    if (!is_band_string(band[[field]])) {
+      errors <- c(errors, paste0(path, "$", field, " must be a string"))
+    }
+  }
+
+  if (has_validation_field(band, "description")) {
+    value <- band[["description"]]
+    if (!is_band_string(value) || !nzchar(value)) {
+      errors <- c(errors, paste0(path, "$description must be a non-empty string"))
+    }
+  }
+
+  if (has_validation_field(band, "data_type")) {
+    value <- band[["data_type"]]
+    data_types <- c(
+      "int8", "int16", "int32", "int64", "uint8", "uint16", "uint32", "uint64",
+      "float16", "float32", "float64", "cint16", "cint32", "cfloat32", "cfloat64",
+      "other"
+    )
+    if (!is_band_string(value) || !value %in% data_types) {
+      errors <- c(errors, paste0(path, "$data_type must be a STAC data type"))
+    }
+  }
+
+  if (has_validation_field(band, "nodata")) {
+    value <- band[["nodata"]]
+    if (
+      !is_band_number(value) &&
+        !(is_band_string(value) && value %in% c("nan", "inf", "-inf"))
+    ) {
+      errors <- c(
+        errors,
+        paste0(path, "$nodata must be a finite number or 'nan', 'inf', or '-inf'")
+      )
+    }
+  }
+
+  if (has_validation_field(band, "statistics")) {
+    errors <- c(
+      errors,
+      validate_core_band_statistics(band[["statistics"]], paste0(path, "$statistics"))
+    )
+  }
+  return(errors)
+}
+
+
+validate_core_band_statistics <- function(statistics, path) {
+  if (!is_validation_object(statistics) || length(statistics) == 0L) {
+    return(paste0(path, " must be an object with at least one property"))
+  }
+
+  errors <- character()
+  numeric_fields <- c("minimum", "maximum", "mean", "stddev")
+  for (field in intersect(numeric_fields, names(statistics))) {
+    if (!is_band_number(statistics[[field]])) {
+      errors <- c(errors, paste0(path, "$", field, " must be a finite number"))
+    }
+  }
+  if (has_validation_field(statistics, "count")) {
+    count <- statistics[["count"]]
+    if (!is_band_number(count) || count < 0 || count != trunc(count)) {
+      errors <- c(errors, paste0(path, "$count must be a non-negative integer"))
+    }
+  }
+  if (has_validation_field(statistics, "valid_percent")) {
+    percent <- statistics[["valid_percent"]]
+    if (!is_band_number(percent) || percent < 0 || percent > 100) {
+      errors <- c(
+        errors,
+        paste0(path, "$valid_percent must be a number between 0 and 100")
       )
     }
   }
@@ -1026,7 +1250,7 @@ validate_item_properties <- function(properties) {
     )
   }
 
-  return(errors)
+  return(c(errors, validate_core_bands_field(properties, "properties")))
 }
 
 

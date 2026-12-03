@@ -360,6 +360,9 @@ as.list.stac_item <- function(x, ...) {
   if (!is.null(x$collection)) {
     out$collection <- x$collection
   }
+  if (length(x$extra_fields) > 0) {
+    out <- c(out, stac_to_nested_list(x$extra_fields))
+  }
   return(out)
 }
 

@@ -326,24 +326,85 @@ test_that("band_from_file output attaches to an item as raster bands", {
   expect_true(any(grepl("raster/v1.1.0", item$stac_extensions)))
 })
 
-test_that("gdal_nodata returns a finite number or NULL, never NA", {
-  r <- terra::rast(
-    nrows = 4, ncols = 4, xmin = 0, ymin = 0, xmax = 4, ymax = 4,
-    crs = "EPSG:4326", vals = 1:16
+make_nodata_vrt <- function(values, .local_envir = parent.frame()) {
+  file <- withr::local_tempfile(fileext = ".vrt", .local_envir = .local_envir)
+  writeLines(
+    c(
+      '<VRTDataset rasterXSize="2" rasterYSize="2">',
+      "<SRS>EPSG:4326</SRS>",
+      "<GeoTransform>0,1,0,2,0,-1</GeoTransform>",
+      sprintf(
+        '<VRTRasterBand dataType="Float32" band="%d">%s</VRTRasterBand>',
+        seq_along(values),
+        ifelse(is.na(values), "", paste0("<NoDataValue>", values, "</NoDataValue>"))
+      ),
+      "</VRTDataset>"
+    ),
+    file
   )
-  f <- withr::local_tempfile(fileext = ".tif")
-  terra::writeRaster(r, f, overwrite = TRUE)
+  return(file)
+}
 
-  nd <- gdal_nodata(f)
-  # The old regex captured past the newline, so as.numeric() returned NA and
-  # the asset serialised as the string "NA" instead of a JSON number
-  expect_true(is.null(nd) || (is.numeric(nd) && length(nd) == 1 && is.finite(nd)))
+test_that("terra puts file nodata on individual Raster bands only", {
+  file <- make_nodata_vrt(c(0, NA, -9999))
+  item <- item_from_terra(
+    terra::rast(file),
+    href = "https://example.test/raster.vrt",
+    datetime = "2023-06-15T10:30:00Z"
+  )
+  asset <- jsonlite::fromJSON(stac_to_json(item), simplifyVector = FALSE)$assets$data
+  bands <- asset[["raster:bands"]]
+  expect_length(intersect(names(asset), "nodata"), 0L)
+  expect_length(intersect(names(bands[[2]]), "nodata"), 0L)
+  expect_equal(lapply(bands, `[[`, "nodata"), list(0, NULL, -9999))
+  expect_equal(lapply(band_from_file(file), `[[`, "nodata"), list(0, NULL, -9999))
+})
 
-  # item_from_terra reads nodata from the file backing the SpatRaster
-  item <- item_from_terra(terra::rast(f), href = f, id = "nd-test", datetime = "2023-06-15T10:30:00Z")
-  if (!is.null(nd)) {
-    expect_equal(item$assets$data$extra_fields$nodata, nd)
-  }
-  j <- jsonlite::toJSON(as.list(item), auto_unbox = TRUE, null = "null", digits = I(15))
-  expect_false(grepl('"NA"', j, fixed = TRUE))
+test_that("terra nodata follows original band IDs across reordered sources", {
+  first <- terra::rast(make_nodata_vrt(c(10, NA, 30)))
+  second <- terra::rast(make_nodata_vrt(c(40, 50)))
+  memory <- terra::rast(second[[1]])
+  terra::values(memory) <- 42
+  raster <- c(first[[c(3, 1)]], second[[2]], memory, first[[c(2, 3)]])
+  expect_equal(
+    lapply(bands_from_terra(raster), `[[`, "nodata"),
+    list(30, 10, 50, NULL, NULL, 30)
+  )
+})
+
+test_that("terra does not guess nodata when band mapping is unavailable", {
+  raster <- terra::rast(make_nodata_vrt(c(10, 20)))[[2:1]]
+  terra_sources <- terra::sources
+  local_mocked_bindings(
+    sources = \(x, nlyr = FALSE) terra_sources(x, nlyr = nlyr),
+    .package = "terra"
+  )
+  expect_equal(lapply(bands_from_terra(raster), `[[`, "nodata"), list(NULL, NULL))
+})
+
+test_that("terra serializes GDAL nonfinite nodata as Raster v1.1 strings", {
+  file <- make_nodata_vrt(c("nan", "inf", "-inf"))
+  item <- item_from_terra(
+    terra::rast(file),
+    href = file,
+    datetime = "2023-06-15T10:30:00Z"
+  )
+  asset <- jsonlite::fromJSON(stac_to_json(item), simplifyVector = FALSE)$assets$data
+  expect_equal(
+    lapply(asset[["raster:bands"]], `[[`, "nodata"),
+    list("nan", "inf", "-inf")
+  )
+})
+
+test_that("terra does not extract file nodata when Raster bands are disabled", {
+  file <- make_nodata_vrt(-9999)
+  local_mocked_bindings(gdal_band_nodata = \(...) stop("Unexpected nodata read"))
+  item <- item_from_terra(
+    terra::rast(file),
+    href = file,
+    datetime = "2023-06-15T10:30:00Z",
+    add_raster_bands = FALSE
+  )
+  fields <- item$assets$data$extra_fields
+  expect_length(intersect(names(fields), c("nodata", "raster:bands")), 0L)
 })

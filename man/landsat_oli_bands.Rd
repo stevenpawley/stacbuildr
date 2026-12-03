@@ -35,6 +35,7 @@ item <- stac_item(
 )
 
 item <- item |>
-  add_eo_extension(bands = bands)
+  add_asset("data", href = "https://example.com/landsat.tif") |>
+  add_eo_extension(bands = bands, asset_key = "data")
 
 }

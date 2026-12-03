@@ -53,6 +53,10 @@ py_item = pystac.Item(
     datetime=dt,
     properties={}
 )
+py_asset = pystac.Asset(href='https://example.com/image.tif')
+py_item.add_asset('data', py_asset)
+asset_eo = EOExtension.ext(py_asset, add_if_missing=True)
+asset_eo.bands = [Band.create(name='wv3', center_wavelength=0.5)]
 eo = EOExtension.ext(py_item, add_if_missing=True)
 eo.bands = [Band.create(name='wv3', center_wavelength=0.5)]
 py_eo_result = py_item.to_dict()
@@ -62,6 +66,11 @@ py_eo_result = py_item.to_dict()
   py_json <- py_to_r_json(reticulate::py$py_eo_result)
 
   r_item <- make_r_item() |>
+    add_asset("data", href = "https://example.com/image.tif") |>
+    add_eo_extension(
+      bands = list(eo_band(name = "wv3", center_wavelength = 0.5)),
+      asset_key = "data"
+    ) |>
     add_eo_extension(
       bands = list(eo_band(name = "wv3", center_wavelength = 0.5))
     )
@@ -70,6 +79,8 @@ py_eo_result = py_item.to_dict()
   # bands in properties (not assets)
   expect_true("eo:bands" %in% names(r_json$properties))
   expect_true("eo:bands" %in% names(py_json$properties))
+  expect_true("eo:bands" %in% names(r_json$assets$data))
+  expect_true("eo:bands" %in% names(py_json$assets$data))
 
   # Band count
   expect_length(
@@ -111,12 +122,13 @@ py_item = pystac.Item(
     datetime=dt,
     properties={}
 )
-py_item.add_asset('data', pystac.Asset(
+py_asset = pystac.Asset(
     href='https://example.com/image.tif',
     media_type='image/tiff; application=geotiff'
-))
+)
+py_item.add_asset('data', py_asset)
 
-eo = EOExtension.ext(py_item, add_if_missing=True)
+eo = EOExtension.ext(py_asset, add_if_missing=True)
 eo.apply(
     bands=[
         Band.create(name='B4', common_name='red', center_wavelength=0.665),
@@ -148,18 +160,20 @@ py_asset_eo_result = py_item.to_dict()
 
   # bands on the asset, not item properties
   expect_true("eo:bands" %in% names(r_json$assets$data))
+  expect_true("eo:bands" %in% names(py_json$assets$data))
   expect_null(r_json$properties$`eo:bands`)
+  expect_null(py_json$properties$`eo:bands`)
 
   # Band count matches
   expect_length(
     r_json$assets$data$`eo:bands`,
-    length(py_json$properties$`eo:bands`)
+    length(py_json$assets$data$`eo:bands`)
   )
 
   # Field values
-  for (i in seq_along(py_json$properties$`eo:bands`)) {
+  for (i in seq_along(py_json$assets$data$`eo:bands`)) {
     r_band <- r_json$assets$data$`eo:bands`[[i]]
-    py_band <- py_json$properties$`eo:bands`[[i]]
+    py_band <- py_json$assets$data$`eo:bands`[[i]]
 
     expect_equal(r_band$name, py_band$name)
     expect_equal(r_band$common_name, py_band$common_name)

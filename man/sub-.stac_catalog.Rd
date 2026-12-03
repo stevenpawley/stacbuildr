@@ -23,7 +23,7 @@ reports, so Items can be pulled out by position or by \code{id}.
 
 Both accept a character index, matched against Item \code{id}s. Subsetting reads
 the Items held in memory; it does not follow \code{item} links to disk, so it
-returns nothing for a catalog read back with \code{\link[=read_stac]{read_stac()}}. Use
+returns nothing for a catalog read with \code{read_stac(recursive = FALSE)}. Use
 \code{\link[=get_items]{get_items()}} with \code{resolve = TRUE} for that.
 }
 \examples{

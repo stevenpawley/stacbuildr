@@ -148,10 +148,11 @@ item <- item |>
 
 # Pre-built band definitions for common sensors
 item <- item |>
-  add_eo_extension(bands = sentinel2_msi_bands())
+  add_eo_extension(bands = sentinel2_msi_bands(), asset_key = "visual")
 
 item <- item |>
-  add_eo_extension(bands = landsat_oli_bands(include_thermal = TRUE))
+  add_eo_extension(bands = landsat_oli_bands(include_thermal = TRUE),
+                   asset_key = "visual")
 ```
 
 Following v1.1.0 of the EO and Raster extensions, band objects are written to
@@ -159,6 +160,8 @@ each extension's own array — `eo:bands` and `raster:bands` — with bare field
 names (`common_name`, `center_wavelength`, `scale`, ...). Both functions write
 to the same asset, but they keep their own arrays: describing the same bands
 with each in turn does not merge fields.
+An Item-level `eo:bands` summary is optional and requires at least one asset
+that already has EO bands; add the bands to an asset first.
 
 #### Raster extension
 
@@ -250,12 +253,12 @@ write_stac(catalog, path = "output/stac")
 
 # Write as a relative catalog: relative links, plus one absolute self link on
 # the root recording where the catalog is published
-write_stac(catalog, path = "output/stac",
+write_stac(catalog, path = "output/stac-relative",
            catalog_type = "relative",
            base_url = "https://example.com/stac")
 
 # Write as an absolute-URL catalog (for web hosting)
-write_stac(catalog, path = "output/stac",
+write_stac(catalog, path = "output/stac-absolute",
            catalog_type = "absolute",
            base_url = "https://example.com/stac")
 
@@ -263,10 +266,18 @@ write_stac(catalog, path = "output/stac",
 write_catalog(collection, file = "collection.json")
 write_item(item, file = "items/my-item.json")
 
-# Read back from disk
+# Read back from disk, including linked local children and Items
 catalog <- read_stac("output/stac/catalog.json")
-collection <- read_stac("output/stac/collection/collection.json")
+collection <- read_stac("output/stac/sentinel-2-l2a/collection.json")
+
+# Read only the specified file, retaining links without loading their targets
+collection_links <- read_stac("output/stac/sentinel-2-l2a/collection.json",
+                              recursive = FALSE)
 ```
+
+`read_stac()` supports local filesystem paths only. Recursive reading follows
+`child` and `item` links relative to the containing file; remote links, missing
+files and cycles cause errors. Other links are retained but not followed.
 
 The `catalog_type` values correspond one-to-one with the link layouts in [Use of
 links](https://github.com/radiantearth/stac-spec/blob/master/best-practices.md#use-of-links)
@@ -320,8 +331,15 @@ plot(sf::st_geometry(scenes))
 ```
 
 Items missing a property get `NA` for it, and properties that hold vectors or
-objects (`proj:transform`, `eo:bands`, `raster:bands`) become list columns. For a catalog read back
-from disk with `read_stac()`, pass `resolve = TRUE` to follow the item links.
+objects (`proj:transform`, `eo:bands`, `raster:bands`) become list columns.
+The default recursive `read_stac()` already loads linked Items. If you used
+`recursive = FALSE`, pass `resolve = TRUE` and the directory containing the
+file as `base_path` to follow its Item links:
+
+```r
+as.data.frame(collection_links, resolve = TRUE,
+              base_path = "output/stac/sentinel-2-l2a")
+```
 
 An Item is a GeoJSON Feature, so the `sf` accessors work on one directly:
 

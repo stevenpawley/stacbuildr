@@ -18,10 +18,10 @@ eo_band(
 \item{name}{(character, optional) Name of the band as given by the data provider
 (e.g., "B01", "B02", "B1", "B5", "QA").}
 
-\item{common_name}{(character, optional) Common name of the band. Should be
-one of the standard names if applicable: "coastal", "blue", "green", "red",
-"rededge", "rededge071", "rededge075", "rededge078", "nir", "nir08", "nir09",
-"cirrus", "swir16", "swir22", "lwir", "lwir11", "lwir12", "pan".}
+\item{common_name}{(character, optional) Common name of the band. If supplied,
+must be one of the EO v1.1 names: "coastal", "blue", "green", "red",
+"rededge", "yellow", "pan", "nir", "nir08", "nir09", "cirrus", "swir16",
+"swir22", "lwir", "lwir11", "lwir12".}
 
 \item{description}{(character, optional) Description to fully explain the band.
 CommonMark 0.29 syntax may be used for rich text representation.}
@@ -50,7 +50,7 @@ STAC Common Metadata.
 \description{
 Creates a band object for use with the Electro-Optical (EO) Extension.
 Describes the characteristics of a spectral band including wavelength
-information and common names.
+information and common names. At least one field must be supplied.
 }
 \details{
 \subsection{Common Names}{

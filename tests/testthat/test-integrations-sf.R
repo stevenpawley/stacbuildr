@@ -91,6 +91,24 @@ test_that("item_from_sf produces a valid STAC item", {
   expect_true(result$valid)
 })
 
+test_that("item_from_sf derives its bbox from the resulting geometry", {
+  points <- sf::st_sf(geometry = sf::st_sfc(
+    sf::st_point(c(0, 0)), sf::st_point(c(1, 1)), crs = 4326
+  ))
+  shifted <- 1 + .Machine$double.eps
+  local_mocked_bindings(
+    stac_sfc_from_sf = \(x) sf::st_sfc(
+      sf::st_multipoint(rbind(c(0, 0), c(shifted, 1))), crs = 4326
+    ),
+    .package = "stacbuildr"
+  )
+
+  item <- item_from_sf(points, id = "points", datetime = "2025-01-01T00:00:00Z")
+
+  expect_identical(unname(item$bbox), c(0, 0, shifted, 1))
+  expect_equal(validate_stac(item)$errors, character())
+})
+
 test_that("item_from_sf errors on non-sf input", {
   expect_error(
     item_from_sf(list(), id = "nc", datetime = "2025-01-01T00:00:00Z"),
@@ -197,6 +215,7 @@ test_that("geometry_from_sf wraps mixed geometry types in a GeometryCollection",
 
   item <- item_from_sf(mixed, id = "mixed", datetime = "2025-01-01T00:00:00Z")
   expect_equal(item$geometry$type, "GeometryCollection")
+  expect_equal(validate_stac(item)$errors, character())
   # serialises to a single JSON object
   j <- jsonlite::toJSON(as.list(item$geometry), auto_unbox = TRUE, null = "null", digits = I(15))
   expect_equal(jsonlite::fromJSON(j)$type, "GeometryCollection")

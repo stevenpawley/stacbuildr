@@ -21,6 +21,8 @@ test_that("EO bands are stored as their plain JSON form", {
     bbox = c(0, 0, 0, 0),
     datetime = "2023-01-01T00:00:00Z"
   ) |>
+    add_asset("B4", href = "./B4.tif") |>
+    add_eo_extension(bands = list(eo_band("B4", "red")), asset_key = "B4") |>
     add_eo_extension(bands = list(eo_band("B4", "red")))
 
   # Extension sub-objects live in the item as the plain lists that serialise

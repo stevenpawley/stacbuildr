@@ -4,10 +4,13 @@
 \alias{read_stac}
 \title{Read a STAC Catalog from Disk}
 \usage{
-read_stac(file)
+read_stac(file, recursive = TRUE)
 }
 \arguments{
 \item{file}{(character, required) Path to the STAC JSON file.}
+
+\item{recursive}{(logical) Follow local child and Item links recursively.
+Default \code{TRUE}; use \code{FALSE} to read only \code{file}.}
 }
 \value{
 An S3 object of class \code{stac_catalog}, \code{stac_collection}, or
@@ -16,27 +19,31 @@ An S3 object of class \code{stac_catalog}, \code{stac_collection}, or
 \description{
 Reads a STAC Catalog, Collection, or Item from a JSON file and returns the
 corresponding S3 object (\code{stac_catalog}, \code{stac_collection}, or \code{stac_item}).
-The returned object is fully usable with all package functions, completing
-the write/read round-trip.
+By default, follows local \code{child} and \code{item} links recursively and retains
+the linked objects in memory. Set \code{recursive = FALSE} to read one file only.
 }
 \details{
-Reading is a parse and nothing more. The objects inside an extension field --
-the entries of \code{eo:bands}, \code{raster:bands}, \code{table:columns}, \code{classification:classes},
-\code{pc:schemas}, \code{cube:dimensions}, \code{renders}, \code{sci:publications} and so on --
-are held as the plain lists that serialise to their JSON form, exactly as
-\code{\link[=write_stac]{write_stac()}} stores them, so every field comes back as it was written:
-\itemize{
-\item fields of any extension, including ones this package does not model, are
-preserved verbatim at any nesting depth;
-\item a file whose entries would not satisfy a constructor still reads without
-error or loss -- nothing is rebuilt, so nothing can be silently dropped;
-\item re-writing a read object reproduces the file.
-}
+Extension sub-objects such as bands and table columns are read as plain
+lists, without invoking their constructors. JSON arrays may be represented
+as R lists or vectors, so their R representation need not match the one used
+to create the file. Core objects, links, assets, and extents are reconstructed
+using package constructors and must satisfy their input checks.
+Unrecognized top-level fields are retained in the object's \code{extra_fields}.
 
-The constructor layer is an input view. \code{eo_band()}, \code{table_column()} and
-friends validate what you pass and return the plain JSON form directly, and
-the \verb{add_*_extension()} functions validate through them; the stored values
-themselves are always plain lists.
+Relative links are resolved against the directory of the file containing
+them. Only \code{child} and \code{item} links are followed; links such as \code{root},
+\code{parent}, and \code{self} are retained but not followed. Recursive reading fails
+for missing files, remote URLs, cycles, duplicate IDs under a parent, or
+links to an unexpected object type. Use \code{recursive = FALSE} to inspect a
+file without resolving its links. Loading a large tree can take substantial
+time and memory. Hrefs are treated as filesystem paths, not decoded URI
+references; percent-encoded paths and \verb{file://} URLs are not supported.
+
+Writers serialize objects in the package's JSON format, not necessarily the
+original formatting or field order. Some optional empty fields are omitted,
+foreign members inside geometries and Collection extents are not retained,
+and \code{\link[=write_item]{write_item()}} reconciles an Item's collection field and link. Therefore
+reading and writing a file does not guarantee an identical file.
 }
 \examples{
 \dontrun{
