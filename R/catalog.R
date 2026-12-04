@@ -197,7 +197,8 @@ as.list.stac_catalog <- function(x, ...) {
     type = x$type,
     stac_version = x$stac_version,
     id = x$id,
-    description = x$description
+    description = x$description,
+    links = x$links
   )
 
   # Add optional attributes to list
@@ -213,17 +214,15 @@ as.list.stac_catalog <- function(x, ...) {
     out$conformsTo <- as_json_array(x$conformsTo)
   }
 
-  out$links <- stac_to_nested_list(x$links)
+  if (length(x$extra_fields) > 0) {
+    out <- c(out, x$extra_fields)
+  }
 
-  # stac_to_nested_list() serialises any stac_object in extra fields (e.g. a
+  # stac_to_nested_list() serialises any stac_object in the tree (e.g. a
   # stac_link passed via ...) to its plain list form, matching what
   # as.list.stac_collection() does - without it jsonlite fails with
   # "No method asJSON S3 class: stac_object"
-  if (length(x$extra_fields) > 0) {
-    out <- c(out, stac_to_nested_list(x$extra_fields))
-  }
-
-  return(out)
+  return(stac_to_nested_list(out))
 }
 
 #' Print a STAC Catalog
@@ -238,14 +237,14 @@ as.list.stac_catalog <- function(x, ...) {
 #'
 #' @exportS3Method
 print.stac_catalog <- function(x, ..., expand = NULL) {
-  stac_print_header(paste("STAC", x$type))
-  stac_print_field("id", x$id, stac_style_id)
+  cat(cli::style_bold(cli::col_cyan(glue::glue("<STAC {x$type}>"))), "\n", sep = "")
+  stac_print_field("id", x$id, function(x) cli::style_bold(cli::col_green(x)))
 
   if (!is.null(x$title)) {
     stac_print_field("title", x$title)
   }
 
-  stac_print_field("stac_version", x$stac_version, stac_style_muted)
+  stac_print_field("stac_version", x$stac_version, cli::col_silver)
   stac_print_field("description", stac_truncate(x$description))
 
   extensions <- x$stac_extensions %||% character(0)

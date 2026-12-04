@@ -109,7 +109,7 @@ as_stac_geometry <- function(x) {
 #'
 #' @exportS3Method
 print.Extent <- function(x, ...) {
-  stac_print_header("STAC Extent")
+  cat(cli::style_bold(cli::col_cyan("<STAC Extent>")), "\n", sep = "")
 
   bboxes <- x$spatial$bbox
   intervals <- x$temporal$interval
@@ -144,12 +144,12 @@ print.Extent <- function(x, ...) {
   if (length(bboxes) > 1L) {
     stac_print_field("sub-regions",
                      stac_fmt_value(length(bboxes) - 1L),
-                     stac_style_count)
+                     cli::col_yellow)
   }
   if (length(intervals) > 1L) {
     stac_print_field("sub-periods",
                      stac_fmt_value(length(intervals) - 1L),
-                     stac_style_count)
+                     cli::col_yellow)
   }
 
   return(invisible(x))
@@ -158,7 +158,7 @@ print.Extent <- function(x, ...) {
 #'
 #' @exportS3Method
 print.stac_geometry <- function(x, ...) {
-  stac_print_header("Geometry")
+  cat(cli::style_bold(cli::col_cyan("<Geometry>")), "\n", sep = "")
   value <- if (x$type == "GeometryCollection") {
     glue::glue("{length(x$geometries)} geometries")
   } else if (is.null(x$coordinates)) {
@@ -172,7 +172,7 @@ print.stac_geometry <- function(x, ...) {
     as.character(glue::glue("{n} position{if (n == 1L) '' else 's'}"))
   }
   stac_print_list_fields(list(type = x$type, coordinates = value),
-                         styles = list(type = stac_style_key))
+                         styles = list(type = cli::col_magenta))
   return(invisible(x))
 }
 

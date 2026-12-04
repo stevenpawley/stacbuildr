@@ -321,7 +321,8 @@ as.list.stac_collection <- function(x, ...) {
     id = x$id,
     description = x$description,
     license = x$license,
-    extent = as.list(x$extent)
+    extent = x$extent,
+    links = x$links
   )
 
   # Add optional fields
@@ -334,20 +335,19 @@ as.list.stac_collection <- function(x, ...) {
   }
 
   if (!is.null(x$providers) && length(x$providers) > 0) {
-    out$providers <- stac_to_nested_list(x$providers)
+    out$providers <- x$providers
   }
 
   if (!is.null(x$stac_extensions) && length(x$stac_extensions) > 0) {
     out$stac_extensions <- as.list(x$stac_extensions)
   }
 
-  out$links <- stac_to_nested_list(x$links)
   if (!is.null(x$summaries) && length(unclass(x$summaries)) > 0) {
-    out$summaries <- stac_to_nested_list(x$summaries)
+    out$summaries <- x$summaries
   }
 
   if (!is.null(x$assets) && length(x$assets) > 0) {
-    out$assets <- stac_to_nested_list(x$assets)
+    out$assets <- x$assets
   }
 
   if (!is.null(x$conformsTo) && length(x$conformsTo) > 0) {
@@ -355,10 +355,10 @@ as.list.stac_collection <- function(x, ...) {
   }
 
   if (length(x$extra_fields) > 0) {
-    out <- c(out, stac_to_nested_list(x$extra_fields))
+    out <- c(out, x$extra_fields)
   }
 
-  return(out)
+  return(stac_to_nested_list(out))
 }
 
 #' Print a STAC Collection
@@ -374,16 +374,16 @@ as.list.stac_collection <- function(x, ...) {
 #'
 #' @exportS3Method
 print.stac_collection <- function(x, ..., expand = NULL) {
-  stac_print_header(paste("STAC", x$type))
-  stac_print_field("id", x$id, stac_style_id)
+  cat(cli::style_bold(cli::col_cyan(glue::glue("<STAC {x$type}>"))), "\n", sep = "")
+  stac_print_field("id", x$id, function(x) cli::style_bold(cli::col_green(x)))
 
   if (!is.null(x$title)) {
     stac_print_field("title", x$title)
   }
 
-  stac_print_field("stac_version", x$stac_version, stac_style_muted)
+  stac_print_field("stac_version", x$stac_version, cli::col_silver)
   stac_print_field("description", stac_truncate(x$description))
-  stac_print_field("license", x$license, stac_style_key)
+  stac_print_field("license", x$license, cli::col_magenta)
 
   # Spatial extent - show first bbox
   bbox <- x$extent$spatial$bbox[[1]]
@@ -715,8 +715,8 @@ normalize_providers <- function(x) {
 #'
 #' @exportS3Method
 print.stac_provider <- function(x, ...) {
-  stac_print_header("STAC Provider")
-  stac_print_field("name", x$name, stac_style_id)
+  cat(cli::style_bold(cli::col_cyan("<STAC Provider>")), "\n", sep = "")
+  stac_print_field("name", x$name, function(x) cli::style_bold(cli::col_green(x)))
 
   if (!is.null(x$roles)) {
     stac_print_field(
@@ -725,7 +725,7 @@ print.stac_provider <- function(x, ...) {
     )
   }
   if (!is.null(x$url)) {
-    stac_print_field("url", x$url, stac_style_url)
+    stac_print_field("url", x$url, cli::col_blue)
   }
   if (!is.null(x$description)) {
     stac_print_field("description", x$description)
@@ -788,12 +788,12 @@ as.list.stac_summaries <- function(x, ...) {
 #'
 #' @exportS3Method
 print.stac_summaries <- function(x, ...) {
-  stac_print_header("STAC Summaries")
+  cat(cli::style_bold(cli::col_cyan("<STAC Summaries>")), "\n", sep = "")
 
   fields <- unclass(x)
   attributes(fields) <- list(names = names(fields))
   if (length(fields) == 0) {
-    cat(stac_style_muted("  (empty)\n"))
+    cat(cli::col_silver("  (empty)\n"))
     return(invisible(x))
   }
 

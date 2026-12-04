@@ -341,14 +341,14 @@ as.list.stac_item <- function(x, ...) {
     type = x$type,
     stac_version = x$stac_version,
     id = x$id,
-    geometry = stac_to_nested_list(x$geometry),
-    properties = stac_to_nested_list(x$properties),
-    links = stac_to_nested_list(x$links),
+    geometry = x$geometry,
+    properties = x$properties,
+    links = x$links,
     # Ensure assets serializes as {} not [] when empty
     assets = if (length(x$assets) == 0) {
       setNames(list(), character(0))
     } else {
-      stac_to_nested_list(x$assets)
+      x$assets
     }
   )
   if (!is.null(x$bbox)) {
@@ -361,9 +361,9 @@ as.list.stac_item <- function(x, ...) {
     out$collection <- x$collection
   }
   if (length(x$extra_fields) > 0) {
-    out <- c(out, stac_to_nested_list(x$extra_fields))
+    out <- c(out, x$extra_fields)
   }
-  return(out)
+  return(stac_to_nested_list(out))
 }
 
 #' Print a STAC Item
@@ -379,14 +379,14 @@ as.list.stac_item <- function(x, ...) {
 #'
 #' @exportS3Method
 print.stac_item <- function(x, ..., expand = NULL) {
-  stac_print_header("STAC Item")
-  stac_print_field("id", x$id, stac_style_id)
+  cat(cli::style_bold(cli::col_cyan("<STAC Item>")), "\n", sep = "")
+  stac_print_field("id", x$id, function(x) cli::style_bold(cli::col_green(x)))
 
   if (!is.null(x$collection)) {
-    stac_print_field("collection", x$collection, stac_style_key)
+    stac_print_field("collection", x$collection, cli::col_magenta)
   }
 
-  stac_print_field("stac_version", x$stac_version, stac_style_muted)
+  stac_print_field("stac_version", x$stac_version, cli::col_silver)
 
   # Datetime / time range
   if (!is.null(x$properties[["datetime"]])) {
@@ -401,7 +401,7 @@ print.stac_item <- function(x, ..., expand = NULL) {
   if (!is.null(x$geometry)) {
     stac_print_field("geometry", x$geometry$type)
   } else {
-    stac_print_field("geometry", "NULL (non-spatial)", stac_style_muted)
+    stac_print_field("geometry", "NULL (non-spatial)", cli::col_silver)
   }
 
   if (!is.null(x$bbox)) {

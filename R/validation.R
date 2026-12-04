@@ -109,7 +109,7 @@ new_stac_validation <- function(
 #'
 #' @exportS3Method
 print.stac_validation <- function(x, ...) {
-  stac_print_header("STAC Validation")
+  cat(cli::style_bold(cli::col_cyan("<STAC Validation>")), "\n", sep = "")
 
   if (isTRUE(x$valid)) {
     cat(glue::glue(
@@ -137,7 +137,7 @@ stac_print_issues <- function(issues, label, symbol, style) {
 
   width <- nchar(as.character(n_issues))
   for (i in seq_along(issues)) {
-    num <- stac_style_muted(formatC(i, width = width, format = "d"))
+    num <- cli::col_silver(formatC(i, width = width, format = "d"))
     issue <- stac_truncate(issues[[i]], stac_avail(9L + width))
     cat(glue::glue("      {num}. {issue}"), "\n", sep = "")
   }
@@ -994,13 +994,13 @@ validate_geojson_position <- function(pos, label) {
   if (ll[1] < -180 || ll[1] > 180) {
     errors <- c(
       errors,
-      glue::glue("{label} longitude {stac_fmt_g(ll[1])} is outside [-180, 180]")
+      glue::glue("{label} longitude {as.character(signif(ll[1], 6L))} is outside [-180, 180]")
     )
   }
   if (ll[2] < -90 || ll[2] > 90) {
     errors <- c(
       errors,
-      glue::glue("{label} latitude {stac_fmt_g(ll[2])} is outside [-90, 90]")
+      glue::glue("{label} latitude {as.character(signif(ll[2], 6L))} is outside [-90, 90]")
     )
   }
   return(errors)

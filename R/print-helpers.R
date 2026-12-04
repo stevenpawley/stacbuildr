@@ -47,26 +47,6 @@ stac_sym <- function(name) {
   return(unname(syms[[name]]))
 }
 
-# Styles -----------------------------------------------------------------
-
-stac_style_id <- function(x) {
-  return(cli::style_bold(cli::col_green(x)))
-}
-stac_style_count <- function(x) {
-  return(cli::col_yellow(x))
-}
-stac_style_key <- function(x) {
-  return(cli::col_magenta(x))
-}
-# Also used for arrows
-stac_style_url <- function(x) {
-  return(cli::col_blue(x))
-}
-# Also used for labels
-stac_style_muted <- function(x) {
-  return(cli::col_silver(x))
-}
-
 # Value formatting -------------------------------------------------------
 
 # Space left on the line for a value that starts at column `indent`. cli
@@ -91,16 +71,11 @@ stac_truncate <- function(x, width = stac_avail(17L)) {
 # Both helpers work element by element: formatC() right-pads to a common width,
 # which would inject stray spaces into messages and printed output.
 
-# Compact general format, e.g. -180.5 or 0.333333.
-stac_fmt_g <- function(x) {
-  return(as.character(signif(x, 6L)))
-}
-
 # Comma-separated numbers: "1, 2, 3", or with fixed decimals when `digits` is
 # given, e.g. "1.0000, 2.0000".
 stac_fmt_numbers <- function(x, digits = NULL) {
   rendered <- if (is.null(digits)) {
-    stac_fmt_g(x)
+    as.character(signif(x, 6L))
   } else {
     vapply(
       x,
@@ -225,14 +200,6 @@ stac_expanded <- function(expand, section) {
 
 # Printing primitives ----------------------------------------------------
 
-stac_print_header <- function(title) {
-  return(cat(
-    cli::style_bold(cli::col_cyan(glue::glue("<{title}>"))),
-    "\n",
-    sep = ""
-  ))
-}
-
 # A plain "label : value" line, with the value trimmed to fit the console.
 stac_print_field <- function(
   label,
@@ -241,7 +208,7 @@ stac_print_field <- function(
   width = stac_label_width
 ) {
   return(cat(glue::glue(
-    "  {stac_style_muted(stac_pad(label, width))} : ",
+    "  {cli::col_silver(stac_pad(label, width))} : ",
     "{style(stac_truncate(value, stac_avail(width + 5L)))}"
   ), "\n", sep = ""))
 }
@@ -307,19 +274,19 @@ stac_print_section <- function(
   arrow <- if (n == 0L) {
     " "
   } else if (expanded) {
-    stac_style_url(stac_sym("expanded"))
+    cli::col_blue(stac_sym("expanded"))
   } else {
-    stac_style_url(stac_sym("collapsed"))
+    cli::col_blue(stac_sym("collapsed"))
   }
 
   preview <- if (!expanded && !is.null(summary) && n > 0L) {
-    paste0(" ", stac_style_muted(summary))
+    paste0(" ", cli::col_silver(summary))
   } else {
     ""
   }
   cat(glue::glue(
-    "  {arrow} {stac_style_muted(stac_pad(label, width - 2L))} : ",
-    "{stac_style_count(n)}{preview}"
+    "  {arrow} {cli::col_silver(stac_pad(label, width - 2L))} : ",
+    "{cli::col_yellow(n)}{preview}"
   ), "\n", sep = "")
 
   if (expanded) {
@@ -343,11 +310,11 @@ stac_print_branches <- function(lines) {
   vert <- if (cli::is_utf8_output()) "\u2502 " else "| "
   for (i in seq_len(n)) {
     last <- i == n
-    tip <- stac_style_muted(if (last) stac_sym("last") else stac_sym("branch"))
+    tip <- cli::col_silver(if (last) stac_sym("last") else stac_sym("branch"))
     entry <- lines[[i]]
     cat(glue::glue("      {tip} {entry[[1]]}"), "\n", sep = "")
     if (length(entry) > 1L) {
-      cont <- stac_style_muted(if (last) "  " else vert)
+      cont <- cli::col_silver(if (last) "  " else vert)
       for (extra in entry[-1]) {
         cat(glue::glue("      {cont}   {extra}"), "\n", sep = "")
       }
@@ -361,7 +328,7 @@ stac_print_hint <- function(n_collapsed) {
   if (n_collapsed == 0L || !isTRUE(getOption("stacbuildr.print.hint", TRUE))) {
     return(invisible(NULL))
   }
-  cat(stac_style_muted(glue::glue(
+  cat(cli::col_silver(glue::glue(
     "  {stac_sym('info')} {n_collapsed} collapsed section",
     "{if (n_collapsed == 1L) '' else 's'} - use print(x, expand = TRUE) to show"
   )), "\n", sep = "")
@@ -376,7 +343,7 @@ stac_entry <- function(
   label,
   label_width,
   detail = "",
-  style = stac_style_key,
+  style = cli::col_magenta,
   indent = 9L
 ) {
   line <- style(stac_pad(label, label_width))
@@ -384,7 +351,7 @@ stac_entry <- function(
     line <- paste0(
       line,
       " ",
-      stac_style_muted(
+      cli::col_silver(
         stac_truncate(detail, stac_avail(indent + label_width + 1L))
       )
     )
@@ -408,7 +375,7 @@ stac_asset_lines <- function(assets) {
     )
     return(c(
       stac_entry(key, key_width, detail),
-      stac_style_url(stac_truncate(asset$href, stac_avail(11L))),
+      cli::col_blue(stac_truncate(asset$href, stac_avail(11L))),
       # Extension fields attached to the asset (eo:bands,
       # classification:classes, table:columns, ...)
       stac_field_lines(
@@ -424,9 +391,9 @@ stac_link_lines <- function(links) {
     links,
     function(link) {
       return(paste0(
-        stac_style_key(stac_pad(link$rel, 10L)),
+        cli::col_magenta(stac_pad(link$rel, 10L)),
         " ",
-        stac_style_url(stac_truncate(link$href, stac_avail(20L)))
+        cli::col_blue(stac_truncate(link$href, stac_avail(20L)))
       ))
     },
     character(1),
@@ -480,7 +447,7 @@ stac_extension_lines <- function(extensions) {
       # Fall back to the full URI for anything that does not follow the
       # stac-extensions.github.io layout.
       if (!nzchar(versions[[i]])) {
-        return(stac_style_url(stac_truncate(extensions[[i]], stac_avail(9L))))
+        return(cli::col_blue(stac_truncate(extensions[[i]], stac_avail(9L))))
       }
       return(stac_entry(names_[[i]], name_width, versions[[i]]))
     },
@@ -499,7 +466,7 @@ stac_child_lines <- function(children) {
         id,
         id_width,
         paste(c(child$type, child$title), collapse = " "),
-        style = stac_style_id
+        style = function(x) cli::style_bold(cli::col_green(x))
       ))
     },
     character(1),
@@ -523,7 +490,7 @@ stac_item_lines <- function(items) {
     function(item) {
       dt <- item$properties[["datetime"]] %||%
         item$properties[["start_datetime"]]
-      return(stac_entry(item$id, id_width, dt %||% "", style = stac_style_id))
+      return(stac_entry(item$id, id_width, dt %||% "", style = function(x) cli::style_bold(cli::col_green(x))))
     },
     character(1),
     USE.NAMES = FALSE
@@ -538,7 +505,7 @@ stac_field_lines <- function(x, width = 10L, indent = 9L) {
     names(x),
     function(key) {
       return(paste0(
-        stac_style_key(stac_pad(key, key_width)),
+        cli::col_magenta(stac_pad(key, key_width)),
         " ",
         stac_fmt_value(x[[key]], value_width)
       ))

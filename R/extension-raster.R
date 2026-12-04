@@ -264,7 +264,13 @@ raster_band <- function(
 
   rlang::check_string(unit, arg = "unit", allow_null = TRUE)
   unit <- raster_scalar(unit)
-  statistics <- as_raster_statistics(statistics)
+  if (!is.null(statistics)) {
+    statistics <- validate_extension_subobject(
+      statistics,
+      raster_statistics,
+      "raster_statistics"
+    )
+  }
 
   rlang::check_string(
     sampling,
@@ -285,7 +291,13 @@ raster_band <- function(
 
   scale <- raster_number(scale)
   offset <- raster_number(offset)
-  histogram <- as_raster_histogram(histogram)
+  if (!is.null(histogram)) {
+    histogram <- validate_extension_subobject(
+      histogram,
+      raster_histogram,
+      "raster_histogram"
+    )
+  }
 
   # Return the plain JSON form: the fields use their bare names, matching
   # this function's arguments. NULL fields are dropped.
@@ -438,20 +450,6 @@ raster_statistics <- function(
   return(fields)
 }
 
-as_raster_statistics <- function(x) {
-  if (is.null(x)) {
-    return(NULL)
-  }
-  if (!is.list(x)) {
-    cli::cli_abort("'statistics' must be a raster_statistics list or NULL.")
-  }
-  return(validate_extension_subobject(
-    x,
-    raster_statistics,
-    "raster_statistics"
-  ))
-}
-
 # raster_histogram ----
 
 #' Create Raster Histogram Object
@@ -519,18 +517,6 @@ raster_histogram <- function(
     max = max,
     buckets = raster_integer(as.vector(buckets))
   ))
-}
-
-as_raster_histogram <- function(x) {
-  if (is.null(x)) {
-    return(NULL)
-  }
-
-  if (!is.list(x)) {
-    cli::cli_abort("'histogram' must be a raster_histogram list or NULL.")
-  }
-
-  return(validate_extension_subobject(x, raster_histogram, "raster_histogram"))
 }
 
 

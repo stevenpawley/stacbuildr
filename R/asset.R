@@ -121,59 +121,31 @@ as.list.stac_asset <- function(x, ...) {
 }
 
 
-#' Coerce an Object to a STAC Asset
-#'
-#' Normalizes a plain list or parsed JSON into a [stac_asset()] object.
-#'
-#' @param x An object to coerce. Can be:
-#'   * A `stac_asset` (returned unchanged).
-#'   * A named list with at least an `href` field, e.g.
-#'     `list(href = "./image.tif", title = "Image")`. Field names must match
-#'     the arguments of [stac_asset()]; unrecognized names are collected into
-#'     `extra_fields` via `...`.
-#'
-#' @return A `stac_asset` object.
-#'
-#' @details
-#' When `roles` is provided as a list (as it can be after JSON parsing), it is
-#' flattened to a character vector with [unlist()] before validation. Passing
-#' a list without an `href` field, or any non-list object other than a
-#' `stac_asset`, is an error.
-#'
-#' This function is internal; `normalize_assets()` applies it element-wise to
-#' an Item's or Collection's assets dictionary.
-#'
-#' @seealso [stac_asset()]
+#' Normalize an assets dictionary to `stac_asset` objects.
 #'
 #' @noRd
-as_stac_asset <- function(x) {
-  if (inherits(x, "stac_asset")) {
-    return(x)
-  }
-
-  if (!is.list(x) || is.null(x[["href"]])) {
-    cli::cli_abort(c(
-      "'asset' must be a stac_asset or a list with an 'href' field",
-      i = "Use stac_asset() to build one."
-    ))
-  }
-
-  if (!is.null(x[["roles"]])) {
-    x[["roles"]] <- unlist(x[["roles"]], use.names = FALSE)
-  }
-
-  return(do.call(stac_asset, x))
-}
-
-
 normalize_assets <- function(x) {
   if (is.null(x)) {
     return(NULL)
   }
-
   check_named_list(x, "assets")
-  return(lapply(x, as_stac_asset))
+
+  assets <- lapply(x, function(a) {
+    if (inherits(a, "stac_asset")) {
+      return(a)
+    }
+    if (!is.list(a) || is.null(a[["href"]])) {
+      cli::cli_abort(c(
+        "'asset' must be a stac_asset or a list with an 'href' field",
+        i = "Use stac_asset() to build one."
+      ))
+    }
+    do.call(stac_asset, a)
+  })
+
+  return(assets)
 }
+
 
 
 #' Print method for STAC assets
@@ -190,15 +162,15 @@ normalize_assets <- function(x) {
 #'
 #' @exportS3Method
 print.stac_asset <- function(x, ..., expand = NULL) {
-  stac_print_header("STAC Asset")
-  stac_print_field("href", x$href, stac_style_url)
+  cat(cli::style_bold(cli::col_cyan("<STAC Asset>")), "\n", sep = "")
+  stac_print_field("href", x$href, cli::col_blue)
 
   if (!is.null(x$title)) {
     stac_print_field("title", x$title)
   }
 
   if (!is.null(x$type)) {
-    stac_print_field("type", x$type, stac_style_key)
+    stac_print_field("type", x$type, cli::col_magenta)
   }
 
   if (!is.null(x$roles)) {
@@ -293,7 +265,15 @@ add_asset <- function(
   # Potentially create the asset object if the asset is supplied by individual
   # arguments rather than passing an asset object
   if (!is.null(asset)) {
-    asset <- as_stac_asset(asset)
+    if (!inherits(asset, "stac_asset")) {
+      if (!is.list(asset) || is.null(asset[["href"]])) {
+        cli::cli_abort(c(
+          "'asset' must be a stac_asset or a list with an 'href' field",
+          i = "Use stac_asset() to build one."
+        ))
+      }
+      asset <- do.call(stac_asset, asset)
+    }
   } else {
     asset <- stac_asset(
       href = href,

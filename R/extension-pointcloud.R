@@ -179,7 +179,7 @@ add_pointcloud_extension <- function(
 # when it holds a whole number. LAS 1.4 allows more points than an R integer
 # can hold, and jsonlite writes a whole double without a decimal point, so the
 # double is passed through rather than coerced.
-coerce_pc_count <- function(count, arg = "count") {
+validate_pc_count <- function(count, arg = "count") {
   if (!is.numeric(count) || length(count) != 1 || is.na(count)) {
     cli::cli_abort("'{arg}' must be a single number")
   }
@@ -189,13 +189,9 @@ coerce_pc_count <- function(count, arg = "count") {
   }
 
   if (is.integer(count) || count <= .Machine$integer.max) {
-    return(as.integer(count))
+    count <- as.integer(count)
   }
-  return(count)
-}
 
-validate_pc_count <- function(count, arg = "count") {
-  count <- coerce_pc_count(count, arg)
   if (count < 0) {
     cli::cli_abort("'{arg}' must be greater than or equal to 0")
   }
