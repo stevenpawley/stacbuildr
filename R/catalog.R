@@ -316,8 +316,8 @@ print.stac_catalog <- function(x, ..., expand = NULL) {
 #' Create a STAC link object
 #'
 #' @description
-#' Constructor to create a link object following the STAC specification. Links 
-#' are used to connect STAC resources (catalogs, collections, and items) and 
+#' Constructor to create a link object following the STAC specification. Links
+#' are used to connect STAC resources (catalogs, collections, and items) and
 #' establish relationships between them.
 #'
 #' @param rel (character, required) The link relation type. Common values
@@ -405,63 +405,36 @@ as.list.stac_link <- function(x, ...) {
 }
 
 
-#' Coerce a list-like object to a STAC link
-#'
-#' Converts an object to a [stac_link] object. If `x` is already a
-#' `stac_link`, it is returned unchanged. Otherwise, `x` must be a list
-#' containing at least `rel` and `href` fields, which are passed to
-#' [stac_link()] along with any other fields present.
-#'
-#' @param x An object to coerce. Either a `stac_link` object or a list with
-#'   `rel` and `href` fields, as accepted by [stac_link()].
-#'
-#' @return A `stac_link` object.
-#'
-#' @noRd
-as_stac_link <- function(x) {
-  # Return as-is if already a `stac_link` object
-  if (inherits(x, "stac_link")) {
-    return(x)
-  }
-
-  # Checks
-  if (!is.list(x) || is.null(x[["rel"]]) || is.null(x[["href"]])) {
-    cli::cli_abort(c(
-      "Each link must be a stac_link or a list with 'rel' and 'href' fields.",
-      i = "Use stac_link() to build one."
-    ))
-  }
-
-  # Create stac link
-  return(do.call(stac_link, x))
-}
-
-
 #' Normalize a collection of links
 #'
-#' Coerces user-supplied `links` input into a well-formed list of
-#' `stac_link` objects, ensuring that catalog, collection, and item
-#' constructors always store links in a consistent representation.
+#' Coerces user-supplied `links` (`NULL`, or a list of `stac_link` objects or
+#' lists with `rel` and `href` fields) into a list of `stac_link` objects.
 #'
-#' @param x Input to normalize. Either `NULL`, or a list whose elements are
-#'   `stac_link` objects or lists with `rel` and `href` fields, as accepted by
-#'   `as_stac_link()`.
-#'
-#' @return A list of `stac_link` objects (empty if `x` is `NULL`).
 #' @noRd
 normalize_links <- function(x) {
-  # Return empty list for a NULL
   if (is.null(x)) {
     return(list())
   }
 
-  # Error if non-list
   if (!is.list(x)) {
     cli::cli_abort("'links' must be a list of link objects.")
   }
 
-  # Coerce to stac_link
-  return(lapply(x, as_stac_link))
+  lapply(x, function(link) {
+    # Already a stac_link
+    if (inherits(link, "stac_link")) {
+      return(link)
+    }
+
+    if (!is.list(link) || is.null(link[["rel"]]) || is.null(link[["href"]])) {
+      cli::cli_abort(c(
+        "Each link must be a stac_link or a list with 'rel' and 'href' fields.",
+        i = "Use stac_link() to build one."
+      ))
+    }
+
+    do.call(stac_link, link)
+  })
 }
 
 
@@ -536,7 +509,7 @@ add_link <- function(catalog, rel, href, ...) {
   if (any(matches)) {
     matched <- which(matches)
     links[[matched[[1]]]] <- new_link
-    
+
     if (length(matched) > 1) {
       links[matched[-1]] <- NULL
     }

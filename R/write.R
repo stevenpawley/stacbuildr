@@ -146,26 +146,6 @@ stac_to_json <- function(x, pretty = FALSE) {
 }
 
 
-# Write one STAC object after applying the common overwrite, directory, and
-# serialization behavior. Type-specific preparation belongs in the public
-# writer before it reaches this helper.
-write_stac_file <- function(x, file, overwrite = FALSE, pretty = TRUE) {
-  if (file.exists(file) && !overwrite) {
-    cli::cli_abort(
-      "File '{file}' already exists. Use overwrite = TRUE to replace."
-    )
-  }
-
-  dir_path <- dirname(file)
-  if (!dir.exists(dir_path)) {
-    dir.create(dir_path, recursive = TRUE)
-  }
-
-  writeLines(stac_to_json(x, pretty = pretty), file)
-  return(invisible(file))
-}
-
-
 #' Write a Single STAC Catalog or Collection File
 #'
 #' @description
@@ -197,7 +177,14 @@ write_catalog <- function(catalog, file, overwrite = FALSE, pretty = TRUE) {
   if (!inherits(catalog, "stac_catalog")) {
     cli::cli_abort("'catalog' must be a stac_catalog or stac_collection object")
   }
-  return(write_stac_file(catalog, file, overwrite, pretty))
+  if (file.exists(file) && !overwrite) {
+    cli::cli_abort(
+      "File '{file}' already exists. Use overwrite = TRUE to replace."
+    )
+  }
+  dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
+  writeLines(stac_to_json(catalog, pretty = pretty), file)
+  invisible(file)
 }
 
 
@@ -233,7 +220,14 @@ write_item <- function(item, file, overwrite = FALSE, pretty = TRUE) {
     cli::cli_abort("'item' must be a stac_item object")
   }
   item <- reconcile_item_collection(item)
-  return(write_stac_file(item, file, overwrite, pretty))
+  if (file.exists(file) && !overwrite) {
+    cli::cli_abort(
+      "File '{file}' already exists. Use overwrite = TRUE to replace."
+    )
+  }
+  dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
+  writeLines(stac_to_json(item, pretty = pretty), file)
+  invisible(file)
 }
 
 
@@ -623,7 +617,8 @@ update_catalog_links <- function(
       function(x) {
         return(
           !(x$rel == "child" &&
-            (x$href %in% attached_hrefs || stac_child_id_from_link(x) %in% other_ids))
+            (x$href %in% attached_hrefs ||
+              strsplit(sub("^[.]/", "", x$href), "/", fixed = TRUE)[[1]][[1]] %in% other_ids))
         )
       },
       catalog$links

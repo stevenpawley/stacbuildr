@@ -285,7 +285,15 @@ stac_collection <- function(
       extent = extent,
       keywords = keywords,
       providers = normalize_providers(providers),
-      summaries = as_stac_summaries(summaries),
+      summaries = if (is.null(summaries) || inherits(summaries, "stac_summaries")) {
+        summaries
+      } else if (is.list(summaries)) {
+        do.call(stac_summaries, summaries)
+      } else {
+        cli::cli_abort(
+          "'summaries' must be a stac_summaries object or named list"
+        )
+      },
       assets = normalize_assets(assets)
     )
   )
@@ -669,22 +677,6 @@ as.list.stac_provider <- function(x, ...) {
   return(out)
 }
 
-as_stac_provider <- function(x) {
-  if (inherits(x, "stac_provider")) {
-    return(x)
-  }
-  if (!is.list(x) || is.null(x$name)) {
-    cli::cli_abort(c(
-      "'provider' must be a stac_provider or a list with a 'name' field.",
-      i = "Use stac_provider() to build one."
-    ))
-  }
-  if (!is.null(x$roles)) {
-    x$roles <- unlist(x$roles, use.names = FALSE)
-  }
-  return(do.call(stac_provider, x))
-}
-
 normalize_providers <- function(x) {
   if (is.null(x)) {
     return(NULL)
@@ -692,7 +684,23 @@ normalize_providers <- function(x) {
   if (!is.list(x)) {
     cli::cli_abort("'providers' must be a list of provider objects.")
   }
-  return(lapply(x, as_stac_provider))
+
+  lapply(x, function(provider) {
+    if (inherits(provider, "stac_provider")) {
+      return(provider)
+    }
+    if (!is.list(provider) || is.null(provider$name)) {
+      cli::cli_abort(c(
+        "'provider' must be a stac_provider or a list with a 'name' field.",
+        i = "Use stac_provider() to build one."
+      ))
+    }
+    # Roles may arrive as a list after JSON parsing
+    if (!is.null(provider$roles)) {
+      provider$roles <- unlist(provider$roles, use.names = FALSE)
+    }
+    do.call(stac_provider, provider)
+  })
 }
 
 
@@ -768,17 +776,6 @@ as.list.stac_summaries <- function(x, ...) {
   attributes(out) <- list(names = names(out))
   return(out)
 }
-
-as_stac_summaries <- function(x) {
-  if (is.null(x) || inherits(x, "stac_summaries")) {
-    return(x)
-  }
-  if (!is.list(x)) {
-    cli::cli_abort("'summaries' must be a stac_summaries object or named list")
-  }
-  return(do.call(stac_summaries, x))
-}
-
 
 #' Print method for STAC summaries
 #'
