@@ -70,7 +70,7 @@ test_that("add_table_extension errors on non-item input", {
 test_that("add_table_extension errors when all fields are NULL", {
   expect_error(
     add_table_extension(make_item()),
-    "At least one of 'columns', 'primary_geometry', 'row_count', or"
+    "At least one of 'columns', 'primary_geometry', or 'row_count'"
   )
 })
 
@@ -103,27 +103,13 @@ test_that("add_table_extension errors when row_count is invalid", {
   )
 })
 
-test_that("add_table_extension errors when storage_options is given without asset_key", {
-  expect_error(
-    add_table_extension(make_item(), storage_options = list(anon = TRUE)),
-    "'asset_key' must be provided"
-  )
-})
-
 test_that("add_table_extension errors when asset_key does not exist", {
   expect_error(
     add_table_extension(
       make_item(),
-      storage_options = list(anon = TRUE),
+      row_count = 10,
       asset_key = "missing"
     ),
-    "does not exist in item"
-  )
-})
-
-test_that("add_table_extension errors on a missing asset_key without storage_options", {
-  expect_error(
-    add_table_extension(make_item(), row_count = 10, asset_key = "missing"),
     "does not exist in item"
   )
 })
@@ -132,7 +118,7 @@ test_that("add_table_extension adds schema URI to stac_extensions", {
   item <- add_table_extension(make_item(), row_count = 100)
 
   expect_true(
-    "https://stac-extensions.github.io/table/v1.2.0/schema.json" %in%
+    "https://stac-extensions.github.io/table/v1.3.0/schema.json" %in%
       item$stac_extensions
   )
 })
@@ -170,20 +156,6 @@ test_that("add_table_extension writes table:row_count to item properties", {
   expect_equal(item$properties$`table:row_count`, 15000)
 })
 
-test_that("add_table_extension writes table:storage_options to the specified asset", {
-  item <- add_table_extension(
-    make_item_with_asset(),
-    storage_options = list(anon = TRUE),
-    asset_key = "data"
-  )
-
-  expect_equal(
-    item$assets$data$extra_fields$`table:storage_options`,
-    list(anon = TRUE)
-  )
-  expect_null(item$properties$`table:storage_options`)
-})
-
 test_that("add_table_extension can set all fields at once", {
   cols <- list(table_column(name = "geometry", type = "binary"))
   item <- add_table_extension(
@@ -191,7 +163,6 @@ test_that("add_table_extension can set all fields at once", {
     columns = cols,
     primary_geometry = "geometry",
     row_count = 42,
-    storage_options = list(anon = TRUE),
     asset_key = "data"
   )
 
@@ -202,10 +173,6 @@ test_that("add_table_extension can set all fields at once", {
     "geometry"
   )
   expect_equal(item$assets$data$extra_fields$`table:row_count`, 42)
-  expect_equal(
-    item$assets$data$extra_fields$`table:storage_options`,
-    list(anon = TRUE)
-  )
 
   expect_null(item$properties$`table:columns`)
   expect_null(item$properties$`table:primary_geometry`)

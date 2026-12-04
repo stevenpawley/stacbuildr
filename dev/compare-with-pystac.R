@@ -816,7 +816,6 @@ scenarios[["add_table_extension_asset"]] <- function() {
                     type = "application/octet-stream", roles = c("data"))
   add_table_extension(item,
     columns = list(table_column(name = "id", type = "integer")),
-    storage_options = list(io = "s3"),
     asset_key = "data")
 }
 
@@ -1208,7 +1207,6 @@ ANNOTATIONS <- c(
   write_read_roundtrip_item = "pystac read_file injects a `self` link from the file path on read; stacbuildr read_stac does not",
   item_from_terra = "proj:wkt2 ignored (terra vs rasterio WKT)",
   item_from_terra_wgs84 = "proj:wkt2 ignored",
-  add_projection_extension_asset = "pystac emits `proj:code: null` when only shape/transform are set; stacbuildr omits null fields",
   add_scientific_extension_full = "pystac adds a `cite-as` link for each publication DOI too; stacbuildr adds one only for the item-level sci:doi",
   validate_stac_collection_ok = "pystac schema validation rejects 2-element extent.spatial.bbox (STAC 1.1.0 schema oneOf allows exactly 1 or >=3 bboxes); stacbuildr validate_stac is structural-only. validate_stac_schema agrees with pystac (both invalid)"
 )

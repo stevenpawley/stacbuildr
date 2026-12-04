@@ -86,7 +86,15 @@ metadata to an Item created with \code{\link[=item_from_sf]{item_from_sf()}}.
 \details{
 \subsection{Extension Schema URI}{
 
-\verb{https://stac-extensions.github.io/projection/v2.0.0/schema.json}
+\verb{https://stac-extensions.github.io/projection/v2.1.0/schema.json}
+}
+
+\subsection{Version 2.0 vs 2.1}{
+
+v2.1.0 adds no new fields; it widens the scope in which the same fields
+appear (Link Objects, Bands, Asset Templates and Collection Summaries) and
+guidance on omitting \code{proj:bbox} and \code{proj:geometry} in Items whose CRS is
+WGS 84.
 }
 
 \subsection{Item or asset placement}{

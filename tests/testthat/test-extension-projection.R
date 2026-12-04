@@ -7,7 +7,7 @@ proj_item <- function() {
   )
 }
 
-proj_uri <- "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
+proj_uri <- "https://stac-extensions.github.io/projection/v2.1.0/schema.json"
 
 test_that("add_projection_extension declares the extension and sets fields", {
   item <- add_projection_extension(

@@ -9,7 +9,6 @@ add_table_extension(
   columns = NULL,
   primary_geometry = NULL,
   row_count = NULL,
-  storage_options = NULL,
   asset_key = NULL
 )
 }
@@ -26,15 +25,9 @@ holds the primary geometry, for use by libraries such as geopandas or
 
 \item{row_count}{(numeric, optional) The number of rows in the dataset.}
 
-\item{storage_options}{(list, optional) Additional keywords needed to open
-the dataset (e.g. for \code{fsspec}-style access). This is an asset-level
-field, so \code{asset_key} must also be provided when supplying it.}
-
 \item{asset_key}{(character, optional) If provided, adds the table fields
 to a specific asset rather than to the item properties. Useful when an
-item bundles several tabular assets with different schemas. Required when
-\code{storage_options} is provided, since \code{table:storage_options} has no
-item-level meaning.}
+item bundles several tabular assets with different schemas.}
 }
 \value{
 The modified STAC Item with Table extension fields added.
@@ -48,8 +41,18 @@ present, which column holds the primary geometry, and the number of rows.
 \details{
 \subsection{Extension Schema URI}{
 
-The Table Extension v1.2.0 schema URI is:
-\verb{https://stac-extensions.github.io/table/v1.2.0/schema.json}
+The Table Extension v1.3.0 schema URI is:
+\verb{https://stac-extensions.github.io/table/v1.3.0/schema.json}
+}
+
+\subsection{Version 1.2 vs 1.3}{
+
+v1.3.0 allows the table fields as well as the column objects to sit on
+assets (the \code{asset_key} route used here) and adds \code{table:primary_datetime}
+and \code{table:primary_key}. It also deprecates \code{table:storage_options} and
+\code{table:tables}: both are fsspec/collection-specific and are not written by
+this package. Tables are described by the columns and the row count, and
+the way the file is opened remains the asset's own responsibility.
 }
 
 \subsection{Field Placement}{
@@ -65,11 +68,6 @@ Fields". Item-level placement is the right default for the common case of an
 item wrapping a single table. Per-asset placement is useful when one item
 holds several tables; the extension's JSON schema validates table fields on
 assets and \code{item_assets} as well as on properties.
-
-\code{table:storage_options} is the exception. The README gives it its own "Asset
-Object fields" section, and it carries \code{fsspec}-style arguments for opening
-one particular file, so it is always written to the asset and \code{asset_key} is
-required whenever it is supplied.
 }
 
 \subsection{Column Object Fields}{
@@ -120,7 +118,6 @@ item <- item |>
     columns = cols,
     primary_geometry = "geometry",
     row_count = 15000,
-    storage_options = list(anon = TRUE),
     asset_key = "data"
   )
 

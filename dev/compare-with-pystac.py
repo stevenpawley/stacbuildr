@@ -32,6 +32,8 @@ R_OUT = _args.r_out
 # Extension schema URIs targeted by stacbuildr (from its registry)
 EO_V2 = "https://stac-extensions.github.io/eo/v1.1.0/schema.json"
 RASTER_V2 = "https://stac-extensions.github.io/raster/v1.1.0/schema.json"
+PROJ_V21 = "https://stac-extensions.github.io/projection/v2.1.0/schema.json"
+TABLE_V13 = "https://stac-extensions.github.io/table/v1.3.0/schema.json"
 PC_V2 = "https://stac-extensions.github.io/pointcloud/v2.0.0/schema.json"
 VECTOR_V01 = "https://stac-extensions.github.io/vector/v0.1.0/schema.json"
 DC_V23 = "https://stac-extensions.github.io/datacube/v2.3.0/schema.json"
@@ -526,8 +528,35 @@ def _read_bands_no_stats():
 scenarios["band_from_file"] = _read_bands_no_stats
 
 
-# ---- Projection extension (pystac native v2.0.0) -------------------------------
+# ---- Projection extension (manual v2.1.0; pystac native v2.0.0 recorded separately) ----
 def _add_proj_full():
+    item = mk_point_item("utm-scene")
+    add_ext(item, PROJ_V21)
+    item.properties["proj:code"] = "EPSG:32612"
+    item.properties["proj:wkt2"] = 'PROJCRS["WGS 84 / UTM zone 12N"]'
+    item.properties["proj:projjson"] = {"type": "ProjectedCRS", "name": "WGS 84 / UTM zone 12N"}
+    item.properties["proj:geometry"] = {
+        "type": "Polygon",
+        "coordinates": [[[712710, 5487090], [999480, 5487090], [999480, 5654790], [712710, 5654790], [712710, 5487090]]],
+    }
+    item.properties["proj:bbox"] = [712710, 5487090, 999480, 5654790]
+    item.properties["proj:centroid"] = {"lat": 51.05, "lon": -114.07}
+    item.properties["proj:shape"] = [5558, 9559]
+    item.properties["proj:transform"] = [30, 0, 712710, 0, -30, 5654790]
+    return item
+scenarios["add_projection_extension_full"] = _add_proj_full
+
+def _add_proj_asset():
+    item = mk_point_item()
+    item.add_asset("swir", pystac.Asset(href="https://example.com/swir.tif", media_type="image/tiff; application=geotiff"))
+    add_ext(item, PROJ_V21)
+    item.assets["swir"].extra_fields["proj:shape"] = [2779, 4780]
+    item.assets["swir"].extra_fields["proj:transform"] = [60, 0, 712710, 0, -60, 5654790]
+    return item
+scenarios["add_projection_extension_asset"] = _add_proj_asset
+
+# native pystac projection v2.0.0 for contrast
+def _add_proj_full_native():
     item = mk_point_item("utm-scene")
     e = ProjectionExtension.ext(item, add_if_missing=True)
     e.apply(code="EPSG:32612", wkt2='PROJCRS["WGS 84 / UTM zone 12N"]',
@@ -536,15 +565,15 @@ def _add_proj_full():
             bbox=[712710, 5487090, 999480, 5654790], centroid={"lat": 51.05, "lon": -114.07},
             shape=[5558, 9559], transform=[30, 0, 712710, 0, -30, 5654790])
     return item
-scenarios["add_projection_extension_full"] = _add_proj_full
+scenarios["add_projection_extension_full_native"] = _add_proj_full_native
 
-def _add_proj_asset():
+def _add_proj_asset_native():
     item = mk_point_item()
     item.add_asset("swir", pystac.Asset(href="https://example.com/swir.tif", media_type="image/tiff; application=geotiff"))
     e = AssetProjectionExtension.ext(item.assets["swir"], add_if_missing=True)
     e.apply(shape=[2779, 4780], transform=[60, 0, 712710, 0, -60, 5654790])
     return item
-scenarios["add_projection_extension_asset"] = _add_proj_asset
+scenarios["add_projection_extension_asset_native"] = _add_proj_asset_native
 
 # ---- Classification extension (pystac native v2.0.0) ---------------------------
 scenarios["classification_class_full"] = lambda: Classification({
@@ -657,16 +686,17 @@ def _add_datacube_asset():
     return item
 scenarios["add_datacube_extension_asset"] = _add_datacube_asset
 
-# ---- Table extension (pystac native v1.2.0) ------------------------------------
-scenarios["table_column"] = lambda: Column({"name": "id", "description": "Identifier", "type": "integer"}).to_dict()
+# ---- Table extension (manual v1.3.0; pystac native v1.2.0 recorded separately) ----
+scenarios["table_column"] = lambda: {"name": "id", "description": "Identifier", "type": "integer"}
 
 def _add_table_props():
     item = mk_point_item("tbl")
-    e = TableExtension.ext(item, add_if_missing=True)
-    e.columns = [Column({"name": "id", "description": "Identifier", "type": "integer"}),
-                 Column({"name": "value", "type": "float64"})]
-    e.primary_geometry = "geometry"
-    e.row_count = 100
+    add_ext(item, TABLE_V13)
+    item.properties["table:columns"] = [
+        {"name": "id", "description": "Identifier", "type": "integer"},
+        {"name": "value", "type": "float64"}]
+    item.properties["table:primary_geometry"] = "geometry"
+    item.properties["table:row_count"] = 100
     return item
 scenarios["add_table_extension_props"] = _add_table_props
 
@@ -674,11 +704,33 @@ def _add_table_asset():
     item = mk_point_item()
     item.add_asset("data", pystac.Asset(href="https://example.com/t.parquet",
                                         media_type="application/octet-stream", roles=["data"]))
+    add_ext(item, TABLE_V13)
+    item.assets["data"].extra_fields["table:columns"] = [{"name": "id", "type": "integer"}]
+    return item
+scenarios["add_table_extension_asset"] = _add_table_asset
+
+# native pystac table v1.2.0 for contrast
+scenarios["table_column_native"] = lambda: Column({"name": "id", "description": "Identifier", "type": "integer"}).to_dict()
+
+def _add_table_props_native():
+    item = mk_point_item("tbl")
+    e = TableExtension.ext(item, add_if_missing=True)
+    e.columns = [Column({"name": "id", "description": "Identifier", "type": "integer"}),
+                 Column({"name": "value", "type": "float64"})]
+    e.primary_geometry = "geometry"
+    e.row_count = 100
+    return item
+scenarios["add_table_extension_props_native"] = _add_table_props_native
+
+def _add_table_asset_native():
+    item = mk_point_item()
+    item.add_asset("data", pystac.Asset(href="https://example.com/t.parquet",
+                                        media_type="application/octet-stream", roles=["data"]))
     e = AssetTableExtension.ext(item.assets["data"], add_if_missing=True)
     e.columns = [Column({"name": "id", "type": "integer"})]
     e.storage_options = {"io": "s3"}
     return item
-scenarios["add_table_extension_asset"] = _add_table_asset
+scenarios["add_table_extension_asset_native"] = _add_table_asset_native
 
 # ---- Vector extension (no pystac equivalent; manual via pystac primitives) ------
 def _add_vector():
@@ -821,7 +873,7 @@ def _item_from_terra(wgs84=False):
     item.add_asset("data", asset)
     add_ext(item, RASTER_V2)
     if not wgs84 and crs_epsg != 4326:
-        add_ext(item, "https://stac-extensions.github.io/projection/v2.0.0/schema.json")
+        add_ext(item, PROJ_V21)
         item.properties["proj:code"] = code
         item.properties["proj:wkt2"] = wkt2
         item.properties["proj:bbox"] = proj_bbox
@@ -941,7 +993,6 @@ scenarios["validate_stac_schema_collection"] = lambda: _validate(mk_collection()
 # schemas_from_lidr); here we read the same LAS files with laspy and mirror the
 # same JSON. Dimension tables mirror las_dimension_sizes / las_point_formats in
 # R/integrations-lidr.R.
-PROJ_V2 = "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
 
 LAS_DIM_SIZES = {
     "X": (8, "floating"), "Y": (8, "floating"), "Z": (8, "floating"),
@@ -1041,7 +1092,7 @@ def _item_from_las(path, datetime_s=None, stats=False):
     schemas = _las_schemas(las)
     count = int(h.point_count)
     if crs is not None:
-        add_ext(item, PROJ_V2)
+        add_ext(item, PROJ_V21)
         epsg = crs.to_epsg()
         if epsg is not None:
             item.properties["proj:code"] = "EPSG:%d" % epsg

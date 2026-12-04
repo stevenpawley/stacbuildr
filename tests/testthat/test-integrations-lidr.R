@@ -62,7 +62,7 @@ test_that("projection metadata records the file's own CRS", {
   suppressWarnings(item <- item_from_lidr(f))
 
   expect_true(
-    "https://stac-extensions.github.io/projection/v2.0.0/schema.json" %in%
+    "https://stac-extensions.github.io/projection/v2.1.0/schema.json" %in%
       item$stac_extensions
   )
   expect_equal(item$properties$`proj:code`, "EPSG:26917")

@@ -433,7 +433,7 @@ stac_asset_lines <- function(assets) {
       stac_entry(key, key_width, detail),
       stac_style_url(stac_truncate(asset$href, stac_avail(11L))),
       # Extension fields attached to the asset (eo:bands,
-      # classification:classes, table:storage_options, ...)
+      # classification:classes, table:columns, ...)
       stac_field_lines(
         asset$extra_fields,
         indent = 11L

@@ -15,10 +15,10 @@ stac_extension_registry <- list(
   datacube       = list(version = "v2.3.0"),
   eo             = list(version = "v1.1.0"),
   pointcloud     = list(version = "v2.0.0"),
-  projection     = list(version = "v2.0.0"),
+  projection     = list(version = "v2.1.0"),
   raster         = list(version = "v1.1.0"),
   scientific     = list(version = "v1.0.0"),
-  table          = list(version = "v1.2.0"),
+  table          = list(version = "v1.3.0"),
   vector         = list(version = "v0.1.0")
 )
 

@@ -106,7 +106,7 @@ test_that("item_from_terra adds projection extension for non-WGS84 CRS", {
     datetime = "2023-06-15T10:30:00Z"
   )
 
-  proj_ext <- "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
+  proj_ext <- "https://stac-extensions.github.io/projection/v2.1.0/schema.json"
   expect_true(proj_ext %in% item$stac_extensions)
 
   expect_equal(item$properties$`proj:code`, "EPSG:31985")

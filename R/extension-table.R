@@ -14,19 +14,22 @@
 #'   holds the primary geometry, for use by libraries such as geopandas or
 #'   `sf` when a table has multiple geometry columns.
 #' @param row_count (numeric, optional) The number of rows in the dataset.
-#' @param storage_options (list, optional) Additional keywords needed to open
-#'   the dataset (e.g. for `fsspec`-style access). This is an asset-level
-#'   field, so `asset_key` must also be provided when supplying it.
 #' @param asset_key (character, optional) If provided, adds the table fields
 #'   to a specific asset rather than to the item properties. Useful when an
-#'   item bundles several tabular assets with different schemas. Required when
-#'   `storage_options` is provided, since `table:storage_options` has no
-#'   item-level meaning.
+#'   item bundles several tabular assets with different schemas.
 #'
 #' @details
 #' ## Extension Schema URI
-#' The Table Extension v1.2.0 schema URI is:
-#' `https://stac-extensions.github.io/table/v1.2.0/schema.json`
+#' The Table Extension v1.3.0 schema URI is:
+#' `https://stac-extensions.github.io/table/v1.3.0/schema.json`
+#'
+#' ## Version 1.2 vs 1.3
+#' v1.3.0 allows the table fields as well as the column objects to sit on
+#' assets (the `asset_key` route used here) and adds `table:primary_datetime`
+#' and `table:primary_key`. It also deprecates `table:storage_options` and
+#' `table:tables`: both are fsspec/collection-specific and are not written by
+#' this package. Tables are described by the columns and the row count, and
+#' the way the file is opened remains the asset's own responsibility.
 #'
 #' ## Field Placement
 #' `asset_key` routes every field it can, as in the other `add_*_extension()`
@@ -40,11 +43,6 @@
 #' item wrapping a single table. Per-asset placement is useful when one item
 #' holds several tables; the extension's JSON schema validates table fields on
 #' assets and `item_assets` as well as on properties.
-#'
-#' `table:storage_options` is the exception. The README gives it its own "Asset
-#' Object fields" section, and it carries `fsspec`-style arguments for opening
-#' one particular file, so it is always written to the asset and `asset_key` is
-#' required whenever it is supplied.
 #'
 #' ## Column Object Fields
 #' Each entry in `columns` is created with `table_column()` and can include:
@@ -98,7 +96,6 @@
 #'     columns = cols,
 #'     primary_geometry = "geometry",
 #'     row_count = 15000,
-#'     storage_options = list(anon = TRUE),
 #'     asset_key = "data"
 #'   )
 #'
@@ -108,7 +105,6 @@ add_table_extension <- function(
   columns = NULL,
   primary_geometry = NULL,
   row_count = NULL,
-  storage_options = NULL,
   asset_key = NULL
 ) {
   if (!inherits(item, "stac_item")) {
@@ -117,11 +113,10 @@ add_table_extension <- function(
   if (
     is.null(columns) &&
       is.null(primary_geometry) &&
-      is.null(row_count) &&
-      is.null(storage_options)
+      is.null(row_count)
   ) {
     cli::cli_abort(
-      "At least one of 'columns', 'primary_geometry', 'row_count', or 'storage_options' must be provided"
+      "At least one of 'columns', 'primary_geometry', or 'row_count' must be provided"
     )
   }
   if (!is.null(columns)) {
@@ -135,17 +130,6 @@ add_table_extension <- function(
   if (!is.null(row_count)) {
     if (!is.numeric(row_count) || length(row_count) != 1 || row_count < 0) {
       cli::cli_abort("'row_count' must be a single non-negative number")
-    }
-  }
-  if (!is.null(storage_options)) {
-    if (!is.list(storage_options)) {
-      cli::cli_abort("'storage_options' must be a list")
-    }
-    if (is.null(asset_key)) {
-      cli::cli_abort(c(
-        "'asset_key' must be provided when 'storage_options' is supplied.",
-        i = "'table:storage_options' is an asset-level field."
-      ))
     }
   }
   if (!is.null(asset_key)) {
@@ -177,11 +161,6 @@ add_table_extension <- function(
         field_name
       ]]
     }
-  }
-  if (!is.null(storage_options)) {
-    item$assets[[asset_key]]$extra_fields[[
-      "table:storage_options"
-    ]] <- storage_options
   }
   return(item)
 }

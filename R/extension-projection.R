@@ -54,7 +54,13 @@
 #'
 #' @details
 #' ## Extension Schema URI
-#' `https://stac-extensions.github.io/projection/v2.0.0/schema.json`
+#' `https://stac-extensions.github.io/projection/v2.1.0/schema.json`
+#'
+#' ## Version 2.0 vs 2.1
+#' v2.1.0 adds no new fields; it widens the scope in which the same fields
+#' appear (Link Objects, Bands, Asset Templates and Collection Summaries) and
+#' guidance on omitting `proj:bbox` and `proj:geometry` in Items whose CRS is
+#' WGS 84.
 #'
 #' ## Item or asset placement
 #' Every field may sit on the Item's properties or on an individual asset. Put
