@@ -360,24 +360,6 @@ cat(collection_json)
 #>       ]
 #>     }
 #>   },
-#>   "title": "Sentinel-2 Level-2A",
-#>   "keywords": [
-#>     "sentinel",
-#>     "esa",
-#>     "msi",
-#>     "copernicus",
-#>     "earth observation"
-#>   ],
-#>   "providers": [
-#>     {
-#>       "name": "ESA",
-#>       "roles": [
-#>         "producer",
-#>         "licensor"
-#>       ],
-#>       "url": "https://earth.esa.int/web/guest/home"
-#>     }
-#>   ],
 #>   "links": [
 #>     {
 #>       "rel": "self",
@@ -394,6 +376,24 @@ cat(collection_json)
 #>       "href": "https://sentinel.esa.int/documents/247904/690755/Sentinel_Data_Legal_Notice",
 #>       "type": "text/html",
 #>       "title": "Sentinel Data Terms and Conditions"
+#>     }
+#>   ],
+#>   "title": "Sentinel-2 Level-2A",
+#>   "keywords": [
+#>     "sentinel",
+#>     "esa",
+#>     "msi",
+#>     "copernicus",
+#>     "earth observation"
+#>   ],
+#>   "providers": [
+#>     {
+#>       "name": "ESA",
+#>       "roles": [
+#>         "producer",
+#>         "licensor"
+#>       ],
+#>       "url": "https://earth.esa.int/web/guest/home"
 #>     }
 #>   ],
 #>   "summaries": {

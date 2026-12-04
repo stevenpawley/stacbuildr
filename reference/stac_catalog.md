@@ -225,7 +225,6 @@ cat(catalog_json)
 #>   "stac_version": "1.1.0",
 #>   "id": "north-america-imagery",
 #>   "description": "A comprehensive catalog of satellite imagery covering North America from various sensors including Landsat, Sentinel, and commercial providers. Data spans from 2013 to present.",
-#>   "title": "North America Satellite Imagery",
 #>   "links": [
 #>     {
 #>       "rel": "self",
@@ -243,6 +242,7 @@ cat(catalog_json)
 #>       "type": "application/json",
 #>       "title": "Landsat Imagery"
 #>     }
-#>   ]
+#>   ],
+#>   "title": "North America Satellite Imagery"
 #> }
 ```
