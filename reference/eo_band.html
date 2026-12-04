@@ -147,6 +147,16 @@ fields use bare names — <code>nodata</code>, <code>data_type</code>, <code>sca
 <code>spatial_resolution</code> are the common ones.</p>
 </div>
 
+<div class="section">
+<h3 id="version-vs-">Version 1.1 vs 2.0<a class="anchor" aria-label="anchor" href="#version-vs-"></a></h3>
+
+
+<p>This function writes the EO v1.1.0 form: bare EO-specific field names inside
+<code>eo:bands</code>. In EO 2.0.0 the band objects live in the common <code>bands</code> array
+and the EO-specific fields are prefixed (e.g. <code>eo:common_name</code>); <code>name</code> and
+<code>description</code> remain unprefixed.</p>
+</div>
+
     </div>
 
     <div class="section level2">

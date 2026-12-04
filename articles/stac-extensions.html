@@ -396,6 +396,46 @@ consistent yourself:</p>
 </div>
 </div>
 <div class="section level2">
+<h2 id="version-1-1-versus-2-0">Version 1.1 versus 2.0<a class="anchor" aria-label="anchor" href="#version-1-1-versus-2-0"></a>
+</h2>
+<p>Both the EO and Raster extensions have newer versions — EO 2.0.0 and
+Raster 2.0.0 — and they changed more than the field names:</p>
+<ul>
+<li>The containers are gone. <code>raster:bands</code> and
+<code>eo:bands</code> no longer exist; bands live in the general
+<code>bands</code> array from STAC common metadata.</li>
+<li>Extension-specific fields now carry the prefix. Raster:
+<code>scale</code> becomes <code>raster:scale</code>,
+<code>offset</code> becomes <code>raster:offset</code>,
+<code>spatial_resolution</code> becomes
+<code>raster:spatial_resolution</code>, and <code>sampling</code>,
+<code>bits_per_sample</code> and <code>histogram</code> are renamed in
+the same way. EO: <code>common_name</code> becomes
+<code>eo:common_name</code> and <code>center_wavelength</code>,
+<code>full_width_half_max</code> and <code>solar_illumination</code>
+become <code>eo:center_wavelength</code>,
+<code>eo:full_width_half_max</code> and
+<code>eo:solar_illumination</code>.</li>
+<li>Common metadata fields were not renamed and carry no prefix in
+either version. These are the fields describing the band itself rather
+than the extension: <code>name</code>, <code>description</code>,
+<code>nodata</code>, <code>data_type</code>, <code>unit</code> and
+<code>statistics</code>. In 2.0 they moved into the common
+<code>bands</code> construct from the extensions’ own arrays.</li>
+</ul>
+<p>So it is not strictly correct to say that from version 2 these
+extensions always use the prefix. Only the extension-specific fields
+gain the <code>raster:</code> or <code>eo:</code> prefix; the shared
+fields that both extensions describe stay bare, because they are part of
+STAC common metadata rather than the extension.</p>
+<p>This package currently targets v1.1.0: the
+<code><a href="../reference/add_raster_extension.html">add_raster_extension()</a></code> and <code><a href="../reference/add_eo_extension.html">add_eo_extension()</a></code>
+functions above write the 1.1.0 form — bare field names inside
+<code>raster:bands</code> and <code>eo:bands</code>. Writing v2.0 output
+means renaming the containers and the extension-specific fields, not
+just the names.</p>
+</div>
+<div class="section level2">
 <h2 id="classification">Classification<a class="anchor" aria-label="anchor" href="#classification"></a>
 </h2>
 <p>The <a href="https://github.com/stac-extensions/classification" class="external-link">Classification

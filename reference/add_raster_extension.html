@@ -136,6 +136,20 @@ scale=0.0001.</p>
 <li><p><code>"other"</code> (for custom types)</p></li>
 </ul></div>
 
+<div class="section">
+<h3 id="version-vs-">Version 1.1 vs 2.0<a class="anchor" aria-label="anchor" href="#version-vs-"></a></h3>
+
+
+<p>This package targets Raster v1.1.0. In Raster 2.0.0, <code>raster:bands</code> was
+removed in favor of the common <code>bands</code> array from STAC common metadata, and
+the extension-specific fields are prefixed: <code>scale</code> -&gt; <code>raster:scale</code>,
+<code>offset</code> -&gt; <code>raster:offset</code>, <code>spatial_resolution</code> -&gt;
+<code>raster:spatial_resolution</code>, <code>sampling</code> -&gt; <code>raster:sampling</code>,
+<code>bits_per_sample</code> -&gt; <code>raster:bits_per_sample</code>, <code>histogram</code> -&gt;
+<code>raster:histogram</code>. <code>nodata</code>, <code>data_type</code>, <code>unit</code> and <code>statistics</code> remain
+unprefixed, becoming common metadata fields.</p>
+</div>
+
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

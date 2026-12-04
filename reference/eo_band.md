@@ -95,6 +95,13 @@ array. A band object may hold raster metadata too, added via `...`:
 raster fields use bare names — `nodata`, `data_type`, `scale`, `offset`
 and `spatial_resolution` are the common ones.
 
+### Version 1.1 vs 2.0
+
+This function writes the EO v1.1.0 form: bare EO-specific field names
+inside `eo:bands`. In EO 2.0.0 the band objects live in the common
+`bands` array and the EO-specific fields are prefixed (e.g.
+`eo:common_name`); `name` and `description` remain unprefixed.
+
 ## Examples
 
 ``` r

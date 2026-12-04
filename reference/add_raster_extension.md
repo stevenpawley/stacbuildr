@@ -98,6 +98,17 @@ Supported data type values include:
 
 - `"other"` (for custom types)
 
+### Version 1.1 vs 2.0
+
+This package targets Raster v1.1.0. In Raster 2.0.0, `raster:bands` was
+removed in favor of the common `bands` array from STAC common metadata,
+and the extension-specific fields are prefixed: `scale` -\>
+`raster:scale`, `offset` -\> `raster:offset`, `spatial_resolution` -\>
+`raster:spatial_resolution`, `sampling` -\> `raster:sampling`,
+`bits_per_sample` -\> `raster:bits_per_sample`, `histogram` -\>
+`raster:histogram`. `nodata`, `data_type`, `unit` and `statistics`
+remain unprefixed, becoming common metadata fields.
+
 ## References
 
 Raster Extension Specification:

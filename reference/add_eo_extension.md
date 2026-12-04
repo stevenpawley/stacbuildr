@@ -94,6 +94,16 @@ For example, if we were given a band described as (0.4um - 0.5um) the
 `center_wavelength` would be 0.45um and the `full_width_half_max` would
 be 0.1um.
 
+### Version 1.1 vs 2.0
+
+This package targets EO v1.1.0. In EO 2.0.0, `eo:bands` was removed in
+favor of the common `bands` array from STAC common metadata, and the
+extension-specific fields are prefixed: `common_name` -\>
+`eo:common_name`, `center_wavelength` -\> `eo:center_wavelength`,
+`full_width_half_max` -\> `eo:full_width_half_max`, `solar_illumination`
+-\> `eo:solar_illumination`. `name` and `description` remain unprefixed,
+becoming common metadata fields.
+
 ## References
 
 EO Extension Specification: <https://github.com/stac-extensions/eo>

@@ -150,6 +150,18 @@ the EO-specific ones use their bare names:</p><ul><li><p><code>name</code>: Name
 would be 0.1um.</p>
 </div>
 
+<div class="section">
+<h3 id="version-vs-">Version 1.1 vs 2.0<a class="anchor" aria-label="anchor" href="#version-vs-"></a></h3>
+
+
+<p>This package targets EO v1.1.0. In EO 2.0.0, <code>eo:bands</code> was removed in favor
+of the common <code>bands</code> array from STAC common metadata, and the
+extension-specific fields are prefixed: <code>common_name</code> -&gt; <code>eo:common_name</code>,
+<code>center_wavelength</code> -&gt; <code>eo:center_wavelength</code>, <code>full_width_half_max</code> -&gt;
+<code>eo:full_width_half_max</code>, <code>solar_illumination</code> -&gt; <code>eo:solar_illumination</code>.
+<code>name</code> and <code>description</code> remain unprefixed, becoming common metadata fields.</p>
+</div>
+
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
