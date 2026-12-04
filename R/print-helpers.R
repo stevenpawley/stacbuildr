@@ -49,14 +49,8 @@ stac_sym <- function(name) {
 
 # Styles -----------------------------------------------------------------
 
-stac_style_type <- function(x) {
-  return(cli::style_bold(cli::col_cyan(x)))
-}
 stac_style_id <- function(x) {
   return(cli::style_bold(cli::col_green(x)))
-}
-stac_style_label <- function(x) {
-  return(cli::col_silver(x))
 }
 stac_style_count <- function(x) {
   return(cli::col_yellow(x))
@@ -64,26 +58,13 @@ stac_style_count <- function(x) {
 stac_style_key <- function(x) {
   return(cli::col_magenta(x))
 }
+# Also used for arrows
 stac_style_url <- function(x) {
   return(cli::col_blue(x))
 }
+# Also used for labels
 stac_style_muted <- function(x) {
   return(cli::col_silver(x))
-}
-stac_style_arrow <- function(x) {
-  return(cli::col_blue(x))
-}
-stac_style_ok <- function(x) {
-  return(cli::col_green(x))
-}
-stac_style_bad <- function(x) {
-  return(cli::col_red(x))
-}
-stac_style_warn <- function(x) {
-  return(cli::col_yellow(x))
-}
-stac_style_value <- function(x) {
-  return(x)
 }
 
 # Value formatting -------------------------------------------------------
@@ -115,22 +96,19 @@ stac_fmt_g <- function(x) {
   return(as.character(signif(x, 6L)))
 }
 
-# Fixed-decimal format, e.g. 1.0000.
-stac_fmt_fixed <- function(x, digits = 4L) {
-  return(vapply(
-    x,
-    function(v) {
-      return(formatC(v, format = "f", digits = digits))
-    },
-    character(1),
-    USE.NAMES = FALSE
-  ))
-}
-
-# Bracketed, comma-separated numbers: "[1, 2, 3]", or with fixed decimals when
-# `digits` is given, e.g. "[1.0000, 2.0000]".
+# Comma-separated numbers: "1, 2, 3", or with fixed decimals when `digits` is
+# given, e.g. "1.0000, 2.0000".
 stac_fmt_numbers <- function(x, digits = NULL) {
-  rendered <- if (is.null(digits)) stac_fmt_g(x) else stac_fmt_fixed(x, digits)
+  rendered <- if (is.null(digits)) {
+    stac_fmt_g(x)
+  } else {
+    vapply(
+      x,
+      function(v) formatC(v, format = "f", digits = digits),
+      character(1),
+      USE.NAMES = FALSE
+    )
+  }
   return(paste(rendered, collapse = ", "))
 }
 
@@ -248,18 +226,22 @@ stac_expanded <- function(expand, section) {
 # Printing primitives ----------------------------------------------------
 
 stac_print_header <- function(title) {
-  return(cat(stac_style_type(glue::glue("<{title}>")), "\n", sep = ""))
+  return(cat(
+    cli::style_bold(cli::col_cyan(glue::glue("<{title}>"))),
+    "\n",
+    sep = ""
+  ))
 }
 
 # A plain "label : value" line, with the value trimmed to fit the console.
 stac_print_field <- function(
   label,
   value,
-  style = stac_style_value,
+  style = identity,
   width = stac_label_width
 ) {
   return(cat(glue::glue(
-    "  {stac_style_label(stac_pad(label, width))} : ",
+    "  {stac_style_muted(stac_pad(label, width))} : ",
     "{style(stac_truncate(value, stac_avail(width + 5L)))}"
   ), "\n", sep = ""))
 }
@@ -294,15 +276,10 @@ stac_print_list_fields <- function(
     if (nm %in% names(units)) {
       value <- paste(value, units[[nm]])
     }
-    stac_print_field(nm, value, styles[[nm]] %||% stac_style_value, width)
+    stac_print_field(nm, value, styles[[nm]] %||% identity, width)
   }
   # so that any sections printed afterwards can line their colons up
   return(invisible(width))
-}
-
-# "(empty)" placeholder for an object with nothing to show.
-stac_print_empty <- function() {
-  return(cat(stac_style_muted("  (empty)\n")))
 }
 
 #' Print one collapsible section
@@ -330,9 +307,9 @@ stac_print_section <- function(
   arrow <- if (n == 0L) {
     " "
   } else if (expanded) {
-    stac_style_arrow(stac_sym("expanded"))
+    stac_style_url(stac_sym("expanded"))
   } else {
-    stac_style_arrow(stac_sym("collapsed"))
+    stac_style_url(stac_sym("collapsed"))
   }
 
   preview <- if (!expanded && !is.null(summary) && n > 0L) {
@@ -341,7 +318,7 @@ stac_print_section <- function(
     ""
   }
   cat(glue::glue(
-    "  {arrow} {stac_style_label(stac_pad(label, width - 2L))} : ",
+    "  {arrow} {stac_style_muted(stac_pad(label, width - 2L))} : ",
     "{stac_style_count(n)}{preview}"
   ), "\n", sep = "")
 

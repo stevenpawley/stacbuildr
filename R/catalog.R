@@ -690,34 +690,3 @@ add_root_link <- function(catalog, href, title = NULL) {
   )
   return(catalog)
 }
-
-
-#' Add a parent link to a STAC catalog
-#'
-#' @description
-#' Adds a parent link to a STAC Catalog, Collection, or Item. A parent link
-#' provides the URL to the parent catalog or collection in the STAC hierarchy.
-#' Non-root catalogs should include a parent link.
-#'
-#' @param catalog A STAC catalog, collection, or item object.
-#' @param href (character, required) The URL to the parent catalog or collection.
-#'   Can be absolute or relative.
-#'
-#' @return The modified catalog object with the parent link added.
-#'
-#' @seealso
-#' * [add_self_link()] for adding a self link
-#' * [add_root_link()] for adding a root link
-#' * [add_link()] for adding arbitrary links
-#'
-#' @noRd
-add_parent_link <- function(catalog, href, title = NULL) {
-  catalog <- add_link(
-    catalog,
-    rel = "parent",
-    href = href,
-    type = "application/json",
-    title = title
-  )
-  return(catalog)
-}

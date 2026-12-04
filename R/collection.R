@@ -793,7 +793,7 @@ print.stac_summaries <- function(x, ...) {
   fields <- unclass(x)
   attributes(fields) <- list(names = names(fields))
   if (length(fields) == 0) {
-    stac_print_empty()
+    cat(stac_style_muted("  (empty)\n"))
     return(invisible(x))
   }
 
@@ -802,8 +802,7 @@ print.stac_summaries <- function(x, ...) {
     stac_print_field(
       key,
       stac_fmt_value(fields[[key]]),
-      stac_style_value,
-      width
+      width = width
     )
   }
 

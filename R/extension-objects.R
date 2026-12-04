@@ -177,9 +177,10 @@ extension_vector_fields <- function(constructor) {
 # classification_class object. The entries are returned in the nested-list
 # form used for storage and serialisation.
 #
-# Each extension file calls this through a small named validator next to its
-# constructor (validate_bands(), validate_classification_classes(), ...) that
-# supplies the constructor and the names used in messages.
+# Each extension file calls this directly with its constructor and the names
+# used in messages. `named = TRUE` is for dictionaries keyed by name (e.g.
+# cube:dimensions) rather than arrays: keys must be unique and non-empty, and
+# are kept in the result.
 #
 # @keywords internal
 validate_extension_objects <- function(
@@ -188,7 +189,7 @@ validate_extension_objects <- function(
   arg,
   what,
   allow_null = TRUE,
-  preserve_names = FALSE
+  named = FALSE
 ) {
   if (is.null(x)) {
     if (allow_null) {
@@ -197,6 +198,18 @@ validate_extension_objects <- function(
     cli::cli_abort(
       "'{arg}' must be a non-empty list of {what} objects or lists."
     )
+  }
+  if (named) {
+    if (!is.list(x) || length(x) == 0) {
+      cli::cli_abort("'{arg}' must be a non-empty named list")
+    }
+    nms <- names(x)
+    if (is.null(nms) || any(nms == "") || any(is.na(nms))) {
+      cli::cli_abort("'{arg}' must be a fully named list")
+    }
+    if (any(duplicated(nms))) {
+      cli::cli_abort("'{arg}' must not contain duplicate names")
+    }
   }
   if (!is.list(x) || length(x) == 0) {
     cli::cli_abort(
@@ -219,7 +232,7 @@ validate_extension_objects <- function(
     )
   }
 
-  if (!preserve_names) {
+  if (!named) {
     x <- unname(x)
   }
   return(stac_to_nested_list(x))

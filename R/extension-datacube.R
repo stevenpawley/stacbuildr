@@ -101,10 +101,14 @@ add_datacube_extension <- function(
     )
   }
   if (!is.null(dimensions)) {
-    dimensions <- validate_cube_dimensions(dimensions)
+    dimensions <- validate_extension_objects(
+      dimensions, cube_dimension, "dimensions", "cube_dimension", named = TRUE
+    )
   }
   if (!is.null(variables)) {
-    variables <- validate_cube_variables(variables)
+    variables <- validate_extension_objects(
+      variables, cube_variable, "variables", "cube_variable", named = TRUE
+    )
   }
   if (!is.null(dimensions) && !is.null(variables)) {
     overlap <- intersect(names(dimensions), names(variables))
@@ -137,44 +141,6 @@ add_datacube_extension <- function(
     }
   }
   return(item)
-}
-
-
-#' @noRd
-validate_cube_dimensions <- function(dimensions) {
-  return(validate_cube_named_list(
-    dimensions,
-    "dimensions",
-    cube_dimension,
-    "cube_dimension"
-  ))
-}
-
-#' @noRd
-validate_cube_variables <- function(variables) {
-  return(validate_cube_named_list(
-    variables,
-    "variables",
-    cube_variable,
-    "cube_variable"
-  ))
-}
-
-#' @noRd
-validate_cube_named_list <- function(x, arg_name, constructor, what) {
-  if (!is.list(x) || length(x) == 0) {
-    cli::cli_abort("'{arg_name}' must be a non-empty named list")
-  }
-  nms <- names(x)
-  if (is.null(nms) || any(nms == "") || any(is.na(nms))) {
-    cli::cli_abort("'{arg_name}' must be a fully named list")
-  }
-  if (any(duplicated(nms))) {
-    cli::cli_abort("'{arg_name}' must not contain duplicate names")
-  }
-  return(validate_extension_objects(
-    x, constructor, arg_name, what, preserve_names = TRUE
-  ))
 }
 
 

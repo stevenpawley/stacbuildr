@@ -289,7 +289,7 @@ remove_item <- function(catalog, item_id = NULL, href = NULL, all = FALSE) {
   removed_links <- Filter(function(l) !should_keep(l), catalog$links)
   removed_hrefs <- vapply(removed_links, function(l) l$href, character(1))
   unmapped <- Filter(function(link) !link$href %in% loaded_hrefs, removed_links)
-  removed <- c(vapply(unmapped, stac_id_from_link, character(1)),
+  removed <- c(vapply(unmapped, function(l) sub("\\.json$", "", basename(l$href)), character(1)),
                names(loaded_hrefs)[loaded_hrefs %in% removed_hrefs])
   catalog$links <- Filter(should_keep, catalog$links)
   stored <- attr(catalog, "stac_items") %||% list()
@@ -304,14 +304,6 @@ remove_item <- function(catalog, item_id = NULL, href = NULL, all = FALSE) {
     removed
   )
   return(drop_stored_items(catalog, keep = keep))
-}
-
-# The id an item link points at, taken from the href the same way should_keep()
-# matches on it.
-#
-# @keywords internal
-stac_id_from_link <- function(link) {
-  return(sub("\\.json$", "", basename(link$href)))
 }
 
 # Keep only the stored Items whose ids are in `keep`.

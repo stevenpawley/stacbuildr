@@ -130,11 +130,13 @@ add_pointcloud_extension <- function(
   }
 
   if (!is.null(schemas)) {
-    schemas <- validate_pc_schemas(schemas)
+    schemas <- validate_extension_objects(schemas, pc_schema, "schemas", "Schema")
   }
 
   if (!is.null(statistics)) {
-    statistics <- validate_pc_statistics(statistics)
+    statistics <- validate_extension_objects(
+    statistics, pc_statistic, "statistics", "Stats"
+  )
   }
 
   item <- add_stac_extension(item, "pointcloud")
@@ -364,26 +366,4 @@ pc_statistic <- function(
     stddev = stddev,
     variance = variance
   )))
-}
-
-
-# Validate `pc:schemas` entries against pc_schema() and return the stored
-# plain-list form.
-#
-# @keywords internal
-validate_pc_schemas <- function(schemas) {
-  return(validate_extension_objects(schemas, pc_schema, "schemas", "Schema"))
-}
-
-# Validate `pc:statistics` entries against pc_statistic() and return the
-# stored plain-list form.
-#
-# @keywords internal
-validate_pc_statistics <- function(statistics) {
-  return(validate_extension_objects(
-    statistics,
-    pc_statistic,
-    "statistics",
-    "Stats"
-  ))
 }

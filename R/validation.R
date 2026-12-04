@@ -113,14 +113,14 @@ print.stac_validation <- function(x, ...) {
 
   if (isTRUE(x$valid)) {
     cat(glue::glue(
-      "  {stac_style_ok(stac_sym('tick'))} {stac_style_ok('valid')}"
+      "  {cli::col_green(stac_sym('tick'))} {cli::col_green('valid')}"
     ), "\n", sep = "")
   } else {
-    stac_print_issues(x$errors, "error", stac_sym("cross"), stac_style_bad)
+    stac_print_issues(x$errors, "error", stac_sym("cross"), cli::col_red)
   }
 
   # warnings are reported whether or not the object is valid
-  stac_print_issues(x$warnings, "warning", stac_sym("info"), stac_style_warn)
+  stac_print_issues(x$warnings, "warning", stac_sym("info"), cli::col_yellow)
 
   return(invisible(x))
 }

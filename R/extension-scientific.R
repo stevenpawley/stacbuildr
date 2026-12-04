@@ -133,7 +133,10 @@ add_scientific_extension <- function(
     item$properties[["sci:citation"]] <- citation
   }
   if (!is.null(publications)) {
-    publications <- validate_scientific_publications(publications)
+    publications <- validate_extension_objects(
+    publications, scientific_publication, "publications",
+    "scientific_publication"
+  )
     item$properties[["sci:publications"]] <- publications
   }
   item <- add_stac_extension(item, "scientific")
@@ -192,18 +195,4 @@ scientific_publication <- function(doi = NULL, citation = NULL) {
     cli::cli_abort("At least one of @doi or @citation must be provided")
   }
   return(compact_nulls(list(doi = doi, citation = citation)))
-}
-
-
-# Validate `sci:publications` entries against scientific_publication() and
-# return the stored plain-list form.
-#
-# @keywords internal
-validate_scientific_publications <- function(publications) {
-  return(validate_extension_objects(
-    publications,
-    scientific_publication,
-    "publications",
-    "scientific_publication"
-  ))
 }

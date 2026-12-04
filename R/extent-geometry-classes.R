@@ -106,29 +106,6 @@ as_stac_geometry <- function(x) {
 
 # Print methods -----------------------------------------------------------
 
-# Format one bbox as "[w, s, e, n]", or with the elevation pair for a 3D bbox.
-stac_format_bbox <- function(bbox) {
-  if (length(bbox) == 6L) {
-    return(as.character(glue::glue(
-      "[{stac_fmt_numbers(bbox[c(1, 2, 4, 5)])}] elev ",
-      "[{stac_fmt_numbers(bbox[c(3, 6)])}]"
-    )))
-  }
-  return(as.character(glue::glue("[{stac_fmt_numbers(bbox)}]")))
-}
-
-# Format one interval as "start / end", with ".." for an open end.
-stac_format_interval <- function(interval) {
-  ends <- vapply(interval, function(v) {
-    return(if (is.null(v) ||
-               length(v) == 0L || is.na(v))
-      ".."
-      else
-        as.character(v))
-  }, character(1))
-  return(paste(ends, collapse = " / "))
-}
-
 #'
 #' @exportS3Method
 print.Extent <- function(x, ...) {
@@ -139,12 +116,30 @@ print.Extent <- function(x, ...) {
 
   # The first bbox and interval are the overall extent; any others are the
   # more precise sub-regions and sub-periods the spec allows.
-  stac_print_list_fields(list(
-    bbox = if (length(bboxes) > 0)
-      stac_format_bbox(bboxes[[1]]),
-    datetime = if (length(intervals) > 0)
-      stac_format_interval(intervals[[1]])
-  ))
+  bbox <- NULL
+  if (length(bboxes) > 0) {
+    b <- bboxes[[1]]
+    # "[w, s, e, n]", with the elevation pair appended for a 3D bbox
+    bbox <- if (length(b) == 6L) {
+      as.character(glue::glue(
+        "[{stac_fmt_numbers(b[c(1, 2, 4, 5)])}] elev ",
+        "[{stac_fmt_numbers(b[c(3, 6)])}]"
+      ))
+    } else {
+      as.character(glue::glue("[{stac_fmt_numbers(b)}]"))
+    }
+  }
+
+  datetime <- NULL
+  if (length(intervals) > 0) {
+    # "start / end", with ".." for an open end
+    ends <- vapply(intervals[[1]], function(v) {
+      if (is.null(v) || length(v) == 0L || is.na(v)) ".." else as.character(v)
+    }, character(1))
+    datetime <- paste(ends, collapse = " / ")
+  }
+
+  stac_print_list_fields(list(bbox = bbox, datetime = datetime))
 
   if (length(bboxes) > 1L) {
     stac_print_field("sub-regions",
@@ -166,25 +161,19 @@ print.stac_geometry <- function(x, ...) {
   stac_print_header("Geometry")
   value <- if (x$type == "GeometryCollection") {
     glue::glue("{length(x$geometries)} geometries")
+  } else if (is.null(x$coordinates)) {
+    NULL
+  } else if (is.numeric(x$coordinates) && !is.list(x$coordinates)) {
+    as.character(glue::glue("[{stac_fmt_numbers(x$coordinates)}]"))
   } else {
-    stac_geometry_summary(x$coordinates)
+    # GeoJSON coordinates nest differently per geometry type, so report the
+    # position count rather than trying to render them.
+    n <- length(unlist(x$coordinates)) %/% 2L
+    as.character(glue::glue("{n} position{if (n == 1L) '' else 's'}"))
   }
   stac_print_list_fields(list(type = x$type, coordinates = value),
                          styles = list(type = stac_style_key))
   return(invisible(x))
-}
-
-# GeoJSON coordinates nest differently per geometry type, so report the
-# position count rather than trying to render them.
-stac_geometry_summary <- function(coords) {
-  if (is.null(coords)) {
-    return(NULL)
-  }
-  if (is.numeric(coords) && !is.list(coords)) {
-    return(as.character(glue::glue("[{stac_fmt_numbers(coords)}]")))
-  }
-  n <- length(unlist(coords)) %/% 2L
-  return(as.character(glue::glue("{n} position{if (n == 1L) '' else 's'}")))
 }
 
 

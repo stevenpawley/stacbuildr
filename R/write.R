@@ -575,34 +575,24 @@ update_catalog_links <- function(
     NULL
   }
 
-  catalog$links <- Filter(
-    function(x) {
-      return(x$rel != "self")
-    },
-    catalog$links
-  )
+  # Replace the structural links; the parent link is only replaced when a
+  # parent is supplied for a non-root catalog.
+  set_parent <- !is_root && !is.null(parent_href)
+  replaced <- c("self", "root", if (set_parent) "parent")
+  catalog$links <- Filter(function(x) !x$rel %in% replaced, catalog$links)
 
   if (!is.null(self_href)) {
     catalog <- add_self_link(catalog, self_href)
   }
-
-  catalog$links <- Filter(
-    function(x) {
-      return(x$rel != "root")
-    },
-    catalog$links
-  )
-
   catalog <- add_root_link(catalog, root_href, title = root_title)
-
-  if (!is_root && !is.null(parent_href)) {
-    catalog$links <- Filter(
-      function(x) {
-        return(x$rel != "parent")
-      },
-      catalog$links
+  if (set_parent) {
+    catalog <- add_link(
+      catalog,
+      rel = "parent",
+      href = parent_href,
+      type = "application/json",
+      title = parent_title
     )
-    catalog <- add_parent_link(catalog, parent_href, title = parent_title)
   }
 
   stored_children <- attr(catalog, "stac_children")
@@ -664,7 +654,7 @@ update_catalog_links <- function(
       function(x) {
         return(
           !(x$rel == "item" &&
-            (x$href %in% attached_hrefs || stac_id_from_link(x) %in% other_ids))
+            (x$href %in% attached_hrefs || sub("\\.json$", "", basename(x$href)) %in% other_ids))
         )
       },
       catalog$links
@@ -705,15 +695,17 @@ update_item_links <- function(
   parent_title = NULL,
   root_title = NULL
 ) {
-  # Update self link. `self_href` is NULL for self-contained and relative
-  # catalogs, where items carry no self link because it would have to be
-  # absolute.
-  item$links <- Filter(
-    function(x) {
-      return(x$rel != "self")
-    },
-    item$links
+  # Replace the structural links. `self_href` is NULL for self-contained and
+  # relative catalogs, where items carry no self link because it would have to
+  # be absolute. Parent, collection and root links are only replaced when the
+  # corresponding href is supplied.
+  replaced <- c(
+    "self",
+    if (!is.null(parent_href)) c("parent", "collection"),
+    if (!is.null(root_href)) "root"
   )
+  item$links <- Filter(function(x) !x$rel %in% replaced, item$links)
+
   if (!is.null(self_href)) {
     item <- add_link(
       item,
@@ -722,15 +714,7 @@ update_item_links <- function(
       type = "application/geo+json"
     )
   }
-
-  # Update parent link
   if (!is.null(parent_href)) {
-    item$links <- Filter(
-      function(x) {
-        return(x$rel != "parent")
-      },
-      item$links
-    )
     item <- add_link(
       item,
       rel = "parent",
@@ -738,14 +722,7 @@ update_item_links <- function(
       type = "application/json",
       title = parent_title
     )
-
     # Only add collection link when parent is actually a collection
-    item$links <- Filter(
-      function(x) {
-        return(x$rel != "collection")
-      },
-      item$links
-    )
     if (parent_is_collection) {
       item <- add_link(
         item,
@@ -756,15 +733,7 @@ update_item_links <- function(
       )
     }
   }
-
-  # Update root link
   if (!is.null(root_href)) {
-    item$links <- Filter(
-      function(x) {
-        return(x$rel != "root")
-      },
-      item$links
-    )
     item <- add_link(
       item,
       rel = "root",

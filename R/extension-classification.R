@@ -134,10 +134,14 @@ add_classification_extension <-
       cli::cli_abort("At least one of 'classes' or 'bitfields' must be provided")
     }
     if (!is.null(classes)) {
-      classes <- validate_classification_classes(classes)
+      classes <- validate_extension_objects(
+    classes, classification_class, "classes", "classification_class"
+  )
     }
     if (!is.null(bitfields)) {
-      bitfields <- validate_classification_bitfields(bitfields)
+      bitfields <- validate_extension_objects(
+    bitfields, classification_bitfield, "bitfields", "classification_bitfield"
+  )
     }
 
     # Add the STAC extension schema URL from the extension library
@@ -370,7 +374,10 @@ classification_bitfield <- function(
   offset <- as.integer(offset)
   rlang::check_number_whole(length, arg = "length", min = 1)
   length <- as.integer(length)
-  classes <- validate_classification_classes(classes, allow_null = FALSE)
+  classes <- validate_extension_objects(
+    classes, classification_class, "classes", "classification_class",
+    allow_null = FALSE
+  )
   rlang::check_string(name, arg = "name", allow_null = TRUE, allow_empty = FALSE)
   if (!is.null(name) && !grepl("^[A-Za-z0-9_-]+$", name)) {
     cli::cli_abort(
@@ -396,37 +403,4 @@ classification_bitfield <- function(
     )
   )
   return(bitfield_cls)
-}
-
-
-# Validate `classification:classes` entries against classification_class()
-# and return the stored plain-list form. `allow_null = FALSE` is used by
-# classification_bitfield(), where classes are required.
-#
-# @keywords internal
-validate_classification_classes <- function(classes, allow_null = TRUE) {
-  return(
-    validate_extension_objects(
-      classes,
-      classification_class,
-      "classes",
-      "classification_class",
-      allow_null = allow_null
-    )
-  )
-}
-
-# Validate `classification:bitfields` entries against classification_bitfield()
-# and return the stored plain-list form.
-#
-# @keywords internal
-validate_classification_bitfields <- function(bitfields) {
-  return(
-    validate_extension_objects(
-      bitfields,
-      classification_bitfield,
-      "bitfields",
-      "classification_bitfield"
-    )
-  )
 }
