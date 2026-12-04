@@ -48,6 +48,14 @@
 #' `center_wavelength` would be 0.45um and the `full_width_half_max`
 #' would be 0.1um.
 #'
+#' ## Version 1.1 vs 2.0
+#' This package targets EO v1.1.0. In EO 2.0.0, `eo:bands` was removed in favor
+#' of the common `bands` array from STAC common metadata, and the
+#' extension-specific fields are prefixed: `common_name` -> `eo:common_name`,
+#' `center_wavelength` -> `eo:center_wavelength`, `full_width_half_max` ->
+#' `eo:full_width_half_max`, `solar_illumination` -> `eo:solar_illumination`.
+#' `name` and `description` remain unprefixed, becoming common metadata fields.
+#'
 #' @return The modified STAC Item with EO extension fields added.
 #' @references
 #' EO Extension Specification:
@@ -238,6 +246,12 @@ add_eo_extension <- function(
 #' array. A band object may hold raster metadata too, added via `...`: raster
 #' fields use bare names — `nodata`, `data_type`, `scale`, `offset` and
 #' `spatial_resolution` are the common ones.
+#'
+#' ## Version 1.1 vs 2.0
+#' This function writes the EO v1.1.0 form: bare EO-specific field names inside
+#' `eo:bands`. In EO 2.0.0 the band objects live in the common `bands` array
+#' and the EO-specific fields are prefixed (e.g. `eo:common_name`); `name` and
+#' `description` remain unprefixed.
 #'
 #' @examples
 #' # Simple band with common name

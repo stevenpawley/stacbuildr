@@ -77,6 +77,18 @@ Supported data type values include:
 \item \code{"other"} (for custom types)
 }
 }
+
+\subsection{Version 1.1 vs 2.0}{
+
+This package targets Raster v1.1.0. In Raster 2.0.0, \code{raster:bands} was
+removed in favor of the common \code{bands} array from STAC common metadata, and
+the extension-specific fields are prefixed: \code{scale} -> \code{raster:scale},
+\code{offset} -> \code{raster:offset}, \code{spatial_resolution} ->
+\code{raster:spatial_resolution}, \code{sampling} -> \code{raster:sampling},
+\code{bits_per_sample} -> \code{raster:bits_per_sample}, \code{histogram} ->
+\code{raster:histogram}. \code{nodata}, \code{data_type}, \code{unit} and \code{statistics} remain
+unprefixed, becoming common metadata fields.
+}
 }
 \examples{
 # Create an item

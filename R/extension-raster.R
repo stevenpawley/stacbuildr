@@ -58,6 +58,16 @@
 #' * `"cfloat32"`, `"cfloat64"` (complex floats)
 #' * `"other"` (for custom types)
 #'
+#' ## Version 1.1 vs 2.0
+#' This package targets Raster v1.1.0. In Raster 2.0.0, `raster:bands` was
+#' removed in favor of the common `bands` array from STAC common metadata, and
+#' the extension-specific fields are prefixed: `scale` -> `raster:scale`,
+#' `offset` -> `raster:offset`, `spatial_resolution` ->
+#' `raster:spatial_resolution`, `sampling` -> `raster:sampling`,
+#' `bits_per_sample` -> `raster:bits_per_sample`, `histogram` ->
+#' `raster:histogram`. `nodata`, `data_type`, `unit` and `statistics` remain
+#' unprefixed, becoming common metadata fields.
+#'
 #' @return The modified STAC Item with raster extension fields added.
 #'
 #' @seealso
@@ -166,6 +176,12 @@ add_raster_extension <- function(item, bands, asset_key) {
 #' @description
 #' `raster_band()` validates and returns a plain list used as an entry in the
 #' `raster:bands` array, carrying the Raster extension's fields
+#'
+#' @details
+#' This function writes the Raster v1.1.0 form: bare field names inside
+#' `raster:bands`. In Raster 2.0.0 the band objects live in the common `bands`
+#' array and the extension-specific fields are prefixed (e.g. `raster:scale`);
+#' `nodata`, `data_type`, `unit` and `statistics` remain unprefixed.
 #'
 #' @param nodata (optional) A single numeric nodata value, one of the strings
 #'   `"nan"`, `"inf"`, or `"-inf"`, or `NULL` to omit the field. R's `NaN`,

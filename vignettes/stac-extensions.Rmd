@@ -300,6 +300,34 @@ combined <- eo_band(
 names(combined)
 ```
 
+## Version 1.1 versus 2.0
+
+Both the EO and Raster extensions have newer versions — EO 2.0.0 and Raster
+2.0.0 — and they changed more than the field names:
+
+* The containers are gone. `raster:bands` and `eo:bands` no longer exist; bands
+  live in the general `bands` array from STAC common metadata.
+* Extension-specific fields now carry the prefix. Raster: `scale` becomes
+  `raster:scale`, `offset` becomes `raster:offset`, `spatial_resolution` becomes
+  `raster:spatial_resolution`, and `sampling`, `bits_per_sample` and `histogram`
+  are renamed in the same way. EO: `common_name` becomes `eo:common_name` and
+  `center_wavelength`, `full_width_half_max` and `solar_illumination` become
+  `eo:center_wavelength`, `eo:full_width_half_max` and `eo:solar_illumination`.
+* Common metadata fields were not renamed and carry no prefix in either version.
+  These are the fields describing the band itself rather than the extension:
+  `name`, `description`, `nodata`, `data_type`, `unit` and `statistics`. In 2.0
+  they moved into the common `bands` construct from the extensions' own arrays.
+
+So it is not strictly correct to say that from version 2 these extensions always
+use the prefix. Only the extension-specific fields gain the `raster:` or `eo:`
+prefix; the shared fields that both extensions describe stay bare, because they
+are part of STAC common metadata rather than the extension.
+
+This package currently targets v1.1.0: the `add_raster_extension()` and
+`add_eo_extension()` functions above write the 1.1.0 form — bare field names
+inside `raster:bands` and `eo:bands`. Writing v2.0 output means renaming the
+containers and the extension-specific fields, not just the names.
+
 ## Classification
 
 The [Classification extension](https://github.com/stac-extensions/classification)

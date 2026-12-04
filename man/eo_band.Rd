@@ -79,6 +79,14 @@ array. A band object may hold raster metadata too, added via \code{...}: raster
 fields use bare names — \code{nodata}, \code{data_type}, \code{scale}, \code{offset} and
 \code{spatial_resolution} are the common ones.
 }
+
+\subsection{Version 1.1 vs 2.0}{
+
+This function writes the EO v1.1.0 form: bare EO-specific field names inside
+\code{eo:bands}. In EO 2.0.0 the band objects live in the common \code{bands} array
+and the EO-specific fields are prefixed (e.g. \code{eo:common_name}); \code{name} and
+\code{description} remain unprefixed.
+}
 }
 \examples{
 # Simple band with common name

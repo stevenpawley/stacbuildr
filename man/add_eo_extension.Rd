@@ -75,6 +75,16 @@ For example, if we were given a band described as (0.4um - 0.5um) the
 \code{center_wavelength} would be 0.45um and the \code{full_width_half_max}
 would be 0.1um.
 }
+
+\subsection{Version 1.1 vs 2.0}{
+
+This package targets EO v1.1.0. In EO 2.0.0, \code{eo:bands} was removed in favor
+of the common \code{bands} array from STAC common metadata, and the
+extension-specific fields are prefixed: \code{common_name} -> \code{eo:common_name},
+\code{center_wavelength} -> \code{eo:center_wavelength}, \code{full_width_half_max} ->
+\code{eo:full_width_half_max}, \code{solar_illumination} -> \code{eo:solar_illumination}.
+\code{name} and \code{description} remain unprefixed, becoming common metadata fields.
+}
 }
 \examples{
 # Create an item

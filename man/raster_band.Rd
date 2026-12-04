@@ -70,3 +70,9 @@ this function's arguments, ready to store in the \code{raster:bands} array.
 \code{raster_band()} validates and returns a plain list used as an entry in the
 \code{raster:bands} array, carrying the Raster extension's fields
 }
+\details{
+This function writes the Raster v1.1.0 form: bare field names inside
+\code{raster:bands}. In Raster 2.0.0 the band objects live in the common \code{bands}
+array and the extension-specific fields are prefixed (e.g. \code{raster:scale});
+\code{nodata}, \code{data_type}, \code{unit} and \code{statistics} remain unprefixed.
+}
