@@ -14,7 +14,6 @@ add_table_extension(
   columns = NULL,
   primary_geometry = NULL,
   row_count = NULL,
-  storage_options = NULL,
   asset_key = NULL
 )
 ```
@@ -44,19 +43,11 @@ add_table_extension(
 
   (numeric, optional) The number of rows in the dataset.
 
-- storage_options:
-
-  (list, optional) Additional keywords needed to open the dataset (e.g.
-  for `fsspec`-style access). This is an asset-level field, so
-  `asset_key` must also be provided when supplying it.
-
 - asset_key:
 
   (character, optional) If provided, adds the table fields to a specific
   asset rather than to the item properties. Useful when an item bundles
-  several tabular assets with different schemas. Required when
-  `storage_options` is provided, since `table:storage_options` has no
-  item-level meaning.
+  several tabular assets with different schemas.
 
 ## Value
 
@@ -66,8 +57,18 @@ The modified STAC Item with Table extension fields added.
 
 ### Extension Schema URI
 
-The Table Extension v1.2.0 schema URI is:
-`https://stac-extensions.github.io/table/v1.2.0/schema.json`
+The Table Extension v1.3.0 schema URI is:
+`https://stac-extensions.github.io/table/v1.3.0/schema.json`
+
+### Version 1.2 vs 1.3
+
+v1.3.0 allows the table fields as well as the column objects to sit on
+assets (the `asset_key` route used here) and adds
+`table:primary_datetime` and `table:primary_key`. It also deprecates
+`table:storage_options` and `table:tables`: both are
+fsspec/collection-specific and are not written by this package. Tables
+are described by the columns and the row count, and the way the file is
+opened remains the asset's own responsibility.
 
 ### Field Placement
 
@@ -82,11 +83,6 @@ Fields". Item-level placement is the right default for the common case
 of an item wrapping a single table. Per-asset placement is useful when
 one item holds several tables; the extension's JSON schema validates
 table fields on assets and `item_assets` as well as on properties.
-
-`table:storage_options` is the exception. The README gives it its own
-"Asset Object fields" section, and it carries `fsspec`-style arguments
-for opening one particular file, so it is always written to the asset
-and `asset_key` is required whenever it is supplied.
 
 ### Column Object Fields
 
@@ -153,7 +149,6 @@ item <- item |>
     columns = cols,
     primary_geometry = "geometry",
     row_count = 15000,
-    storage_options = list(anon = TRUE),
     asset_key = "data"
   )
 ```

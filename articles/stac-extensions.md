@@ -96,10 +96,12 @@ add_eo_extension(
 #> ! Asset 'swir' does not exist in item
 ```
 
-One field resists this choice: `table:storage_options` describes how to
-*open a particular file*, so it only ever makes sense on an asset.
+One field resisted this choice in earlier versions of the Table
+extension: `table:storage_options` described how to *open a particular
+file*, so it only ever made sense on an asset. It is deprecated in the
+v1.3.0 schema the package targets —
 [`add_table_extension()`](https://stevenpawley.github.io/stacbuildr/reference/add_table_extension.md)
-requires an `asset_key` when you supply it.
+does not accept it, and this vignette no longer shows it.
 
 ## Electro-Optical (EO)
 
@@ -558,8 +560,8 @@ The [Table extension](https://github.com/stac-extensions/table)
 describes tabular assets — GeoParquet, CSV, Arrow — so a client knows
 the schema before downloading. Columns are built with
 [`table_column()`](https://stevenpawley.github.io/stacbuildr/reference/table_column.md);
-`primary_geometry` names the geometry column, and `storage_options`
-carries the arguments a reader needs to open the file.
+`primary_geometry` names the geometry column, `row_count` the number of
+rows.
 
 `asset_key` behaves as it does elsewhere: omit it and the columns
 describe the item, supply it and they describe that one asset. The
@@ -568,10 +570,14 @@ and `table:row_count` under “Item Properties and Collection Fields”.
 That is the right choice for the common case of an item wrapping a
 single table, so the example below omits it for those fields.
 
-`storage_options` is the exception, and the one field `asset_key` is
-mandatory for. The README gives it its own “Asset Object fields”
-section: it holds fsspec-style arguments for opening one specific file,
-so it has no meaning at item level.
+One field is deliberately absent: `table:storage_options`. In v1.2.0 it
+was the one field `asset_key` was mandatory for — it held fsspec-style
+arguments for opening one specific file, so it had no item-level
+meaning. v1.3.0 of the extension deprecates it (it is fsspec-specific
+rather than table-specific, and the README says it should be
+generalized), so this package does not write it. To record opening
+arguments, carry them on the asset yourself — the extension’s schema
+does not forbid additional asset-level fields.
 
 ``` r
 
@@ -603,17 +609,11 @@ parcels <- stac_item(
     ),
     primary_geometry = "geometry",
     row_count = 148302
-  ) |>
-  add_table_extension(
-    storage_options = list(account_name = "parcelsdata"),
-    asset_key = "data"
   )
 
 vapply(parcels$properties[["table:columns"]], function(column) column$name,
        character(1))
 #> [1] "geometry"  "parcel_id" "area_ha"   "zoning"
-names(parcels$assets[["data"]]$extra_fields[["table:storage_options"]])
-#> [1] "account_name"
 ```
 
 When one item bundles several tables with different schemas, pass
@@ -653,9 +653,9 @@ One caveat on how much the spec backs any of this. The item/asset split
 is stated only in the README’s field tables; the extension’s JSON schema
 reuses a single permissive `fields` definition for properties, assets
 and `item_assets` alike, so a validator will not object wherever you put
-the columns — and it does not mention `table:storage_options` at all.
-Treat the placement above as the documented convention rather than
-something a schema check enforces.
+the columns — and it does not mention `table:storage_options` at all — a
+hint of what v1.3.0 did with it. Treat the placement above as the
+documented convention rather than something a schema check enforces.
 
 ## Vector
 
@@ -966,7 +966,13 @@ bands share a CRS but differ in `proj:shape` and `proj:transform`, so
 the CRS goes on the item and the grid on each asset.
 
 An item already in EPSG:4326 needs none of this — the geometry and bbox
-say everything.
+say everything. That is the guidance in the current v2.1.0 schema:
+`proj:bbox` and `proj:geometry` should be omitted for a WGS 84 CRS, so
+the library does not add them automatically for items in EPSG:4326.
+
+The package targets v2.1.0. That version adds no new fields — it came
+with widened scope (Link Objects, Bands, Asset Templates) and the WGS 84
+omission guidance above — so the v2.0.0-era examples here remain valid.
 
 ## Checking the result
 

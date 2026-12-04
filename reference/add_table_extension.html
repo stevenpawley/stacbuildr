@@ -60,7 +60,6 @@ present, which column holds the primary geometry, and the number of rows.</p>
 <span>  columns <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  primary_geometry <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  row_count <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  storage_options <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  asset_key <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -89,18 +88,10 @@ holds the primary geometry, for use by libraries such as geopandas or
 <dd><p>(numeric, optional) The number of rows in the dataset.</p></dd>
 
 
-<dt id="arg-storage-options">storage_options<a class="anchor" aria-label="anchor" href="#arg-storage-options"></a></dt>
-<dd><p>(list, optional) Additional keywords needed to open
-the dataset (e.g. for <code>fsspec</code>-style access). This is an asset-level
-field, so <code>asset_key</code> must also be provided when supplying it.</p></dd>
-
-
 <dt id="arg-asset-key">asset_key<a class="anchor" aria-label="anchor" href="#arg-asset-key"></a></dt>
 <dd><p>(character, optional) If provided, adds the table fields
 to a specific asset rather than to the item properties. Useful when an
-item bundles several tabular assets with different schemas. Required when
-<code>storage_options</code> is provided, since <code>table:storage_options</code> has no
-item-level meaning.</p></dd>
+item bundles several tabular assets with different schemas.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -114,8 +105,20 @@ item-level meaning.</p></dd>
 <h3 id="extension-schema-uri">Extension Schema URI<a class="anchor" aria-label="anchor" href="#extension-schema-uri"></a></h3>
 
 
-<p>The Table Extension v1.2.0 schema URI is:
-<code>https://stac-extensions.github.io/table/v1.2.0/schema.json</code></p>
+<p>The Table Extension v1.3.0 schema URI is:
+<code>https://stac-extensions.github.io/table/v1.3.0/schema.json</code></p>
+</div>
+
+<div class="section">
+<h3 id="version-vs-">Version 1.2 vs 1.3<a class="anchor" aria-label="anchor" href="#version-vs-"></a></h3>
+
+
+<p>v1.3.0 allows the table fields as well as the column objects to sit on
+assets (the <code>asset_key</code> route used here) and adds <code>table:primary_datetime</code>
+and <code>table:primary_key</code>. It also deprecates <code>table:storage_options</code> and
+<code>table:tables</code>: both are fsspec/collection-specific and are not written by
+this package. Tables are described by the columns and the row count, and
+the way the file is opened remains the asset's own responsibility.</p>
 </div>
 
 <div class="section">
@@ -132,10 +135,6 @@ Fields". Item-level placement is the right default for the common case of an
 item wrapping a single table. Per-asset placement is useful when one item
 holds several tables; the extension's JSON schema validates table fields on
 assets and <code>item_assets</code> as well as on properties.</p>
-<p><code>table:storage_options</code> is the exception. The README gives it its own "Asset
-Object fields" section, and it carries <code>fsspec</code>-style arguments for opening
-one particular file, so it is always written to the asset and <code>asset_key</code> is
-required whenever it is supplied.</p>
 </div>
 
 <div class="section">
@@ -202,7 +201,6 @@ describe the coordinate reference system and spatial bounds of the table.</p>
 <span class="r-in"><span>    columns <span class="op">=</span> <span class="va">cols</span>,</span></span>
 <span class="r-in"><span>    primary_geometry <span class="op">=</span> <span class="st">"geometry"</span>,</span></span>
 <span class="r-in"><span>    row_count <span class="op">=</span> <span class="fl">15000</span>,</span></span>
-<span class="r-in"><span>    storage_options <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>anon <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>    asset_key <span class="op">=</span> <span class="st">"data"</span></span></span>
 <span class="r-in"><span>  <span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
