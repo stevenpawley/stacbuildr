@@ -171,10 +171,10 @@ stac_object_labels <- function(x) {
         logical(1)
       ))
     ) {
-      as.character(unlist(labels))
+      return(as.character(unlist(labels)))
     }
   }
-  NULL
+  return(NULL)
 }
 
 # Expansion --------------------------------------------------------------
