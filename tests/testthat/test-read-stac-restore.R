@@ -28,7 +28,10 @@ round_trip <- function(item) {
 write_again <- function(x, path) {
   path2 <- tempfile(fileext = ".json")
   write_item(x, path2)
-  expect_identical(readLines(path, warn = FALSE), readLines(path2, warn = FALSE))
+  expect_identical(
+    readLines(path, warn = FALSE),
+    readLines(path2, warn = FALSE)
+  )
   unlink(path2)
   return(invisible(path))
 }
@@ -58,11 +61,19 @@ test_that("a read item and a built item hold the same extension fields", {
   item <- make_item() |>
     add_asset("B4", href = "./b4.tif") |>
     add_eo_extension(
-      bands = list(eo_band(name = "B4", common_name = "red", description = "Red")),
+      bands = list(eo_band(
+        name = "B4",
+        common_name = "red",
+        description = "Red"
+      )),
       asset_key = "B4"
     ) |>
     add_eo_extension(
-      bands = list(eo_band(name = "B4", common_name = "red", description = "Red"))
+      bands = list(eo_band(
+        name = "B4",
+        common_name = "red",
+        description = "Red"
+      ))
     )
   item <- item |>
     add_classification_extension(
@@ -377,7 +388,10 @@ test_that("reading and writing preserves foreign top-level Item fields", {
   )
 
   item <- read_stac(path)
-  expect_named(item$extra_fields, c("custom:field", "extra_fields", "custom:null"))
+  expect_named(
+    item$extra_fields,
+    c("custom:field", "extra_fields", "custom:null")
+  )
   expect_null(item$extra_fields[["custom:null"]])
   write_item(item, out)
   expect_equal(
@@ -460,7 +474,10 @@ test_that("every extension sub-object validates back from its stored form", {
         classes = list(classification_class(value = 0, name = "nodata"))
       )
     ),
-    list(cls = "pc_schema", x = pc_schema(name = "X", size = 8, type = "floating")),
+    list(
+      cls = "pc_schema",
+      x = pc_schema(name = "X", size = 8, type = "floating")
+    ),
     list(
       cls = "pc_statistic",
       x = pc_statistic(name = "X", minimum = 1, maximum = 2)

@@ -476,7 +476,11 @@ test_that("item_assets serialises extension band objects with bare fields", {
   item <- add_eo_extension(
     item,
     asset_key = "data",
-    bands = list(eo_band(name = "B02", common_name = "blue", center_wavelength = 0.49))
+    bands = list(eo_band(
+      name = "B02",
+      common_name = "blue",
+      center_wavelength = 0.49
+    ))
   )
   item <- add_raster_extension(
     item,
@@ -502,7 +506,12 @@ test_that("item_assets serialises extension band objects with bare fields", {
     add_item_assets()
 
   actual <- jsonlite::fromJSON(
-    jsonlite::toJSON(as.list(collection), auto_unbox = TRUE, null = "null", digits = I(15)),
+    jsonlite::toJSON(
+      as.list(collection),
+      auto_unbox = TRUE,
+      null = "null",
+      digits = I(15)
+    ),
     simplifyVector = FALSE
   )
 
@@ -541,7 +550,12 @@ test_that("S3 objects in catalog extra fields serialise to plain lists", {
   )
 
   json <- jsonlite::fromJSON(
-    jsonlite::toJSON(as.list(catalog), auto_unbox = TRUE, null = "null", digits = I(15)),
+    jsonlite::toJSON(
+      as.list(catalog),
+      auto_unbox = TRUE,
+      null = "null",
+      digits = I(15)
+    ),
     simplifyVector = FALSE
   )
 
@@ -560,7 +574,12 @@ test_that("S3 objects in catalog extra fields serialise to plain lists", {
     foo = stac_link("related", "https://example.com/x")
   )
   cjson <- jsonlite::fromJSON(
-    jsonlite::toJSON(as.list(collection), auto_unbox = TRUE, null = "null", digits = I(15)),
+    jsonlite::toJSON(
+      as.list(collection),
+      auto_unbox = TRUE,
+      null = "null",
+      digits = I(15)
+    ),
     simplifyVector = FALSE
   )
   expect_equal(cjson$foo$rel, "related")

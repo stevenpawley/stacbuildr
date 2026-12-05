@@ -892,7 +892,6 @@ def _thumbnail_terra():
     return pystac.Asset(href=os.path.join(DATA_DIR, "thumb_terra.png"),
                         media_type="image/png", roles=["thumbnail"])
 scenarios["thumbnail_from_terra"] = _thumbnail_terra
-scenarios["preview_from_terra"] = _thumbnail_terra  # deprecated alias of thumbnail_from_terra
 
 # ---- read / write ---------------------------------------------------------------
 def _write_read_roundtrip_item():

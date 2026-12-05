@@ -8,8 +8,15 @@ test_that("registry covers the bundled extensions with well-formed entries", {
   expect_setequal(
     names(stac_extension_registry),
     c(
-      "classification", "datacube", "eo", "pointcloud", "projection",
-      "raster", "scientific", "table", "vector"
+      "classification",
+      "datacube",
+      "eo",
+      "pointcloud",
+      "projection",
+      "raster",
+      "scientific",
+      "table",
+      "vector"
     )
   )
 
@@ -21,8 +28,11 @@ test_that("registry covers the bundled extensions with well-formed entries", {
     expect_equal(
       uri,
       paste0(
-        "https://stac-extensions.github.io/", name, "/",
-        entry$version, "/schema.json"
+        "https://stac-extensions.github.io/",
+        name,
+        "/",
+        entry$version,
+        "/schema.json"
       )
     )
 
@@ -98,9 +108,13 @@ test_that("add_stac_extension declares the URI once, on items and collections", 
 
 
 test_that("EO and Raster writers pin v1.1 without changing other overrides", {
-  withr::local_options(stacbuildr.extension_versions = c(
-    eo = "v2.0.0", raster = "v2.0.0", scientific = "v9.9.9"
-  ))
+  withr::local_options(
+    stacbuildr.extension_versions = c(
+      eo = "v2.0.0",
+      raster = "v2.0.0",
+      scientific = "v9.9.9"
+    )
+  )
 
   item <- stac_item(
     id = "i1",
@@ -132,7 +146,12 @@ test_that("band writers canonicalize matching declarations, not other URIs", {
     id = "i1",
     geometry = NULL,
     datetime = "2020-01-01T00:00:00Z",
-    stac_extensions = c(paste0(eo_uri, "#"), other_uri, eo_uri, paste0(raster_uri, "#"))
+    stac_extensions = c(
+      paste0(eo_uri, "#"),
+      other_uri,
+      eo_uri,
+      paste0(raster_uri, "#")
+    )
   ) |>
     add_asset("data", href = "./data.tif") |>
     add_eo_extension(cloud_cover = 5) |>
@@ -145,7 +164,11 @@ test_that("band writers canonicalize matching declarations, not other URIs", {
 test_that("legacy EO and Raster declarations and fields round-trip without migration", {
   eo_uri <- extension_schema_uri("eo", "v2.0.0")
   raster_uri <- paste0(extension_schema_uri("raster", "v2.0.0"), "#")
-  bands <- list(list(name = "B02", `eo:common_name` = "blue", `raster:scale` = 0.2))
+  bands <- list(list(
+    name = "B02",
+    `eo:common_name` = "blue",
+    `raster:scale` = 0.2
+  ))
   item <- stac_item(
     id = "legacy",
     geometry = NULL,
@@ -169,12 +192,20 @@ test_that("legacy EO and Raster declarations and fields round-trip without migra
     add_eo_extension(restored, cloud_cover = 5),
     "conflicting eo declarations"
   )
-  expect_match(conditionMessage(eo_error), "Migrate the eo fields", fixed = TRUE)
+  expect_match(
+    conditionMessage(eo_error),
+    "Migrate the eo fields",
+    fixed = TRUE
+  )
   raster_error <- expect_error(
     add_raster_extension(restored, list(raster_band(scale = 3)), "data"),
     "conflicting raster declarations"
   )
-  expect_match(conditionMessage(raster_error), "Migrate the raster fields", fixed = TRUE)
+  expect_match(
+    conditionMessage(raster_error),
+    "Migrate the raster fields",
+    fixed = TRUE
+  )
   expect_identical(restored$stac_extensions, c(eo_uri, raster_uri))
   expect_identical(restored$assets$data$extra_fields$bands, bands)
 })

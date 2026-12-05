@@ -28,14 +28,21 @@ test_that("as_stac_datetime converts POSIXct to UTC honouring its timezone", {
 
 test_that("as_stac_datetime keeps fractional seconds and trims zeros", {
   half <- as.POSIXct(0.5, origin = "1970-01-01", tz = "UTC")
-  expect_identical(stacbuildr:::as_stac_datetime(half), "1970-01-01T00:00:00.5Z")
+  expect_identical(
+    stacbuildr:::as_stac_datetime(half),
+    "1970-01-01T00:00:00.5Z"
+  )
 
   ms <- as.POSIXct(1.25, origin = "1970-01-01", tz = "UTC")
   expect_identical(stacbuildr:::as_stac_datetime(ms), "1970-01-01T00:00:01.25Z")
 
   # whole seconds get no fraction
   expect_identical(
-    stacbuildr:::as_stac_datetime(as.POSIXct(60, origin = "1970-01-01", tz = "UTC")),
+    stacbuildr:::as_stac_datetime(as.POSIXct(
+      60,
+      origin = "1970-01-01",
+      tz = "UTC"
+    )),
     "1970-01-01T00:01:00Z"
   )
 })
@@ -53,7 +60,10 @@ test_that("as_stac_datetime handles NA and rejects bad input", {
   na <- as.POSIXct(NA, origin = "1970-01-01", tz = "UTC")
   expect_identical(stacbuildr:::as_stac_datetime(na), NA_character_)
   expect_error(stacbuildr:::as_stac_datetime("not-a-date"), "RFC 3339")
-  expect_error(stacbuildr:::as_stac_datetime("2023-01-01T00:00:00+02:00"), "RFC 3339")
+  expect_error(
+    stacbuildr:::as_stac_datetime("2023-01-01T00:00:00+02:00"),
+    "RFC 3339"
+  )
   expect_error(stacbuildr:::as_stac_datetime(42), "RFC 3339")
 })
 

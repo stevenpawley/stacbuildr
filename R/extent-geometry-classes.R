@@ -5,8 +5,10 @@ Extent <- function(spatial = NULL, temporal = NULL) {
   if (!is.list(object[["spatial"]]) || is.null(object[["spatial"]][["bbox"]])) {
     cli::cli_abort("spatial must be a list with a 'bbox' element.")
   }
-  if (!is.list(object[["temporal"]]) ||
-      is.null(object[["temporal"]][["interval"]])) {
+  if (
+    !is.list(object[["temporal"]]) ||
+      is.null(object[["temporal"]][["interval"]])
+  ) {
     cli::cli_abort("temporal must be a list with an 'interval' element.")
   }
   class(object) <- c("Extent", "stac_object")
@@ -35,15 +37,15 @@ Extent <- function(spatial = NULL, temporal = NULL) {
 #' geometry$coordinates
 #'
 #' @export
-stac_geometry <- function(type,
-                          coordinates = NULL,
-                          geometries = list()) {
+stac_geometry <- function(type, coordinates = NULL, geometries = list()) {
   if (identical(type, "GeometryCollection")) {
     geometries <- lapply(geometries, as_stac_geometry)
   }
-  object <- list(type = type,
-                 coordinates = coordinates,
-                 geometries = geometries)
+  object <- list(
+    type = type,
+    coordinates = coordinates,
+    geometries = geometries
+  )
   if (!is.character(object[["type"]])) {
     cli::cli_abort("type must be character.")
   }
@@ -59,8 +61,10 @@ stac_geometry <- function(type,
     "MultiPolygon",
     "GeometryCollection"
   )
-  if (length(object$type) != 1L ||
-      !(object$type %in% valid_types)) {
+  if (
+    length(object$type) != 1L ||
+      !(object$type %in% valid_types)
+  ) {
     cli::cli_abort(glue::glue(
       "Geometry type '{paste(object$type, collapse = ', ')}' is not valid. ",
       "Must be one of: {paste(valid_types, collapse = ', ')}"
@@ -70,11 +74,22 @@ stac_geometry <- function(type,
     if (!is.null(object$coordinates)) {
       cli::cli_abort("GeometryCollection must not have coordinates")
     }
-    if (!all(vapply(object$geometries, inherits, logical(1), what = "stac_geometry"))) {
-      cli::cli_abort("GeometryCollection must contain only stac_geometry objects")
+    if (
+      !all(vapply(
+        object$geometries,
+        inherits,
+        logical(1),
+        what = "stac_geometry"
+      ))
+    ) {
+      cli::cli_abort(
+        "GeometryCollection must contain only stac_geometry objects"
+      )
     }
   } else if (is.null(object$coordinates)) {
-    cli::cli_abort("Geometry must have coordinates unless type is GeometryCollection")
+    cli::cli_abort(
+      "Geometry must have coordinates unless type is GeometryCollection"
+    )
   }
   class(object) <- c("stac_geometry", "stac_object")
   return(object)
@@ -133,23 +148,31 @@ print.Extent <- function(x, ...) {
   datetime <- NULL
   if (length(intervals) > 0) {
     # "start / end", with ".." for an open end
-    ends <- vapply(intervals[[1]], function(v) {
-      if (is.null(v) || length(v) == 0L || is.na(v)) ".." else as.character(v)
-    }, character(1))
+    ends <- vapply(
+      intervals[[1]],
+      function(v) {
+        if (is.null(v) || length(v) == 0L || is.na(v)) ".." else as.character(v)
+      },
+      character(1)
+    )
     datetime <- paste(ends, collapse = " / ")
   }
 
   stac_print_list_fields(list(bbox = bbox, datetime = datetime))
 
   if (length(bboxes) > 1L) {
-    stac_print_field("sub-regions",
-                     stac_fmt_value(length(bboxes) - 1L),
-                     cli::col_yellow)
+    stac_print_field(
+      "sub-regions",
+      stac_fmt_value(length(bboxes) - 1L),
+      cli::col_yellow
+    )
   }
   if (length(intervals) > 1L) {
-    stac_print_field("sub-periods",
-                     stac_fmt_value(length(intervals) - 1L),
-                     cli::col_yellow)
+    stac_print_field(
+      "sub-periods",
+      stac_fmt_value(length(intervals) - 1L),
+      cli::col_yellow
+    )
   }
 
   return(invisible(x))
@@ -171,8 +194,10 @@ print.stac_geometry <- function(x, ...) {
     n <- length(unlist(x$coordinates)) %/% 2L
     as.character(glue::glue("{n} position{if (n == 1L) '' else 's'}"))
   }
-  stac_print_list_fields(list(type = x$type, coordinates = value),
-                         styles = list(type = cli::col_magenta))
+  stac_print_list_fields(
+    list(type = x$type, coordinates = value),
+    styles = list(type = cli::col_magenta)
+  )
   return(invisible(x))
 }
 
@@ -194,9 +219,12 @@ as.list.Extent <- function(x, ...) {
 as.list.stac_geometry <- function(x, ...) {
   # Guard the comparison: a mutated multi-value or non-character type must
   # not crash the conversion (validate_geometry() reports it as an error)
-  if (is.character(x$type) &&
-      length(x$type) == 1L && !is.na(x$type) &&
-      x$type == "GeometryCollection") {
+  if (
+    is.character(x$type) &&
+      length(x$type) == 1L &&
+      !is.na(x$type) &&
+      x$type == "GeometryCollection"
+  ) {
     return(list(
       type = x$type,
       geometries = lapply(x$geometries, as.list)

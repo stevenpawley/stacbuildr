@@ -166,15 +166,15 @@ stac_object_labels <- function(x) {
       all(vapply(
         labels,
         function(l) {
-          return(length(l) == 1L && is.atomic(l))
+          length(l) == 1L && is.atomic(l)
         },
         logical(1)
       ))
     ) {
-      return(as.character(unlist(labels)))
+      as.character(unlist(labels))
     }
   }
-  return(NULL)
+  NULL
 }
 
 # Expansion --------------------------------------------------------------
@@ -207,10 +207,14 @@ stac_print_field <- function(
   style = identity,
   width = stac_label_width
 ) {
-  return(cat(glue::glue(
-    "  {cli::col_silver(stac_pad(label, width))} : ",
-    "{style(stac_truncate(value, stac_avail(width + 5L)))}"
-  ), "\n", sep = ""))
+  return(cat(
+    glue::glue(
+      "  {cli::col_silver(stac_pad(label, width))} : ",
+      "{style(stac_truncate(value, stac_avail(width + 5L)))}"
+    ),
+    "\n",
+    sep = ""
+  ))
 }
 
 # Print every field of a list as "label : value" lines, sized to the widest
@@ -246,7 +250,7 @@ stac_print_list_fields <- function(
     stac_print_field(nm, value, styles[[nm]] %||% identity, width)
   }
   # so that any sections printed afterwards can line their colons up
-  return(invisible(width))
+  invisible(width)
 }
 
 #' Print one collapsible section
@@ -284,10 +288,14 @@ stac_print_section <- function(
   } else {
     ""
   }
-  cat(glue::glue(
-    "  {arrow} {cli::col_silver(stac_pad(label, width - 2L))} : ",
-    "{cli::col_yellow(n)}{preview}"
-  ), "\n", sep = "")
+  cat(
+    glue::glue(
+      "  {arrow} {cli::col_silver(stac_pad(label, width - 2L))} : ",
+      "{cli::col_yellow(n)}{preview}"
+    ),
+    "\n",
+    sep = ""
+  )
 
   if (expanded) {
     if (is.function(lines)) {
@@ -296,7 +304,7 @@ stac_print_section <- function(
     stac_print_branches(lines)
   }
 
-  return(invisible(!expanded && n > 0L))
+  invisible(!expanded && n > 0L)
 }
 
 # Indented tree branches under an expanded section. Each element of `lines` is
@@ -320,7 +328,7 @@ stac_print_branches <- function(lines) {
       }
     }
   }
-  return(invisible(NULL))
+  invisible(NULL)
 }
 
 # Footer telling the user how to open the collapsed sections.
@@ -328,11 +336,16 @@ stac_print_hint <- function(n_collapsed) {
   if (n_collapsed == 0L || !isTRUE(getOption("stacbuildr.print.hint", TRUE))) {
     return(invisible(NULL))
   }
-  cat(cli::col_silver(glue::glue(
-    "  {stac_sym('info')} {n_collapsed} collapsed section",
-    "{if (n_collapsed == 1L) '' else 's'} - use print(x, expand = TRUE) to show"
-  )), "\n", sep = "")
-  return(invisible(NULL))
+  cat(
+    cli::col_silver(glue::glue(
+      "  {stac_sym('info')} {n_collapsed} collapsed section",
+      "{if (n_collapsed == 1L) '' else 's'}",
+      " - use print(x, expand = TRUE) to show"
+    )),
+    "\n",
+    sep = ""
+  )
+  invisible(NULL)
 }
 
 # Section content --------------------------------------------------------
@@ -363,7 +376,7 @@ stac_entry <- function(
 # key with its media type and roles, then the href).
 stac_asset_lines <- function(assets) {
   key_width <- max(nchar(names(assets)), 0L)
-  return(unname(lapply(names(assets), function(key) {
+  unname(lapply(names(assets), function(key) {
     asset <- assets[[key]]
     roles <- asset$roles %||% character(0)
     detail <- paste(
@@ -373,7 +386,7 @@ stac_asset_lines <- function(assets) {
       ),
       collapse = " "
     )
-    return(c(
+    c(
       stac_entry(key, key_width, detail),
       cli::col_blue(stac_truncate(asset$href, stac_avail(11L))),
       # Extension fields attached to the asset (eo:bands,
@@ -382,29 +395,29 @@ stac_asset_lines <- function(assets) {
         asset$extra_fields,
         indent = 11L
       )
-    ))
-  })))
+    )
+  }))
 }
 
 stac_link_lines <- function(links) {
-  return(vapply(
+  vapply(
     links,
     function(link) {
-      return(paste0(
+      paste0(
         cli::col_magenta(stac_pad(link$rel, 10L)),
         " ",
         cli::col_blue(stac_truncate(link$href, stac_avail(20L)))
-      ))
+      )
     },
     character(1),
     USE.NAMES = FALSE
-  ))
+  )
 }
 
 # Short name of an extension, e.g. "eo" for
 # "https://stac-extensions.github.io/eo/v1.1.0/schema.json".
 stac_extension_names <- function(extensions) {
-  return(vapply(
+  vapply(
     extensions,
     function(ext) {
       parts <- strsplit(sub("^https?://", "", ext), "/", fixed = TRUE)[[1]]
@@ -413,28 +426,26 @@ stac_extension_names <- function(extensions) {
     },
     character(1),
     USE.NAMES = FALSE
-  ))
+  )
 }
 
 # Version of an extension, e.g. "v1.1.0" for
 # "https://stac-extensions.github.io/eo/v1.1.0/schema.json".
 stac_extension_versions <- function(extensions) {
-  return(vapply(
+  vapply(
     extensions,
     function(ext) {
       parts <- strsplit(sub("^https?://", "", ext), "/", fixed = TRUE)[[1]]
       parts <- parts[nzchar(parts)]
-      return(
-        if (length(parts) >= 3L && grepl("^v?[0-9]", parts[[3]])) {
-          parts[[3]]
-        } else {
-          ""
-        }
-      )
+      if (length(parts) >= 3L && grepl("^v?[0-9]", parts[[3]])) {
+        parts[[3]]
+      } else {
+        ""
+      }
     },
     character(1),
     USE.NAMES = FALSE
-  ))
+  )
 }
 
 stac_extension_lines <- function(extensions) {
@@ -449,7 +460,7 @@ stac_extension_lines <- function(extensions) {
       if (!nzchar(versions[[i]])) {
         return(cli::col_blue(stac_truncate(extensions[[i]], stac_avail(9L))))
       }
-      return(stac_entry(names_[[i]], name_width, versions[[i]]))
+      stac_entry(names_[[i]], name_width, versions[[i]])
     },
     character(1),
     USE.NAMES = FALSE
@@ -462,12 +473,12 @@ stac_child_lines <- function(children) {
     names(children),
     function(id) {
       child <- children[[id]]
-      return(stac_entry(
+      stac_entry(
         id,
         id_width,
         paste(c(child$type, child$title), collapse = " "),
         style = function(x) cli::style_bold(cli::col_green(x))
-      ))
+      )
     },
     character(1),
     USE.NAMES = FALSE
@@ -490,7 +501,9 @@ stac_item_lines <- function(items) {
     function(item) {
       dt <- item$properties[["datetime"]] %||%
         item$properties[["start_datetime"]]
-      return(stac_entry(item$id, id_width, dt %||% "", style = function(x) cli::style_bold(cli::col_green(x))))
+      return(stac_entry(item$id, id_width, dt %||% "", style = function(x) {
+        cli::style_bold(cli::col_green(x))
+      }))
     },
     character(1),
     USE.NAMES = FALSE
@@ -501,25 +514,25 @@ stac_item_lines <- function(items) {
 stac_field_lines <- function(x, width = 10L, indent = 9L) {
   key_width <- max(width, nchar(names(x)))
   value_width <- stac_avail(indent + key_width + 1L)
-  return(vapply(
+  vapply(
     names(x),
     function(key) {
-      return(paste0(
+      paste0(
         cli::col_magenta(stac_pad(key, key_width)),
         " ",
         stac_fmt_value(x[[key]], value_width)
-      ))
+      )
     },
     character(1),
     USE.NAMES = FALSE
-  ))
+  )
 }
 
 stac_provider_lines <- function(providers) {
   names_ <- vapply(
     providers,
     function(p) {
-      return(p$name)
+      p$name
     },
     character(1)
   )
@@ -528,7 +541,7 @@ stac_provider_lines <- function(providers) {
     providers,
     function(p) {
       roles <- p$roles %||% character(0)
-      return(stac_entry(
+      stac_entry(
         p$name,
         name_width,
         if (length(roles) > 0) {
@@ -536,7 +549,7 @@ stac_provider_lines <- function(providers) {
         } else {
           ""
         }
-      ))
+      )
     },
     character(1),
     USE.NAMES = FALSE

@@ -9,17 +9,18 @@
 #' @param id (character, required) Provider identifier for the Item. The ID
 #'   should be unique within the Collection that contains the Item. It's
 #'   recommended to use the data provider's existing identification scheme.
-#' @param geometry (stac_geometry or list, required) Defines the full footprint of the asset
-#'   represented by this Item, formatted according to RFC 7946, section 3.1 (for
-#'   geometry) or section 3.2 (if no geometry). Must be a valid GeoJSON
-#'   geometry object (e.g., Point, Polygon, MultiPolygon) or `NULL` for non-spatial
-#'   items. Coordinates should be in WGS 84 (EPSG:4326) as (longitude, latitude)
-#'   or (longitude, latitude, elevation).
+#' @param geometry (stac_geometry or list, required) Defines the full
+#'   footprint of the asset represented by this Item, formatted according to
+#'   RFC 7946, section 3.1 (for geometry) or section 3.2 (if no geometry). Must
+#'   be a valid GeoJSON geometry object (e.g., Point, Polygon, MultiPolygon) or
+#'   `NULL` for non-spatial items. Coordinates should be in WGS 84 (EPSG:4326)
+#'   as (longitude, latitude) or (longitude, latitude, elevation).
 #' @param bbox (numeric vector, required if geometry is not NULL) Bounding Box
-#'   of the asset represented by this Item, formatted according to RFC 7946, section 5.
-#'   Must be a numeric vector of either 4 values `c(west, south, east, north)`
-#'   for 2D or 6 values `c(west, south, min_elev, east, north, max_elev)` for 3D.
-#'   Required when geometry is not NULL, prohibited when geometry is NULL.
+#'   of the asset represented by this Item, formatted according to RFC 7946,
+#'   section 5. Must be a numeric vector of either 4 values `c(west, south,
+#'   east, north)` for 2D or 6 values `c(west, south, min_elev, east, north,
+#'   max_elev)` for 3D. Required when geometry is not NULL, prohibited when
+#'   geometry is NULL.
 #' @param datetime (character, POSIXct/POSIXlt, or Date; required unless
 #'   start_datetime and end_datetime are provided) The searchable date and time
 #'   of the assets, which must be in UTC, formatted according to RFC 3339,
@@ -41,8 +42,8 @@
 #'   Items are strongly recommended to provide a link to a STAC Collection.
 #'   Use `add_link()` or related helper functions to add links after creation.
 #'   Default is an empty list.
-#' @param stac_version (character, optional) The STAC version the Item implements.
-#'   Defaults to `"1.1.0"`.
+#' @param stac_version (character, optional) The STAC version the Item
+#'   implements. Defaults to `"1.1.0"`.
 #' @param type (character, optional) Type of the GeoJSON Object. MUST be set
 #'   to "Feature". Defaults to `"Feature"`.
 #' @param stac_extensions (character vector, optional) A list of extension
@@ -52,7 +53,8 @@
 #' @param collection (character, optional) The ID of the STAC Collection this
 #'   Item references to with the collection relation type in the links array.
 #'   This field is required when a `collection` link is present. Usually set
-#'   automatically by `add_item()` when adding to a Collection. Default is `NULL`.
+#'   automatically by `add_item()` when adding to a Collection. Default is
+#'   `NULL`.
 #' @param start_datetime (character, POSIXct/POSIXlt, or Date, optional) Start
 #'   datetime for Items that represent a time range. Only used when `datetime`
 #'   is `NULL`.
@@ -70,7 +72,8 @@
 #' * `id`: Unique identifier within the collection
 #' * `geometry`: GeoJSON geometry or NULL
 #' * `bbox`: Bounding box (required if geometry is not NULL)
-#' * `properties`: Metadata object (must contain `datetime` or `start_datetime`/`end_datetime`)
+#' * `properties`: Metadata object (must contain `datetime` or
+#'   `start_datetime`/`end_datetime`)
 #' * `links`: Array of link objects (can be empty)
 #' * `assets`: Dictionary of assets (can be empty)
 #'
@@ -92,7 +95,8 @@
 #' representing a time range rather than a single point in time.
 #'
 #' ## Geometry and Bbox
-#' * Geometry can be any GeoJSON geometry type (Point, LineString, Polygon, etc.)
+#' * Geometry can be any GeoJSON geometry type (Point, LineString, Polygon,
+#'   etc.)
 #' * Coordinates must be in WGS 84 (longitude, latitude order)
 #' * Bbox enables quick spatial indexing and searching
 #' * Both geometry and bbox can be NULL for non-spatial items (rare)
@@ -116,7 +120,7 @@
 #'
 #' @references
 #' STAC Item Specification:
-#' \url{https://github.com/radiantearth/stac-spec/blob/v1.1.0/item-spec/item-spec.md}
+#' \url{https://github.com/radiantearth/stac-spec/blob/v1.1.0/item-spec/item-spec.md} # nolint
 #'
 #' @examples
 #' # Basic Item with point geometry
@@ -212,7 +216,11 @@
 #' )
 #'
 #' # Convert to JSON
-#' item_json <- jsonlite::toJSON(as.list(item), auto_unbox = TRUE, pretty = TRUE)
+#' item_json <- jsonlite::toJSON(
+#'   as.list(item),
+#'   auto_unbox = TRUE,
+#'   pretty = TRUE
+#' )
 #' cat(item_json)
 #'
 #' @export
@@ -278,7 +286,11 @@ stac_item <- function(
   )
 
   rlang::check_string(object$type, arg = "type", allow_empty = FALSE)
-  rlang::check_string(object$stac_version, arg = "stac_version", allow_empty = FALSE)
+  rlang::check_string(
+    object$stac_version,
+    arg = "stac_version",
+    allow_empty = FALSE
+  )
   warn_unsupported_stac_version(object$stac_version)
   rlang::check_string(object$id, arg = "id", allow_empty = FALSE)
 
@@ -295,7 +307,12 @@ stac_item <- function(
     allow_null = TRUE
   )
 
-  rlang::check_string(object$collection, arg = "collection", allow_null = TRUE, allow_empty = FALSE)
+  rlang::check_string(
+    object$collection,
+    arg = "collection",
+    allow_null = TRUE,
+    allow_empty = FALSE
+  )
   if (object$type != "Feature") {
     cli::cli_abort("'type' must be 'Feature'")
   }
@@ -316,14 +333,17 @@ stac_item <- function(
 
   if (is.null(dt) && !((!is.null(start_dt)) && (!is.null(end_dt)))) {
     cli::cli_abort(
-      "'properties' must contain 'datetime' or both 'start_datetime' and 'end_datetime'"
+      "'properties' must contain 'datetime' or both 'start_datetime' and 'end_datetime'" # nolint
     )
   }
 
   # as_stac_datetime() above has already validated and canonicalised the
   # strings, so they only need to be compared as instants here
-  if (!is.null(start_dt) && !is.null(end_dt) &&
-      parse_stac_datetime(end_dt) < parse_stac_datetime(start_dt)) {
+  if (
+    !is.null(start_dt) &&
+      !is.null(end_dt) &&
+      parse_stac_datetime(end_dt) < parse_stac_datetime(start_dt)
+  ) {
     cli::cli_abort(glue::glue(
       "'end_datetime' ('{end_dt}') must be >= ",
       "'start_datetime' ('{start_dt}')"
@@ -331,7 +351,7 @@ stac_item <- function(
   }
 
   class(object) <- c("stac_item", "stac_object")
-  return(object)
+  object
 }
 
 #'
@@ -363,7 +383,7 @@ as.list.stac_item <- function(x, ...) {
   if (length(x$extra_fields) > 0) {
     out <- c(out, x$extra_fields)
   }
-  return(stac_to_nested_list(out))
+  stac_to_nested_list(out)
 }
 
 #' Print a STAC Item
@@ -424,7 +444,7 @@ print.stac_item <- function(x, ..., expand = NULL) {
         length(props),
         summary = stac_preview(names(props)),
         lines = function() {
-          return(stac_field_lines(props))
+          stac_field_lines(props)
         },
         expanded = stac_expanded(expand, "properties")
       )
@@ -434,7 +454,7 @@ print.stac_item <- function(x, ..., expand = NULL) {
       length(x$assets),
       summary = stac_preview(names(x$assets)),
       lines = function() {
-        return(stac_asset_lines(x$assets))
+        stac_asset_lines(x$assets)
       },
       expanded = stac_expanded(expand, "assets")
     ),
@@ -444,7 +464,7 @@ print.stac_item <- function(x, ..., expand = NULL) {
         length(extensions),
         summary = stac_preview(stac_extension_names(extensions)),
         lines = function() {
-          return(stac_extension_lines(extensions))
+          stac_extension_lines(extensions)
         },
         expanded = stac_expanded(expand, "extensions")
       )
@@ -455,18 +475,17 @@ print.stac_item <- function(x, ..., expand = NULL) {
       summary = stac_preview(vapply(
         x$links,
         function(l) {
-          return(l$rel)
+          l$rel
         },
         character(1)
       )),
       lines = function() {
-        return(stac_link_lines(x$links))
+        stac_link_lines(x$links)
       },
       expanded = stac_expanded(expand, "links")
     )
   )
 
   stac_print_hint(sum(collapsed))
-
-  return(invisible(x))
+  invisible(x)
 }

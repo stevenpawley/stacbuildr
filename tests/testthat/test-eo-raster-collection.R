@@ -21,9 +21,12 @@ band_test_item <- function(id, stac_extensions = NULL) {
 }
 
 test_that("item assets declare the copied band extensions and preserve band order", {
-  withr::local_options(stacbuildr.extension_versions = c(
-    eo = "v2.0.0", raster = "v2.0.0"
-  ))
+  withr::local_options(
+    stacbuildr.extension_versions = c(
+      eo = "v2.0.0",
+      raster = "v2.0.0"
+    )
+  )
   eo_uri <- extension_schema_uri("eo", "v1.1.0")
   raster_uri <- extension_schema_uri("raster", "v1.1.0")
   other_uri <- "https://example.com/other/v1.0.0/schema.json"
@@ -35,8 +38,14 @@ test_that("item assets declare the copied band extensions and preserve band orde
     ) |>
     add_raster_extension(
       bands = list(
-        raster_band(data_type = "uint16", statistics = raster_statistics(mean = 3)),
-        raster_band(data_type = "uint8", statistics = raster_statistics(mean = 7))
+        raster_band(
+          data_type = "uint16",
+          statistics = raster_statistics(mean = 3)
+        ),
+        raster_band(
+          data_type = "uint8",
+          statistics = raster_statistics(mean = 7)
+        )
       ),
       asset_key = "data"
     )
@@ -50,19 +59,29 @@ test_that("item assets declare the copied band extensions and preserve band orde
   expect_identical(json$stac_extensions, list(other_uri, eo_uri, raster_uri))
   expect_identical(definition$roles, list("data"))
   expect_null(definition$href)
-  expect_identical(definition$`eo:bands`, list(
-    list(name = "B4", common_name = "red"),
-    list(name = "B3", common_name = "green")
-  ))
-  expect_identical(definition$`raster:bands`, list(
-    list(data_type = "uint16", scale = 1L, offset = 0L),
-    list(data_type = "uint8", scale = 1L, offset = 0L)
-  ))
+  expect_identical(
+    definition$`eo:bands`,
+    list(
+      list(name = "B4", common_name = "red"),
+      list(name = "B3", common_name = "green")
+    )
+  )
+  expect_identical(
+    definition$`raster:bands`,
+    list(
+      list(data_type = "uint16", scale = 1L, offset = 0L),
+      list(data_type = "uint8", scale = 1L, offset = 0L)
+    )
+  )
 })
 
 test_that("stripping statistics omits raster:bands when a band would be empty", {
   bands <- list(
-    raster_band(statistics = raster_statistics(mean = 3), scale = NULL, offset = NULL),
+    raster_band(
+      statistics = raster_statistics(mean = 3),
+      scale = NULL,
+      offset = NULL
+    ),
     raster_band(data_type = "uint8")
   )
   item <- band_test_item("one") |>
@@ -76,7 +95,9 @@ test_that("stripping statistics omits raster:bands when a band would be empty", 
   expect_named(definition, c("title", "roles"))
   expect_null(collection$stac_extensions)
   expect_identical(
-    attr(collection, "stac_items")[[1L]]$assets$data$extra_fields$`raster:bands`,
+    attr(collection, "stac_items")[[
+      1L
+    ]]$assets$data$extra_fields$`raster:bands`,
     bands
   )
 })
@@ -84,7 +105,11 @@ test_that("stripping statistics omits raster:bands when a band would be empty", 
 test_that("item assets use the first source's explicit schema for each key", {
   eo_uri <- extension_schema_uri("eo", "v2.0.0")
   raster_uri <- extension_schema_uri("raster", "v2.0.0")
-  bands <- list(list(name = "B4", `eo:common_name` = "red", `raster:scale` = 0.1))
+  bands <- list(list(
+    name = "B4",
+    `eo:common_name` = "red",
+    `raster:scale` = 0.1
+  ))
   first <- band_test_item("first", c(eo_uri, paste0(raster_uri, "#"))) |>
     add_asset("data", href = "./first.tif", roles = "data", bands = bands)
   second <- band_test_item("second") |>
@@ -105,10 +130,17 @@ test_that("only known asset fields get an inferred v1.1 declaration", {
   collection <- band_test_collection() |>
     add_item(inferred) |>
     add_item_assets()
-  expect_identical(collection$stac_extensions, extension_schema_uri("eo", "v1.1.0"))
+  expect_identical(
+    collection$stac_extensions,
+    extension_schema_uri("eo", "v1.1.0")
+  )
 
   nested <- band_test_item("nested") |>
-    add_asset("data", href = "./data.tif", bands = list(list(`eo:common_name` = "red")))
+    add_asset(
+      "data",
+      href = "./data.tif",
+      bands = list(list(`eo:common_name` = "red"))
+    )
   expect_error(
     add_item_assets(add_item(band_test_collection(), nested)),
     "Cannot use the eo v1.1 schema",

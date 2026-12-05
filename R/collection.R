@@ -22,7 +22,7 @@
 #'   expressions, or `"other"` with license links. Examples: `"CC-BY-4.0"`,
 #'   `"MIT OR Apache-2.0"`, `"other"`.
 #' @param extent (stac_extent or list, required) Spatial and temporal extents that
-#'   describe the bounds of all Items contained within this Collection. Can be a 
+#'   describe the bounds of all Items contained within this Collection. Can be a
 #'   `stac_extent` object or a named list with two elements:
 #'   * `spatial`: A list with element `bbox` - a list of one or more bounding boxes.
 #'     Each bbox is a numeric vector of 4 or 6 numbers: `c(west, south, east, north)`
@@ -285,7 +285,9 @@ stac_collection <- function(
       extent = extent,
       keywords = keywords,
       providers = normalize_providers(providers),
-      summaries = if (is.null(summaries) || inherits(summaries, "stac_summaries")) {
+      summaries = if (
+        is.null(summaries) || inherits(summaries, "stac_summaries")
+      ) {
         summaries
       } else if (is.list(summaries)) {
         do.call(stac_summaries, summaries)
@@ -374,7 +376,11 @@ as.list.stac_collection <- function(x, ...) {
 #'
 #' @exportS3Method
 print.stac_collection <- function(x, ..., expand = NULL) {
-  cat(cli::style_bold(cli::col_cyan(glue::glue("<STAC {x$type}>"))), "\n", sep = "")
+  cat(
+    cli::style_bold(cli::col_cyan(glue::glue("<STAC {x$type}>"))),
+    "\n",
+    sep = ""
+  )
   stac_print_field("id", x$id, function(x) cli::style_bold(cli::col_green(x)))
 
   if (!is.null(x$title)) {
@@ -599,8 +605,11 @@ stac_extent <- function(spatial_bbox, temporal_interval) {
     end_val <- as_stac_datetime_or_null(iv[[2]], "interval end")
     object$temporal$interval[[i]] <- list(start_val, end_val)
     # compare as instants, not strings, so fractional seconds order correctly
-    if (!is.null(start_val) && !is.null(end_val) &&
-        parse_stac_datetime(end_val) < parse_stac_datetime(start_val)) {
+    if (
+      !is.null(start_val) &&
+        !is.null(end_val) &&
+        parse_stac_datetime(end_val) < parse_stac_datetime(start_val)
+    ) {
       cli::cli_abort(glue::glue(
         "Interval[{i}]: end ('{end_val}') must be >= start ('{start_val}')"
       ))
@@ -648,7 +657,11 @@ stac_provider <- function(name, description = NULL, roles = NULL, url = NULL) {
     url = url
   )
   rlang::check_string(object$name, arg = "name", allow_empty = FALSE)
-  rlang::check_string(object$description, arg = "description", allow_null = TRUE)
+  rlang::check_string(
+    object$description,
+    arg = "description",
+    allow_null = TRUE
+  )
   check_character_vector(object$roles, "roles", allow_null = TRUE)
   invalid <- setdiff(
     object[["roles"]] %||% character(0),
@@ -716,7 +729,9 @@ normalize_providers <- function(x) {
 #' @exportS3Method
 print.stac_provider <- function(x, ...) {
   cat(cli::style_bold(cli::col_cyan("<STAC Provider>")), "\n", sep = "")
-  stac_print_field("name", x$name, function(x) cli::style_bold(cli::col_green(x)))
+  stac_print_field("name", x$name, function(x) {
+    cli::style_bold(cli::col_green(x))
+  })
 
   if (!is.null(x$roles)) {
     stac_print_field(
@@ -813,21 +828,21 @@ print.stac_summaries <- function(x, ...) {
 #'
 #' @description
 #' Item assets serve two purposes:
-#' 
-#' 1. To provide a human-readable definition of the assets available on the 
+#'
+#' 1. To provide a human-readable definition of the assets available on the
 #' items in a collection.
 #' 2. To provide a means to programmatically query what assets are available
 #' in a collection without crawling through every item.
-#' 
-#' The `item_assets` field is created by inspecting the items already added 
+#'
+#' The `item_assets` field is created by inspecting the items already added
 #' to a collection and using the assets present on those items.
 #' For each unique asset key, the definition is taken from the first item that
 #' contains it (minus the `href` field, which is item-specific).
-#' 
+#'
 #' An item asset is almost the same as a regular `stac_asset` object except it
 #' doesn't include an `href` field because it is only used to describe assets
 #' and does not point to the data itself.
-#' 
+#'
 #' @note
 #' Item assets are intended to describe the complete set of assets in a
 #' collection, so they include every asset key found on any item. Because a
@@ -952,7 +967,10 @@ add_item_assets <- function(collection) {
   }
 
   # `item_assets` itself is core in STAC 1.1.0, so it needs no separate URI.
-  collection$extra_fields[["item_assets"]] <- Filter(Negate(is.null), item_assets)
+  collection$extra_fields[["item_assets"]] <- Filter(
+    Negate(is.null),
+    item_assets
+  )
 
   return(collection)
 }
@@ -962,9 +980,13 @@ item_asset_extension_uri <- function(item, item_asset, key, name) {
   prefix <- paste0(name, ":")
   fields <- names(item_asset) %||% character()
   fields <- fields[startsWith(fields, prefix)]
-  in_core_bands <- any(vapply(item_asset[["bands"]], function(band) {
-    return(any(startsWith(names(band) %||% character(), prefix)))
-  }, logical(1)))
+  in_core_bands <- any(vapply(
+    item_asset[["bands"]],
+    function(band) {
+      return(any(startsWith(names(band) %||% character(), prefix)))
+    },
+    logical(1)
+  ))
   if (!length(fields) && !in_core_bands) {
     return(NULL)
   }
@@ -980,7 +1002,8 @@ item_asset_extension_uri <- function(item, item_asset, key, name) {
   # Respect an explicit source version. Only infer v1.1 for its known asset
   # fields; v2 moves band extension fields into the asset or core `bands`.
   v1_uri <- extension_schema_uri(name, stac_extension_entry(name)$version)
-  v1_fields <- switch(name,
+  v1_fields <- switch(
+    name,
     eo = c("eo:bands", "eo:cloud_cover", "eo:snow_cover"),
     raster = "raster:bands"
   )

@@ -6,20 +6,17 @@
 # via add_stac_extension(), which reads this table, so a version bump is a
 # one-line change here instead of an edit in each extension file.
 #
-# tools/check-extensions.R (run by a scheduled GitHub workflow) also reads
-# this table to detect upstream releases and open update PRs.
-
 # @keywords internal
 stac_extension_registry <- list(
   classification = list(version = "v2.0.0"),
-  datacube       = list(version = "v2.3.0"),
-  eo             = list(version = "v1.1.0"),
-  pointcloud     = list(version = "v2.0.0"),
-  projection     = list(version = "v2.1.0"),
-  raster         = list(version = "v1.1.0"),
-  scientific     = list(version = "v1.0.0"),
-  table          = list(version = "v1.3.0"),
-  vector         = list(version = "v0.1.0")
+  datacube = list(version = "v2.3.0"),
+  eo = list(version = "v1.1.0"),
+  pointcloud = list(version = "v2.0.0"),
+  projection = list(version = "v2.1.0"),
+  raster = list(version = "v1.1.0"),
+  scientific = list(version = "v1.0.0"),
+  table = list(version = "v1.3.0"),
+  vector = list(version = "v0.1.0")
 )
 
 
@@ -48,7 +45,10 @@ extension_schema_uri <- function(name, version = NULL) {
   entry <- stac_extension_entry(name)
 
   if (is.null(version)) {
-    overrides <- getOption("stacbuildr.extension_versions", default = character())
+    overrides <- getOption(
+      "stacbuildr.extension_versions",
+      default = character()
+    )
     if (is.list(overrides)) {
       overrides <- unlist(overrides, use.names = TRUE)
     }
@@ -81,7 +81,11 @@ add_stac_extension <- function(x, name, version = NULL) {
     # the schema they declare. Explicit URI lookup remains available.
     version <- stac_extension_entry(name)$version
   }
-  return(declare_stac_extension_uri(x, name, extension_schema_uri(name, version)))
+  return(declare_stac_extension_uri(
+    x,
+    name,
+    extension_schema_uri(name, version)
+  ))
 }
 
 
@@ -95,7 +99,8 @@ canonical_extension_uri <- function(uri) {
 stac_extension_uris <- function(extensions, name) {
   return(grep(
     paste0(
-      "^https?://stac-extensions\\.github\\.io/", name,
+      "^https?://stac-extensions\\.github\\.io/",
+      name,
       "/[^/?#]+/schema\\.json([?#].*)?$"
     ),
     canonical_extension_uri(extensions),

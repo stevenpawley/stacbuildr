@@ -166,8 +166,12 @@ add_eo_extension <- function(
   for (field in c("cloud_cover", "snow_cover")) {
     value <- if (field == "cloud_cover") cloud_cover else snow_cover
     rlang::check_number_decimal(
-      value, min = 0, max = 100, allow_null = TRUE,
-      allow_infinite = FALSE, arg = field
+      value,
+      min = 0,
+      max = 100,
+      allow_null = TRUE,
+      allow_infinite = FALSE,
+      arg = field
     )
     if (!is.null(value)) {
       if (!is.null(dim(value))) {
@@ -184,7 +188,9 @@ add_eo_extension <- function(
     item <- attach_bands(item, bands, asset_key = asset_key)
   }
 
-  if ("eo:bands" %in% names(item$properties) && !has_eo_asset_bands(item$assets)) {
+  if (
+    "eo:bands" %in% names(item$properties) && !has_eo_asset_bands(item$assets)
+  ) {
     cli::cli_abort(c(
       "Item properties can contain {.field eo:bands} only if an asset has valid {.field eo:bands}.",
       i = "Use {.arg asset_key} to add bands to an asset first."
@@ -787,10 +793,27 @@ validate_eo_band <- function(band) {
   common_name <- band[["common_name"]]
   rlang::check_string(common_name, arg = "common_name", allow_null = TRUE)
   if (!is.null(common_name)) {
-    rlang::arg_match0(common_name, c(
-      "coastal", "blue", "green", "red", "rededge", "yellow", "pan", "nir",
-      "nir08", "nir09", "cirrus", "swir16", "swir22", "lwir", "lwir11", "lwir12"
-    ))
+    rlang::arg_match0(
+      common_name,
+      c(
+        "coastal",
+        "blue",
+        "green",
+        "red",
+        "rededge",
+        "yellow",
+        "pan",
+        "nir",
+        "nir08",
+        "nir09",
+        "cirrus",
+        "swir16",
+        "swir22",
+        "lwir",
+        "lwir11",
+        "lwir12"
+      )
+    )
   }
   rlang::check_string(
     band[["description"]],
@@ -798,7 +821,11 @@ validate_eo_band <- function(band) {
     allow_empty = FALSE,
     allow_null = TRUE
   )
-  for (field in c("center_wavelength", "full_width_half_max", "solar_illumination")) {
+  for (field in c(
+    "center_wavelength",
+    "full_width_half_max",
+    "solar_illumination"
+  )) {
     rlang::check_number_decimal(
       band[[field]],
       arg = field,
@@ -808,7 +835,10 @@ validate_eo_band <- function(band) {
     )
   }
 
-  for (field in intersect(names(band), setdiff(names(formals(eo_band)), "..."))) {
+  for (field in intersect(
+    names(band),
+    setdiff(names(formals(eo_band)), "...")
+  )) {
     value <- band[[field]]
     if (!is.null(value)) {
       if (!is.null(dim(value))) {
@@ -836,10 +866,13 @@ has_eo_asset_bands <- function(assets) {
     bands <- stac_to_nested_list(asset$extra_fields[["eo:bands"]])
     # The companion array is already on the asset: it must be valid as stored,
     # without normalizing away array names or explicit NULL EO fields.
-    if (!is.null(bands) && tryCatch(
-      identical(bands, validate_bands(bands)),
-      error = function(e) FALSE
-    )) {
+    if (
+      !is.null(bands) &&
+        tryCatch(
+          identical(bands, validate_bands(bands)),
+          error = function(e) FALSE
+        )
+    ) {
       return(TRUE)
     }
   }
@@ -871,7 +904,11 @@ validate_bands <- function(bands, arg = "bands", constructor = eo_band) {
       if (eo) {
         validate_eo_band(entry)
       } else {
-        validate_extension_subobject(entry, constructor, deparse(substitute(constructor)))
+        validate_extension_subobject(
+          entry,
+          constructor,
+          deparse(substitute(constructor))
+        )
       },
       error = function(e) {
         cli::cli_abort(c(

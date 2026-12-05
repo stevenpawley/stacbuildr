@@ -121,8 +121,11 @@ add_table_extension <- function(
   }
   if (!is.null(columns)) {
     columns <- validate_extension_objects(
-    columns, table_column, "columns", "table_column"
-  )
+      columns,
+      table_column,
+      "columns",
+      "table_column"
+    )
   }
   if (!is.null(primary_geometry)) {
     if (!is.character(primary_geometry) || length(primary_geometry) != 1) {

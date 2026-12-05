@@ -2,6 +2,11 @@
 
 ## Breaking changes
 
+* The deprecated `preview_from_terra()` alias has been removed; use
+  `thumbnail_from_terra()` instead.
+* The `.onLoad()` package hook has been removed; the package no longer runs
+  load-time initialisation.
+
 * Nested extension constructors such as `eo_band()`, `raster_band()`, and `table_column()` now return plain lists rather than S3 objects; replace class-based dispatch or `inherits()` checks with list-based handling.
 
 * `read_stac()` now recursively loads local child catalogs and Items by default; use `recursive = FALSE` for the previous single-file behavior.
@@ -181,10 +186,6 @@ is new, and breaking changes are still expected between commits.
 * `item_from_terra()`, `band_from_file()` and `thumbnail_from_terra()` build
   Items from rasters, and `item_from_sf()`, `geometry_from_sf()` and
   `thumbnail_from_sf()` from vector data.
-
-* `preview_from_terra()` was renamed to `thumbnail_from_terra()`, to match
-  `thumbnail_from_sf()`. The old name still works but raises a deprecation
-  warning.
 
 ## Writing and validation
 

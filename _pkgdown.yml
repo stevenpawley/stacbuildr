@@ -56,7 +56,7 @@ reference:
 
   - title: "terra Integration"
     desc: >
-      Create STAC Items and preview/thumbnails directly from `terra` raster objects,
+      Create STAC Items and thumbnails directly from `terra` raster objects,
       and extract band metadata.
     contents:
       - item_from_terra

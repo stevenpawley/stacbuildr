@@ -76,7 +76,12 @@ write_stac(root, out_dir, overwrite = TRUE)
 # to see how every href changes.
 list.files(out_dir, recursive = TRUE)
 
-for (f in list.files(out_dir, pattern = "\\.json$", recursive = TRUE, full.names = TRUE)) {
+for (f in list.files(
+  out_dir,
+  pattern = "\\.json$",
+  recursive = TRUE,
+  full.names = TRUE
+)) {
   message("\n--- ", substring(f, nchar(out_dir) + 2), " ---")
   obj <- read_stac(f)
   for (lnk in obj$links) {

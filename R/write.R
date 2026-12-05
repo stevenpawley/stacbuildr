@@ -259,7 +259,11 @@ check_path_segment <- function(id, what) {
 
 
 stac_catalog_filename <- function(catalog) {
-  if (inherits(catalog, "stac_collection")) "collection.json" else "catalog.json"
+  if (inherits(catalog, "stac_collection")) {
+    "collection.json"
+  } else {
+    "catalog.json"
+  }
 }
 
 
@@ -599,7 +603,10 @@ update_catalog_links <- function(
   if (!is.null(stored_children) && length(stored_children) > 0) {
     attached_ids <- names(stored_children)
     loaded_hrefs <- attr(catalog, "stac_loaded_child_hrefs") %||% character()
-    attached_hrefs <- unname(loaded_hrefs[intersect(attached_ids, names(loaded_hrefs))])
+    attached_hrefs <- unname(loaded_hrefs[intersect(
+      attached_ids,
+      names(loaded_hrefs)
+    )])
     other_ids <- setdiff(attached_ids, names(loaded_hrefs))
     # Only remove child links for attached children; links to resources that
     # were never attached (e.g. read back from disk) are kept as-is.
@@ -607,8 +614,12 @@ update_catalog_links <- function(
       function(x) {
         return(
           !(x$rel == "child" &&
-            (x$href %in% attached_hrefs ||
-              strsplit(sub("^[.]/", "", x$href), "/", fixed = TRUE)[[1]][[1]] %in% other_ids))
+            (x$href %in%
+              attached_hrefs ||
+              strsplit(sub("^[.]/", "", x$href), "/", fixed = TRUE)[[1]][[
+                1
+              ]] %in%
+                other_ids))
         )
       },
       catalog$links
@@ -645,7 +656,10 @@ update_catalog_links <- function(
       character(1)
     )
     loaded_hrefs <- attr(catalog, "stac_loaded_item_hrefs") %||% character()
-    attached_hrefs <- unname(loaded_hrefs[intersect(attached_ids, names(loaded_hrefs))])
+    attached_hrefs <- unname(loaded_hrefs[intersect(
+      attached_ids,
+      names(loaded_hrefs)
+    )])
     other_ids <- setdiff(attached_ids, names(loaded_hrefs))
 
     # Only remove item links for attached items; links to resources that were
@@ -654,7 +668,9 @@ update_catalog_links <- function(
       function(x) {
         return(
           !(x$rel == "item" &&
-            (x$href %in% attached_hrefs || sub("\\.json$", "", basename(x$href)) %in% other_ids))
+            (x$href %in%
+              attached_hrefs ||
+              sub("\\.json$", "", basename(x$href)) %in% other_ids))
         )
       },
       catalog$links
@@ -1075,12 +1091,16 @@ read_stac_node <- function(file, recursive, ancestors) {
   base_path <- dirname(file)
   for (rel in c("child", "item")) {
     links <- Filter(function(link) identical(link$rel, rel), object$links)
-    if (length(links) == 0L) next
+    if (length(links) == 0L) {
+      next
+    }
 
     loaded <- lapply(links, function(link) {
       href <- link$href
-      path <- if (is_absolute_local_path(href) ||
-                  grepl("^[A-Za-z][A-Za-z0-9+.-]*://", href)) {
+      path <- if (
+        is_absolute_local_path(href) ||
+          grepl("^[A-Za-z][A-Za-z0-9+.-]*://", href)
+      ) {
         href
       } else {
         file.path(base_path, href)
@@ -1088,15 +1108,22 @@ read_stac_node <- function(file, recursive, ancestors) {
       result <- read_stac_node(path, TRUE, ancestors)
       expected <- if (rel == "child") "stac_catalog" else "stac_item"
       if (!inherits(result, expected)) {
-        cli::cli_abort("STAC {.val {rel}} link {.val {href}} does not point to a {expected}.")
+        cli::cli_abort(
+          "STAC {.val {rel}} link {.val {href}} does not point to a {expected}."
+        )
       }
       return(result)
     })
     ids <- vapply(loaded, function(x) x$id, character(1))
     if (anyDuplicated(ids)) {
-      cli::cli_abort("Duplicate {rel} IDs under STAC catalog {.val {object$id}}: {.val {unique(ids[duplicated(ids)])}}.")
+      cli::cli_abort(
+        "Duplicate {rel} IDs under STAC catalog {.val {object$id}}: {.val {unique(ids[duplicated(ids)])}}."
+      )
     }
-    hrefs <- stats::setNames(vapply(links, function(x) x$href, character(1)), ids)
+    hrefs <- stats::setNames(
+      vapply(links, function(x) x$href, character(1)),
+      ids
+    )
     if (rel == "child") {
       attr(object, "stac_children") <- stats::setNames(loaded, ids)
       attr(object, "stac_loaded_child_hrefs") <- hrefs
@@ -1148,8 +1175,16 @@ parse_stac_item <- function(parsed) {
   # Preserve the original property values, including datetime spelling and nulls.
   item$properties <- props
   known <- c(
-    "type", "stac_version", "id", "geometry", "bbox", "properties", "links",
-    "assets", "stac_extensions", "collection"
+    "type",
+    "stac_version",
+    "id",
+    "geometry",
+    "bbox",
+    "properties",
+    "links",
+    "assets",
+    "stac_extensions",
+    "collection"
   )
   item$extra_fields <- parsed[setdiff(names(parsed), known)]
   return(item)

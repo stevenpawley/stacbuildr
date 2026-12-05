@@ -1,0 +1,15 @@
+* using log directory ‘/Users/stevenpawley/Code/stacbuildr/..Rcheck’
+* using R version 4.6.2 (2026-10-29)
+* using platform: aarch64-apple-darwin23
+* R was compiled by
+    Apple clang version 17.0.0 (clang-1700.3.19.1)
+    GNU Fortran (GCC) 14.2.0
+* running under: macOS Golden Gate 27.0.1
+* using session charset: UTF-8
+* current time: 2026-12-05 14:36:06 UTC
+* using options ‘--no-manual --no-build-vignettes’
+* checking for file ‘./DESCRIPTION’ ... ERROR
+Required fields missing or empty:
+  ‘Author’ ‘Maintainer’
+* DONE
+Status: 1 ERROR

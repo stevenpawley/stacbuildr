@@ -336,7 +336,11 @@ make_nodata_vrt <- function(values, .local_envir = parent.frame()) {
       sprintf(
         '<VRTRasterBand dataType="Float32" band="%d">%s</VRTRasterBand>',
         seq_along(values),
-        ifelse(is.na(values), "", paste0("<NoDataValue>", values, "</NoDataValue>"))
+        ifelse(
+          is.na(values),
+          "",
+          paste0("<NoDataValue>", values, "</NoDataValue>")
+        )
       ),
       "</VRTDataset>"
     ),
@@ -352,12 +356,18 @@ test_that("terra puts file nodata on individual Raster bands only", {
     href = "https://example.test/raster.vrt",
     datetime = "2023-06-15T10:30:00Z"
   )
-  asset <- jsonlite::fromJSON(stac_to_json(item), simplifyVector = FALSE)$assets$data
+  asset <- jsonlite::fromJSON(
+    stac_to_json(item),
+    simplifyVector = FALSE
+  )$assets$data
   bands <- asset[["raster:bands"]]
   expect_length(intersect(names(asset), "nodata"), 0L)
   expect_length(intersect(names(bands[[2]]), "nodata"), 0L)
   expect_equal(lapply(bands, `[[`, "nodata"), list(0, NULL, -9999))
-  expect_equal(lapply(band_from_file(file), `[[`, "nodata"), list(0, NULL, -9999))
+  expect_equal(
+    lapply(band_from_file(file), `[[`, "nodata"),
+    list(0, NULL, -9999)
+  )
 })
 
 test_that("terra nodata follows original band IDs across reordered sources", {
@@ -379,7 +389,10 @@ test_that("terra does not guess nodata when band mapping is unavailable", {
     sources = \(x, nlyr = FALSE) terra_sources(x, nlyr = nlyr),
     .package = "terra"
   )
-  expect_equal(lapply(bands_from_terra(raster), `[[`, "nodata"), list(NULL, NULL))
+  expect_equal(
+    lapply(bands_from_terra(raster), `[[`, "nodata"),
+    list(NULL, NULL)
+  )
 })
 
 test_that("terra serializes GDAL nonfinite nodata as Raster v1.1 strings", {
@@ -389,7 +402,10 @@ test_that("terra serializes GDAL nonfinite nodata as Raster v1.1 strings", {
     href = file,
     datetime = "2023-06-15T10:30:00Z"
   )
-  asset <- jsonlite::fromJSON(stac_to_json(item), simplifyVector = FALSE)$assets$data
+  asset <- jsonlite::fromJSON(
+    stac_to_json(item),
+    simplifyVector = FALSE
+  )$assets$data
   expect_equal(
     lapply(asset[["raster:bands"]], `[[`, "nodata"),
     list("nan", "inf", "-inf")
@@ -398,7 +414,9 @@ test_that("terra serializes GDAL nonfinite nodata as Raster v1.1 strings", {
 
 test_that("terra does not extract file nodata when Raster bands are disabled", {
   file <- make_nodata_vrt(-9999)
-  local_mocked_bindings(gdal_band_nodata = \(...) stop("Unexpected nodata read"))
+  local_mocked_bindings(gdal_band_nodata = \(...) {
+    stop("Unexpected nodata read")
+  })
   item <- item_from_terra(
     terra::rast(file),
     href = file,

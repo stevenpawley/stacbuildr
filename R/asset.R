@@ -95,13 +95,17 @@ stac_asset <- function(
   # Validations
   rlang::check_string(object$href, arg = "href", allow_empty = FALSE)
   rlang::check_string(object$title, arg = "title", allow_null = TRUE)
-  rlang::check_string(object$description, arg = "description", allow_null = TRUE)
+  rlang::check_string(
+    object$description,
+    arg = "description",
+    allow_null = TRUE
+  )
   rlang::check_string(object$type, arg = "type", allow_null = TRUE)
   check_character_vector(object$roles, "roles", allow_null = TRUE)
 
   # Assign stac_asset class
   class(object) <- c("stac_asset", "stac_object")
-  return(object)
+  object
 }
 
 
@@ -117,7 +121,7 @@ as.list.stac_asset <- function(x, ...) {
   # extra_fields can hold classed extension objects (eo:bands, table:columns on
   # an asset, ...); reduce them to their JSON-ready list forms like the rest
   # of the object tree
-  return(normalize_common_arrays(c(out, stac_to_nested_list(x$extra_fields))))
+  normalize_common_arrays(c(out, stac_to_nested_list(x$extra_fields)))
 }
 
 
@@ -143,9 +147,8 @@ normalize_assets <- function(x) {
     do.call(stac_asset, a)
   })
 
-  return(assets)
+  assets
 }
-
 
 
 #' Print method for STAC assets
@@ -192,7 +195,7 @@ print.stac_asset <- function(x, ..., expand = NULL) {
       length(fields),
       summary = stac_preview(names(fields)),
       lines = function() {
-        return(stac_field_lines(fields))
+        stac_field_lines(fields)
       },
       expanded = stac_expanded(expand, "fields")
     )
@@ -202,7 +205,7 @@ print.stac_asset <- function(x, ..., expand = NULL) {
 
   stac_print_hint(sum(collapsed))
 
-  return(invisible(x))
+  invisible(x)
 }
 
 
@@ -214,8 +217,9 @@ print.stac_asset <- function(x, ..., expand = NULL) {
 #' @param item A STAC Item object.
 #' @param key (character, required) The asset identifier/key (e.g., "visual",
 #'   "thumbnail", "B4"). Must be unique within the Item's assets.
-#' @param asset An optional asset object previously created using `stac_asset()`.
-#'   Alternatively, the asset can be created from the `add_asset` arguments.
+#' @param asset An optional asset object previously created using
+#'    `stac_asset()`. Alternatively, the asset can be created from the
+#'    `add_asset` arguments.
 #' @param href (character, required) URI to the asset object.
 #' @param title (character, optional) Displayed title for the asset.
 #' @param description (character, optional) Description of the asset.
@@ -291,5 +295,5 @@ add_asset <- function(
 
   item$assets[[key]] <- asset
 
-  return(item)
+  item
 }

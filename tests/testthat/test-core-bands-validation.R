@@ -104,7 +104,9 @@ test_that("valid core bands survive Item and Collection serialization", {
 })
 
 test_that("core bands preserve the difference between JSON objects and arrays", {
-  item <- core_bands_item(assets = list(data = stac_asset("data.tif", bands = list())))
+  item <- core_bands_item(
+    assets = list(data = stac_asset("data.tif", bands = list()))
+  )
   for (bad in list(
     "B1",
     list(name = "B1"),
@@ -148,50 +150,90 @@ test_that("core bands preserve the difference between JSON objects and arrays", 
 })
 
 test_that("malformed core band fields produce indexed errors without changing the Item", {
-  item <- core_bands_item(assets = list(data = stac_asset(
-    "data.tif",
-    bands = list(
-      list(name = NULL, unit = NA_character_, data_type = "uint12", nodata = NaN),
-      list(name = I("B1"), unit = list("m"), data_type = list("uint8"), nodata = TRUE),
-      list(statistics = list()),
-      list(statistics = setNames(list(), character())),
-      list(statistics = list(
-        minimum = Inf,
-        maximum = "10",
-        mean = c(1, 2),
-        stddev = NULL,
-        count = 1.5,
-        valid_percent = 101
-      )),
-      list(statistics = list(count = -1, valid_percent = -1)),
-      list(statistics = list(count = I(1), valid_percent = matrix(0)))
+  item <- core_bands_item(
+    assets = list(
+      data = stac_asset(
+        "data.tif",
+        bands = list(
+          list(
+            name = NULL,
+            unit = NA_character_,
+            data_type = "uint12",
+            nodata = NaN
+          ),
+          list(
+            name = I("B1"),
+            unit = list("m"),
+            data_type = list("uint8"),
+            nodata = TRUE
+          ),
+          list(statistics = list()),
+          list(statistics = setNames(list(), character())),
+          list(
+            statistics = list(
+              minimum = Inf,
+              maximum = "10",
+              mean = c(1, 2),
+              stddev = NULL,
+              count = 1.5,
+              valid_percent = 101
+            )
+          ),
+          list(statistics = list(count = -1, valid_percent = -1)),
+          list(statistics = list(count = I(1), valid_percent = matrix(0)))
+        )
+      )
     )
-  )))
+  )
   before <- serialize(item, NULL)
   errors <- validate_stac(item)$errors
   expect_identical(
     sub(" must.*$", "", errors),
-    paste0("assets['data']$bands", c(
-      "[1]$name", "[1]$unit", "[1]$data_type", "[1]$nodata",
-      "[2]$name", "[2]$unit", "[2]$data_type", "[2]$nodata",
-      "[3]$statistics", "[4]$statistics",
-      "[5]$statistics$minimum", "[5]$statistics$maximum", "[5]$statistics$mean",
-      "[5]$statistics$stddev", "[5]$statistics$count", "[5]$statistics$valid_percent",
-      "[6]$statistics$count", "[6]$statistics$valid_percent",
-      "[7]$statistics$count", "[7]$statistics$valid_percent"
-    ))
+    paste0(
+      "assets['data']$bands",
+      c(
+        "[1]$name",
+        "[1]$unit",
+        "[1]$data_type",
+        "[1]$nodata",
+        "[2]$name",
+        "[2]$unit",
+        "[2]$data_type",
+        "[2]$nodata",
+        "[3]$statistics",
+        "[4]$statistics",
+        "[5]$statistics$minimum",
+        "[5]$statistics$maximum",
+        "[5]$statistics$mean",
+        "[5]$statistics$stddev",
+        "[5]$statistics$count",
+        "[5]$statistics$valid_percent",
+        "[6]$statistics$count",
+        "[6]$statistics$valid_percent",
+        "[7]$statistics$count",
+        "[7]$statistics$valid_percent"
+      )
+    )
   )
   expect_identical(item, unserialize(before))
 })
 
 test_that("band descriptions must be non-empty strings", {
-  item <- core_bands_item(assets = list(data = stac_asset(
-    "data.tif", bands = list(list(description = ""), list(description = 1))
-  )))
-  expect_identical(validate_stac(item)$errors, c(
-    "assets['data']$bands[1]$description must be a non-empty string",
-    "assets['data']$bands[2]$description must be a non-empty string"
-  ))
+  item <- core_bands_item(
+    assets = list(
+      data = stac_asset(
+        "data.tif",
+        bands = list(list(description = ""), list(description = 1))
+      )
+    )
+  )
+  expect_identical(
+    validate_stac(item)$errors,
+    c(
+      "assets['data']$bands[1]$description must be a non-empty string",
+      "assets['data']$bands[2]$description must be a non-empty string"
+    )
+  )
 })
 
 test_that("Collection assets and item asset templates have distinct href rules", {
@@ -225,7 +267,13 @@ test_that("Collection assets and item asset templates have distinct href rules",
   expect_identical(collection, unserialize(before))
 
   collection <- core_bands_collection(item_assets = list(data = NULL))
-  expect_identical(validate_stac(collection)$errors, "item_assets['data'] must be an object")
+  expect_identical(
+    validate_stac(collection)$errors,
+    "item_assets['data'] must be an object"
+  )
   collection$extra_fields["item_assets"] <- list(NULL)
-  expect_identical(validate_stac(collection)$errors, "Field 'item_assets' must be an object")
+  expect_identical(
+    validate_stac(collection)$errors,
+    "Field 'item_assets' must be an object"
+  )
 })

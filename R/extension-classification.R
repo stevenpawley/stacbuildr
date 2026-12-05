@@ -128,20 +128,30 @@ add_classification_extension <-
       cli::cli_abort("'item' must be a stac_item object")
     }
     if (!is.null(classes) && !is.null(bitfields)) {
-      cli::cli_abort("Only one of 'classes' or 'bitfields' may be provided, not both")
+      cli::cli_abort(
+        "Only one of 'classes' or 'bitfields' may be provided, not both"
+      )
     }
     if (is.null(classes) && is.null(bitfields)) {
-      cli::cli_abort("At least one of 'classes' or 'bitfields' must be provided")
+      cli::cli_abort(
+        "At least one of 'classes' or 'bitfields' must be provided"
+      )
     }
     if (!is.null(classes)) {
       classes <- validate_extension_objects(
-    classes, classification_class, "classes", "classification_class"
-  )
+        classes,
+        classification_class,
+        "classes",
+        "classification_class"
+      )
     }
     if (!is.null(bitfields)) {
       bitfields <- validate_extension_objects(
-    bitfields, classification_bitfield, "bitfields", "classification_bitfield"
-  )
+        bitfields,
+        classification_bitfield,
+        "bitfields",
+        "classification_bitfield"
+      )
     }
 
     # Add the STAC extension schema URL from the extension library
@@ -248,8 +258,15 @@ classification_class <-
     rlang::check_number_whole(value, arg = "value")
     value <- as.integer(value)
     rlang::check_number_whole(count, arg = "count", allow_null = TRUE, min = 0)
-    if (!is.null(count)) count <- as.integer(count)
-    rlang::check_string(name, arg = "name", allow_null = TRUE, allow_empty = FALSE)
+    if (!is.null(count)) {
+      count <- as.integer(count)
+    }
+    rlang::check_string(
+      name,
+      arg = "name",
+      allow_null = TRUE,
+      allow_empty = FALSE
+    )
 
     if (!is.null(name) && !grepl("^[A-Za-z0-9_-]+$", name)) {
       cli::cli_abort(
@@ -270,7 +287,9 @@ classification_class <-
     rlang::check_string(color_hint, arg = "color_hint", allow_null = TRUE)
 
     if (!is.null(color_hint) && !grepl("^[0-9A-F]{6}$", color_hint)) {
-      cli::cli_abort("{.arg color_hint} must be exactly 6 upper-case hexadecimal characters.")
+      cli::cli_abort(
+        "{.arg color_hint} must be exactly 6 upper-case hexadecimal characters."
+      )
     }
 
     class_cls <- compact_nulls(
@@ -375,10 +394,18 @@ classification_bitfield <- function(
   rlang::check_number_whole(length, arg = "length", min = 1)
   length <- as.integer(length)
   classes <- validate_extension_objects(
-    classes, classification_class, "classes", "classification_class",
+    classes,
+    classification_class,
+    "classes",
+    "classification_class",
     allow_null = FALSE
   )
-  rlang::check_string(name, arg = "name", allow_null = TRUE, allow_empty = FALSE)
+  rlang::check_string(
+    name,
+    arg = "name",
+    allow_null = TRUE,
+    allow_empty = FALSE
+  )
   if (!is.null(name) && !grepl("^[A-Za-z0-9_-]+$", name)) {
     cli::cli_abort(
       "{.arg name} must consist only of letters, numbers, hyphens, and underscores."

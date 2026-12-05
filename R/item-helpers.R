@@ -278,9 +278,15 @@ remove_item <- function(catalog, item_id = NULL, href = NULL, all = FALSE) {
     }
     if (!is.null(item_id)) {
       extracted_id <- sub("\\.json$", "", basename(link$href))
-      mapped_hrefs <- unname(loaded_hrefs[intersect(item_id, names(loaded_hrefs))])
-      if (link$href %in% mapped_hrefs ||
-          (!link$href %in% loaded_hrefs && extracted_id %in% item_id)) {
+      mapped_hrefs <- unname(loaded_hrefs[intersect(
+        item_id,
+        names(loaded_hrefs)
+      )])
+      if (
+        link$href %in%
+          mapped_hrefs ||
+          (!link$href %in% loaded_hrefs && extracted_id %in% item_id)
+      ) {
         return(FALSE)
       }
     }
@@ -289,8 +295,14 @@ remove_item <- function(catalog, item_id = NULL, href = NULL, all = FALSE) {
   removed_links <- Filter(function(l) !should_keep(l), catalog$links)
   removed_hrefs <- vapply(removed_links, function(l) l$href, character(1))
   unmapped <- Filter(function(link) !link$href %in% loaded_hrefs, removed_links)
-  removed <- c(vapply(unmapped, function(l) sub("\\.json$", "", basename(l$href)), character(1)),
-               names(loaded_hrefs)[loaded_hrefs %in% removed_hrefs])
+  removed <- c(
+    vapply(
+      unmapped,
+      function(l) sub("\\.json$", "", basename(l$href)),
+      character(1)
+    ),
+    names(loaded_hrefs)[loaded_hrefs %in% removed_hrefs]
+  )
   catalog$links <- Filter(should_keep, catalog$links)
   stored <- attr(catalog, "stac_items") %||% list()
   keep <- setdiff(
@@ -330,7 +342,9 @@ drop_stored_items <- function(catalog, keep) {
   attr(catalog, "stac_items") <- stored[ids %in% keep]
   loaded_hrefs <- attr(catalog, "stac_loaded_item_hrefs")
   if (!is.null(loaded_hrefs)) {
-    attr(catalog, "stac_loaded_item_hrefs") <- loaded_hrefs[names(loaded_hrefs) %in% keep]
+    attr(catalog, "stac_loaded_item_hrefs") <- loaded_hrefs[
+      names(loaded_hrefs) %in% keep
+    ]
   }
   return(catalog)
 }

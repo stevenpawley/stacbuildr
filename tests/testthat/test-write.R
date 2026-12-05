@@ -439,7 +439,10 @@ test_that("make_relative_href computes POSIX relative paths", {
     make_relative_href("https://example.com/dem.tif", "/stac/i1"),
     "https://example.com/dem.tif"
   )
-  expect_equal(make_relative_href("s3://bucket/dem.tif", "/stac/i1"), "s3://bucket/dem.tif")
+  expect_equal(
+    make_relative_href("s3://bucket/dem.tif", "/stac/i1"),
+    "s3://bucket/dem.tif"
+  )
   expect_equal(make_relative_href("data/dem.tif", "/stac/i1"), "data/dem.tif")
   expect_equal(make_relative_href(NULL, "/stac/i1"), NULL)
 })
@@ -462,7 +465,10 @@ test_that("make_relative_href handles Windows paths", {
 
   # UNC paths sharing a server relativize; the result uses forward slashes
   expect_equal(
-    make_relative_href("\\\\server\\share\\data\\dem.tif", "\\\\server\\share\\i1"),
+    make_relative_href(
+      "\\\\server\\share\\data\\dem.tif",
+      "\\\\server\\share\\i1"
+    ),
     "../data/dem.tif"
   )
 
@@ -684,11 +690,14 @@ test_that("write_stac preserves child/item links that are not attached objects",
   expect_true("./attached-item/attached-item.json" %in% hrefs)
   # exactly one root link, one attached item link, no duplicates
   expect_length(hrefs, 4)
-  expect_equal(sum(duplicated(vapply(
-    out$links,
-    function(l) paste(l$rel, l$href),
-    ""
-  ))), 0)
+  expect_equal(
+    sum(duplicated(vapply(
+      out$links,
+      function(l) paste(l$rel, l$href),
+      ""
+    ))),
+    0
+  )
 })
 
 test_that("write_stac regenerates attached hrefs but preserves unattributable ones", {

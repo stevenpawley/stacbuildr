@@ -874,7 +874,10 @@ terra_band_nodata <- function(terra_obj, n_bands) {
   source <- layers[["source"]]
   band <- layers[["bands"]]
   # Do not probe remote or non-file GDAL sources for optional metadata.
-  local <- file.exists(source) & is.finite(band) & band >= 1 & band == trunc(band)
+  local <- file.exists(source) &
+    is.finite(band) &
+    band >= 1 &
+    band == trunc(band)
 
   for (idx in split(which(local), source[local])) {
     vals <- gdal_band_nodata(source[idx[1L]])

@@ -1,4 +1,3 @@
-
 test_that("character-vector checks handle NULL, empty vectors, and missingness", {
   expect_invisible(check_character_vector(c("a", "b"), "x"))
   expect_invisible(check_character_vector(character(), "x"))
@@ -16,8 +15,6 @@ test_that("character-vector checks handle NULL, empty vectors, and missingness",
 # Scalar checks are delegated to rlang::check_bool(), check_number_decimal(),
 # and check_number_whole(), so they are exercised through the constructors
 # below rather than retested here.
-
-
 
 test_that("named-list checks require complete and unique names", {
   expect_invisible(check_named_list(list(data = 1), "x"))

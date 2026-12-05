@@ -134,9 +134,11 @@ add_scientific_extension <- function(
   }
   if (!is.null(publications)) {
     publications <- validate_extension_objects(
-    publications, scientific_publication, "publications",
-    "scientific_publication"
-  )
+      publications,
+      scientific_publication,
+      "publications",
+      "scientific_publication"
+    )
     item$properties[["sci:publications"]] <- publications
   }
   item <- add_stac_extension(item, "scientific")

@@ -112,9 +112,13 @@ print.stac_validation <- function(x, ...) {
   cat(cli::style_bold(cli::col_cyan("<STAC Validation>")), "\n", sep = "")
 
   if (isTRUE(x$valid)) {
-    cat(glue::glue(
-      "  {cli::col_green(stac_sym('tick'))} {cli::col_green('valid')}"
-    ), "\n", sep = "")
+    cat(
+      glue::glue(
+        "  {cli::col_green(stac_sym('tick'))} {cli::col_green('valid')}"
+      ),
+      "\n",
+      sep = ""
+    )
   } else {
     stac_print_issues(x$errors, "error", stac_sym("cross"), cli::col_red)
   }
@@ -210,8 +214,12 @@ validate_catalog <- function(catalog, strict = FALSE) {
   warnings <- character()
 
   # Check required fields
-  if (!is.character(catalog$type) || length(catalog$type) != 1L ||
-    is.na(catalog$type) || catalog$type != "Catalog") {
+  if (
+    !is.character(catalog$type) ||
+      length(catalog$type) != 1L ||
+      is.na(catalog$type) ||
+      catalog$type != "Catalog"
+  ) {
     errors <- c(errors, "Field 'type' must be 'Catalog'")
   }
 
@@ -269,8 +277,12 @@ validate_collection <- function(collection, strict = FALSE) {
   warnings <- character()
 
   # Check required fields
-  if (!is.character(collection$type) || length(collection$type) != 1L ||
-    is.na(collection$type) || collection$type != "Collection") {
+  if (
+    !is.character(collection$type) ||
+      length(collection$type) != 1L ||
+      is.na(collection$type) ||
+      collection$type != "Collection"
+  ) {
     errors <- c(errors, "Field 'type' must be 'Collection'")
   }
 
@@ -368,8 +380,12 @@ validate_item <- function(item) {
   warnings <- character()
 
   # Check required fields
-  if (is.null(item$type) || !is.character(item$type) ||
-    length(item$type) != 1L || item$type != "Feature") {
+  if (
+    is.null(item$type) ||
+      !is.character(item$type) ||
+      length(item$type) != 1L ||
+      item$type != "Feature"
+  ) {
     errors <- c(errors, "Field 'type' must be 'Feature'")
   }
 
@@ -378,7 +394,9 @@ validate_item <- function(item) {
   warnings <- c(warnings, version$warnings)
 
   if (
-    !is.character(item$id) || length(item$id) != 1L || is.na(item$id) ||
+    !is.character(item$id) ||
+      length(item$id) != 1L ||
+      is.na(item$id) ||
       !nzchar(item$id)
   ) {
     errors <- c(errors, "Field 'id' is required and must be a non-empty string")
@@ -486,7 +504,10 @@ validate_links <- function(links) {
       next
     }
     if (!is_nonempty_string(link$rel)) {
-      errors <- c(errors, paste0("Link[", i, "] must have a non-empty 'rel' string"))
+      errors <- c(
+        errors,
+        paste0("Link[", i, "] must have a non-empty 'rel' string")
+      )
     }
     href_error <- validate_href_value(link$href)
     if (!is.null(href_error)) {
@@ -586,9 +607,13 @@ any_asset_has_core_bands <- function(assets) {
   }
   # The executable if/then rule in item.json tests key presence, irrespective
   # of the value. An empty array (or even a malformed value) still counts.
-  return(any(vapply(assets, function(asset) {
-    return(has_validation_field(asset_validation_fields(asset), "bands"))
-  }, logical(1))))
+  return(any(vapply(
+    assets,
+    function(asset) {
+      return(has_validation_field(asset_validation_fields(asset), "bands"))
+    },
+    logical(1)
+  )))
 }
 
 
@@ -636,8 +661,11 @@ validate_core_bands_field <- function(fields, path) {
   # They are not bands, but retain their array indices in the error messages.
   # Plain zero-length vectors also serialize to [] (except raw and NULL).
   if (
-    !is.object(bands) && is.null(dim(bands)) && length(bands) != 1L &&
-      typeof(bands) %in% c("logical", "integer", "double", "complex", "character")
+    !is.list(bands) &&
+      is.null(dim(bands)) &&
+      length(bands) != 1L &&
+      typeof(bands) %in%
+        c("logical", "integer", "double", "complex", "character")
   ) {
     bands <- unname(as.list(bands))
   }
@@ -690,15 +718,31 @@ validate_core_band <- function(band, path) {
   if (has_validation_field(band, "description")) {
     value <- band[["description"]]
     if (!is_band_string(value) || !nzchar(value)) {
-      errors <- c(errors, paste0(path, "$description must be a non-empty string"))
+      errors <- c(
+        errors,
+        paste0(path, "$description must be a non-empty string")
+      )
     }
   }
 
   if (has_validation_field(band, "data_type")) {
     value <- band[["data_type"]]
     data_types <- c(
-      "int8", "int16", "int32", "int64", "uint8", "uint16", "uint32", "uint64",
-      "float16", "float32", "float64", "cint16", "cint32", "cfloat32", "cfloat64",
+      "int8",
+      "int16",
+      "int32",
+      "int64",
+      "uint8",
+      "uint16",
+      "uint32",
+      "uint64",
+      "float16",
+      "float32",
+      "float64",
+      "cint16",
+      "cint32",
+      "cfloat32",
+      "cfloat64",
       "other"
     )
     if (!is_band_string(value) || !value %in% data_types) {
@@ -714,7 +758,10 @@ validate_core_band <- function(band, path) {
     ) {
       errors <- c(
         errors,
-        paste0(path, "$nodata must be a finite number or 'nan', 'inf', or '-inf'")
+        paste0(
+          path,
+          "$nodata must be a finite number or 'nan', 'inf', or '-inf'"
+        )
       )
     }
   }
@@ -722,7 +769,10 @@ validate_core_band <- function(band, path) {
   if (has_validation_field(band, "statistics")) {
     errors <- c(
       errors,
-      validate_core_band_statistics(band[["statistics"]], paste0(path, "$statistics"))
+      validate_core_band_statistics(
+        band[["statistics"]],
+        paste0(path, "$statistics")
+      )
     )
   }
   return(errors)
@@ -858,8 +908,10 @@ validate_extent <- function(extent) {
           }
         }
         if (
-          !is.null(iv[[1]]) && !is.null(iv[[2]]) &&
-            is_stac_datetime(iv[[1]]) && is_stac_datetime(iv[[2]]) &&
+          !is.null(iv[[1]]) &&
+            !is.null(iv[[2]]) &&
+            is_stac_datetime(iv[[1]]) &&
+            is_stac_datetime(iv[[2]]) &&
             parse_stac_datetime(iv[[2]]) < parse_stac_datetime(iv[[1]])
         ) {
           errors <- c(
@@ -879,7 +931,6 @@ validate_extent <- function(extent) {
 
 # bbox_errors() in R/checks.R is the single implementation of the bbox rules.
 
-
 #' Validate Geometry
 #'
 #' Validates a GeoJSON geometry object against RFC 7946, checking type,
@@ -892,8 +943,11 @@ validate_geometry <- function(geometry) {
     return("Field 'geometry' must be a GeoJSON geometry object")
   }
 
-  if (!is.character(geometry$type) || length(geometry$type) != 1L ||
-    is.na(geometry$type)) {
+  if (
+    !is.character(geometry$type) ||
+      length(geometry$type) != 1L ||
+      is.na(geometry$type)
+  ) {
     return("Geometry must have a single string 'type' field")
   }
 
@@ -994,13 +1048,17 @@ validate_geojson_position <- function(pos, label) {
   if (ll[1] < -180 || ll[1] > 180) {
     errors <- c(
       errors,
-      glue::glue("{label} longitude {as.character(signif(ll[1], 6L))} is outside [-180, 180]")
+      glue::glue(
+        "{label} longitude {as.character(signif(ll[1], 6L))} is outside [-180, 180]"
+      )
     )
   }
   if (ll[2] < -90 || ll[2] > 90) {
     errors <- c(
       errors,
-      glue::glue("{label} latitude {as.character(signif(ll[2], 6L))} is outside [-90, 90]")
+      glue::glue(
+        "{label} latitude {as.character(signif(ll[2], 6L))} is outside [-90, 90]"
+      )
     )
   }
   return(errors)
@@ -1171,7 +1229,6 @@ validate_geometry_collection <- function(geometry) {
 # posixct_to_rfc3339() live in R/checks.R so constructors and validators
 # share one implementation.
 
-
 #' Validate Item Properties
 #'
 #' @noRd
@@ -1216,7 +1273,13 @@ validate_item_properties <- function(properties) {
   }
 
   # Every datetime-valued field must be a valid RFC 3339 UTC timestamp
-  for (key in c("datetime", "start_datetime", "end_datetime", "created", "updated")) {
+  for (key in c(
+    "datetime",
+    "start_datetime",
+    "end_datetime",
+    "created",
+    "updated"
+  )) {
     if (!(key %in% names(properties))) {
       next
     }
@@ -1237,8 +1300,10 @@ validate_item_properties <- function(properties) {
 
   # A range must not end before it starts
   if (
-    !is.null(start) && !is.null(end) &&
-      is_stac_datetime(start) && is_stac_datetime(end) &&
+    !is.null(start) &&
+      !is.null(end) &&
+      is_stac_datetime(start) &&
+      is_stac_datetime(end) &&
       parse_stac_datetime(end) < parse_stac_datetime(start)
   ) {
     errors <- c(
@@ -1428,7 +1493,8 @@ validate_stac_schema <- function(stac_object, validate_extensions = TRUE) {
   # Reject a malformed version up front with a clear message instead of a
   # confusing schema-download failure for a URL that cannot exist
   if (
-    !is.character(stac_version) || length(stac_version) != 1L ||
+    !is.character(stac_version) ||
+      length(stac_version) != 1L ||
       is.na(stac_version) ||
       !grepl("^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$", stac_version)
   ) {

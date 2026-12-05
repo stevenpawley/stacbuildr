@@ -165,9 +165,17 @@ stac_catalog <- function(
 
   # Validation
   rlang::check_string(object$id, arg = "id", allow_empty = FALSE)
-  rlang::check_string(object$description, arg = "description", allow_empty = FALSE)
+  rlang::check_string(
+    object$description,
+    arg = "description",
+    allow_empty = FALSE
+  )
   rlang::check_string(object$title, arg = "title", allow_null = TRUE)
-  rlang::check_string(object$stac_version, arg = "stac_version", allow_empty = FALSE)
+  rlang::check_string(
+    object$stac_version,
+    arg = "stac_version",
+    allow_empty = FALSE
+  )
   warn_unsupported_stac_version(object$stac_version)
   rlang::check_string(object$type, arg = "type", allow_empty = FALSE)
   check_character_vector(
@@ -237,7 +245,11 @@ as.list.stac_catalog <- function(x, ...) {
 #'
 #' @exportS3Method
 print.stac_catalog <- function(x, ..., expand = NULL) {
-  cat(cli::style_bold(cli::col_cyan(glue::glue("<STAC {x$type}>"))), "\n", sep = "")
+  cat(
+    cli::style_bold(cli::col_cyan(glue::glue("<STAC {x$type}>"))),
+    "\n",
+    sep = ""
+  )
   stac_print_field("id", x$id, function(x) cli::style_bold(cli::col_green(x)))
 
   if (!is.null(x$title)) {
@@ -498,7 +510,8 @@ add_link <- function(catalog, rel, href, ...) {
   matches <- vapply(
     links,
     function(x) {
-      inherits(x, "stac_link") && identical(x$rel, rel) &&
+      inherits(x, "stac_link") &&
+        identical(x$rel, rel) &&
         identical(x$href, href)
     },
     logical(1)

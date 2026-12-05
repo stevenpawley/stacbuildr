@@ -104,7 +104,6 @@ add_pointcloud_extension <- function(
   statistics = NULL,
   asset_key = NULL
 ) {
-
   if (!inherits(item, "stac_item")) {
     cli::cli_abort("'item' must be a stac_item object")
   }
@@ -130,13 +129,21 @@ add_pointcloud_extension <- function(
   }
 
   if (!is.null(schemas)) {
-    schemas <- validate_extension_objects(schemas, pc_schema, "schemas", "Schema")
+    schemas <- validate_extension_objects(
+      schemas,
+      pc_schema,
+      "schemas",
+      "Schema"
+    )
   }
 
   if (!is.null(statistics)) {
     statistics <- validate_extension_objects(
-    statistics, pc_statistic, "statistics", "Stats"
-  )
+      statistics,
+      pc_statistic,
+      "statistics",
+      "Stats"
+    )
   }
 
   item <- add_stac_extension(item, "pointcloud")

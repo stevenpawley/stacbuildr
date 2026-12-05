@@ -12,13 +12,15 @@ test_that("EO item bands require a valid asset band array", {
   item <- eo_test_item()
   expect_condition(
     add_eo_extension(item, bands = bands),
-    "only if an asset has valid", class = "rlang_error"
+    "only if an asset has valid",
+    class = "rlang_error"
   )
 
   item <- add_asset(item, "thumbnail", href = "./thumbnail.png")
   expect_condition(
     add_eo_extension(item, bands = bands),
-    "only if an asset has valid", class = "rlang_error"
+    "only if an asset has valid",
+    class = "rlang_error"
   )
 
   item <- add_asset(item, "data", href = "./data.tif", `eo:bands` = bands)
@@ -40,10 +42,16 @@ test_that("malformed EO asset bands do not permit item bands", {
     list(list(solar_illumination = -1))
   )
   for (bands in invalid) {
-    item <- add_asset(eo_test_item(), "data", href = "./data.tif", `eo:bands` = bands)
+    item <- add_asset(
+      eo_test_item(),
+      "data",
+      href = "./data.tif",
+      `eo:bands` = bands
+    )
     expect_condition(
       add_eo_extension(item, bands = list(valid)),
-      "only if an asset has valid", class = "rlang_error"
+      "only if an asset has valid",
+      class = "rlang_error"
     )
   }
 })
@@ -56,10 +64,26 @@ test_that("EO cover estimates do not require an asset", {
 })
 
 test_that("EO scalar fields reject arrays and nonfinite cover estimates", {
-  expect_condition(eo_band(name = matrix("B4")), "scalar", class = "rlang_error")
-  expect_condition(eo_band(center_wavelength = matrix(1)), "scalar", class = "rlang_error")
-  expect_condition(add_eo_extension(eo_test_item(), cloud_cover = Inf), "cloud_cover", class = "rlang_error")
-  expect_condition(add_eo_extension(eo_test_item(), snow_cover = c(1, 2)), "snow_cover", class = "rlang_error")
+  expect_condition(
+    eo_band(name = matrix("B4")),
+    "scalar",
+    class = "rlang_error"
+  )
+  expect_condition(
+    eo_band(center_wavelength = matrix(1)),
+    "scalar",
+    class = "rlang_error"
+  )
+  expect_condition(
+    add_eo_extension(eo_test_item(), cloud_cover = Inf),
+    "cloud_cover",
+    class = "rlang_error"
+  )
+  expect_condition(
+    add_eo_extension(eo_test_item(), snow_cover = c(1, 2)),
+    "snow_cover",
+    class = "rlang_error"
+  )
   expect_identical(eo_band(name = c(label = "B4")), list(name = "B4"))
 })
 
@@ -68,11 +92,13 @@ test_that("EO band arrays and objects cannot be empty", {
   for (key in list(NULL, "data")) {
     expect_condition(
       add_eo_extension(item, bands = list(), asset_key = key),
-      "at least one EO band object", class = "rlang_error"
+      "at least one EO band object",
+      class = "rlang_error"
     )
     expect_condition(
       add_eo_extension(item, bands = list(list(name = NULL)), asset_key = key),
-      "at least one field", class = "rlang_error"
+      "at least one field",
+      class = "rlang_error"
     )
   }
   expect_condition(eo_band(), "at least one field", class = "rlang_error")
@@ -84,24 +110,43 @@ test_that("EO band arrays and objects cannot be empty", {
 })
 
 test_that("EO common_name must be in the EO v1.1 enum", {
-  expect_identical(eo_band(common_name = "yellow"), list(common_name = "yellow"))
+  expect_identical(
+    eo_band(common_name = "yellow"),
+    list(common_name = "yellow")
+  )
   for (name in c("rededge071", "rededge075", "rededge078", "invalid")) {
-    expect_condition(eo_band(common_name = name), "common_name", class = "rlang_error")
+    expect_condition(
+      eo_band(common_name = name),
+      "common_name",
+      class = "rlang_error"
+    )
   }
 
   item <- add_asset(eo_test_item(), "data", href = "./data.tif")
   expect_condition(
-    add_eo_extension(item, bands = list(list(common_name = "nir01")), asset_key = "data"),
-    "common_name", class = "rlang_error"
+    add_eo_extension(
+      item,
+      bands = list(list(common_name = "nir01")),
+      asset_key = "data"
+    ),
+    "common_name",
+    class = "rlang_error"
   )
 })
 
 test_that("EO presets use v1.1 common names without losing band metadata", {
   common_names <- function(bands) {
-    vapply(bands, function(band) band$common_name %||% NA_character_, character(1))
+    vapply(
+      bands,
+      function(band) band$common_name %||% NA_character_,
+      character(1)
+    )
   }
   expect_identical(common_names(sentinel2_msi_bands())[5:7], rep("rededge", 3))
-  expect_identical(common_names(planetscope_bands())[3:5], c("green", "green", "yellow"))
+  expect_identical(
+    common_names(planetscope_bands())[3:5],
+    c("green", "green", "yellow")
+  )
 
   wv3 <- worldview3_bands()
   expect_identical(common_names(wv3)[5], "yellow")
@@ -109,8 +154,14 @@ test_that("EO presets use v1.1 common names without losing band metadata", {
     common_names(wv3)[8:17],
     c("nir08", "nir09", NA, rep("swir16", 3), rep("swir22", 3), NA)
   )
-  expect_identical(wv3[[10]], eo_band("B09", center_wavelength = 1.210, full_width_half_max = 0.030))
-  expect_identical(wv3[[17]], eo_band("B16", center_wavelength = 2.330, full_width_half_max = 0.070))
+  expect_identical(
+    wv3[[10]],
+    eo_band("B09", center_wavelength = 1.210, full_width_half_max = 0.030)
+  )
+  expect_identical(
+    wv3[[17]],
+    eo_band("B16", center_wavelength = 2.330, full_width_half_max = 0.070)
+  )
 
   expect_length(landsat_oli_bands(include_thermal = TRUE), 11)
   expect_length(skysat_bands(), 5)

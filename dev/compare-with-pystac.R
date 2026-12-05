@@ -137,8 +137,16 @@ if (requireNamespace("lidR", quietly = TRUE)) {
 # Serialization identical to stacbuildr:::stac_to_json(x, pretty = FALSE)
 ser <- function(x) {
   x <- stacbuildr:::strip_stored_objects(x)
-  if (inherits(x, "stac_object")) x <- as.list(x)
-  jsonlite::toJSON(x, auto_unbox = TRUE, pretty = FALSE, null = "null", digits = I(15))
+  if (inherits(x, "stac_object")) {
+    x <- as.list(x)
+  }
+  jsonlite::toJSON(
+    x,
+    auto_unbox = TRUE,
+    pretty = FALSE,
+    null = "null",
+    digits = I(15)
+  )
 }
 
 # Serialize a scenario result. A result may be:
@@ -152,8 +160,10 @@ ser_one <- function(o) {
   if (is.list(o)) {
     return(lapply(o, ser_one))
   }
-  jsonlite::fromJSON(jsonlite::toJSON(o, auto_unbox = TRUE, null = "null", digits = I(15)),
-                     simplifyVector = FALSE)
+  jsonlite::fromJSON(
+    jsonlite::toJSON(o, auto_unbox = TRUE, null = "null", digits = I(15)),
+    simplifyVector = FALSE
+  )
 }
 
 ser_result <- function(obj) {
@@ -178,8 +188,11 @@ mk_polygon_item <- function(id = "LC08_L1TP_044034_20230615") {
     geometry = list(
       type = "Polygon",
       coordinates = list(list(
-        c(-105.5, 39.5), c(-104.5, 39.5), c(-104.5, 40.5),
-        c(-105.5, 40.5), c(-105.5, 39.5)
+        c(-105.5, 39.5),
+        c(-104.5, 39.5),
+        c(-104.5, 40.5),
+        c(-105.5, 40.5),
+        c(-105.5, 39.5)
       ))
     ),
     bbox = c(-105.5, 39.5, -104.5, 40.5),
@@ -233,7 +246,10 @@ mk_collection <- function(id = "sentinel-2-l2a") {
 
 # ---- core ---------------------------------------------------------------------
 scenarios[["stac_catalog_min"]] <- function() {
-  stac_catalog(id = "my-catalog", description = "A catalog of satellite imagery")
+  stac_catalog(
+    id = "my-catalog",
+    description = "A catalog of satellite imagery"
+  )
 }
 
 scenarios[["stac_catalog_full"]] <- function() {
@@ -241,9 +257,15 @@ scenarios[["stac_catalog_full"]] <- function() {
     id = "versioned-catalog",
     title = "Versioned Catalog",
     description = "A catalog with version tracking",
-    stac_extensions = c("https://stac-extensions.github.io/version/v1.2.0/schema.json"),
+    stac_extensions = c(
+      "https://stac-extensions.github.io/version/v1.2.0/schema.json"
+    ),
     conformsTo = c("https://stacspec.org/api/conformance"),
-    links = list(stac_link("self", "https://example.com/catalog.json", type = "application/json")),
+    links = list(stac_link(
+      "self",
+      "https://example.com/catalog.json",
+      type = "application/json"
+    )),
     version = "1.0.0",
     deprecated = FALSE
   )
@@ -251,30 +273,56 @@ scenarios[["stac_catalog_full"]] <- function() {
 
 scenarios[["stac_link_full"]] <- function() {
   stac_link(
-    rel = "related", href = "https://example.com/metadata.html",
-    type = "text/html", title = "Additional metadata",
-    method = "POST", body = list(a = 1),
+    rel = "related",
+    href = "https://example.com/metadata.html",
+    type = "text/html",
+    title = "Additional metadata",
+    method = "POST",
+    body = list(a = 1),
     `x-custom` = "yes"
   )
 }
 
 scenarios[["add_link_catalog"]] <- function() {
   catalog <- stac_catalog(id = "my-catalog", description = "Example catalog")
-  catalog <- add_link(catalog, rel = "self", href = "https://example.com/catalog.json", type = "application/json")
-  catalog <- add_link(catalog, rel = "related", href = "https://example.com/metadata.html", type = "text/html", title = "Additional metadata")
+  catalog <- add_link(
+    catalog,
+    rel = "self",
+    href = "https://example.com/catalog.json",
+    type = "application/json"
+  )
+  catalog <- add_link(
+    catalog,
+    rel = "related",
+    href = "https://example.com/metadata.html",
+    type = "text/html",
+    title = "Additional metadata"
+  )
   catalog
 }
 
 scenarios[["add_self_link_root_link"]] <- function() {
   catalog <- stac_catalog(id = "my-catalog", description = "Example catalog")
   catalog <- add_self_link(catalog, "https://example.com/catalog.json")
-  catalog <- add_root_link(catalog, "https://example.com/catalog.json", title = "Root catalog")
+  catalog <- add_root_link(
+    catalog,
+    "https://example.com/catalog.json",
+    title = "Root catalog"
+  )
   catalog
 }
 
 scenarios[["add_child_catalog"]] <- function() {
-  parent <- stac_catalog(id = "parent-catalog", description = "Parent catalog", title = "Parent")
-  child <- stac_catalog(id = "landsat", title = "Landsat Imagery", description = "Landsat satellite imagery")
+  parent <- stac_catalog(
+    id = "parent-catalog",
+    description = "Parent catalog",
+    title = "Parent"
+  )
+  child <- stac_catalog(
+    id = "landsat",
+    title = "Landsat Imagery",
+    description = "Landsat satellite imagery"
+  )
   add_child(parent, child)
 }
 
@@ -297,19 +345,32 @@ scenarios[["stac_collection_min"]] <- function() {
 
 scenarios[["stac_collection_full"]] <- function() {
   col <- mk_collection()
-  col <- add_self_link(col, "https://example.com/collections/sentinel-2-l2a.json")
+  col <- add_self_link(
+    col,
+    "https://example.com/collections/sentinel-2-l2a.json"
+  )
   col <- add_root_link(col, "https://example.com/catalog.json")
-  col <- add_link(col, rel = "license", href = "https://creativecommons.org/licenses/by/4.0/", type = "text/html", title = "CC-BY-4.0")
+  col <- add_link(
+    col,
+    rel = "license",
+    href = "https://creativecommons.org/licenses/by/4.0/",
+    type = "text/html",
+    title = "CC-BY-4.0"
+  )
   col <- add_asset2collection(col)
   col
 }
 
 add_asset2collection <- function(col) {
   # add a collection-level asset via the assets argument path
-  col$assets <- normalize_assets(list(thumbnail = stac_asset(
-    href = "https://example.com/thumb.png", title = "Thumbnail",
-    type = "image/png", roles = c("thumbnail")
-  )))
+  col$assets <- normalize_assets(list(
+    thumbnail = stac_asset(
+      href = "https://example.com/thumb.png",
+      title = "Thumbnail",
+      type = "image/png",
+      roles = c("thumbnail")
+    )
+  ))
   col
 }
 
@@ -319,7 +380,9 @@ scenarios[["stac_collection_ext_conforms"]] <- function() {
     description = "Collection with extensions",
     license = "other",
     extent = mk_extent(),
-    stac_extensions = c("https://stac-extensions.github.io/scientific/v1.0.0/schema.json"),
+    stac_extensions = c(
+      "https://stac-extensions.github.io/scientific/v1.0.0/schema.json"
+    ),
     conformsTo = c("https://stacspec.org/api/conformance"),
     custom_field = list(a = 1)
   )
@@ -332,7 +395,10 @@ scenarios[["stac_extent"]] <- function() {
 scenarios[["stac_extent_3d"]] <- function() {
   stac_extent(
     spatial_bbox = list(c(-105.5, 39.5, 100, -104.5, 40.5, 2500)),
-    temporal_interval = list(list("2020-01-01T00:00:00Z", "2020-12-31T23:59:59Z"))
+    temporal_interval = list(list(
+      "2020-01-01T00:00:00Z",
+      "2020-12-31T23:59:59Z"
+    ))
   )
 }
 
@@ -370,9 +436,16 @@ scenarios[["stac_item_polygon_props"]] <- function() {
 scenarios[["stac_item_timerange"]] <- function() {
   stac_item(
     id = "composite-2023-q2",
-    geometry = list(type = "Polygon", coordinates = list(list(
-      c(-180, -90), c(180, -90), c(180, 90), c(-180, 90), c(-180, -90)
-    ))),
+    geometry = list(
+      type = "Polygon",
+      coordinates = list(list(
+        c(-180, -90),
+        c(180, -90),
+        c(180, 90),
+        c(-180, 90),
+        c(-180, -90)
+      ))
+    ),
     bbox = c(-180, -90, 180, 90),
     datetime = NULL,
     start_datetime = "2023-04-01T00:00:00Z",
@@ -406,7 +479,9 @@ scenarios[["stac_item_ext_collection"]] <- function() {
     geometry = list(type = "Point", coordinates = c(-105.0, 40.0)),
     bbox = c(-105.0, 40.0, -105.0, 40.0),
     datetime = "2023-06-15T10:30:00Z",
-    stac_extensions = c("https://stac-extensions.github.io/eo/v2.0.0/schema.json"),
+    stac_extensions = c(
+      "https://stac-extensions.github.io/eo/v2.0.0/schema.json"
+    ),
     collection = "sentinel-2-l2a"
   )
 }
@@ -428,10 +503,22 @@ scenarios[["stac_asset_min"]] <- function() {
 
 scenarios[["add_asset_item"]] <- function() {
   item <- mk_point_item()
-  item <- add_asset(item, key = "visual", href = "https://example.com/LC08_visual.tif",
-                    title = "True Color Image", type = "image/tiff; application=geotiff", roles = c("visual"))
-  item <- add_asset(item, key = "thumbnail", href = "https://example.com/LC08_thumb.png",
-                    title = "Thumbnail", type = "image/png", roles = c("thumbnail"))
+  item <- add_asset(
+    item,
+    key = "visual",
+    href = "https://example.com/LC08_visual.tif",
+    title = "True Color Image",
+    type = "image/tiff; application=geotiff",
+    roles = c("visual")
+  )
+  item <- add_asset(
+    item,
+    key = "thumbnail",
+    href = "https://example.com/LC08_thumb.png",
+    title = "Thumbnail",
+    type = "image/png",
+    roles = c("thumbnail")
+  )
   item
 }
 
@@ -440,21 +527,34 @@ scenarios[["stac_geometry_point"]] <- function() {
 }
 
 scenarios[["stac_geometry_polygon"]] <- function() {
-  stac_geometry("Polygon", coordinates = list(list(
-    c(-105.5, 39.5), c(-104.5, 39.5), c(-104.5, 40.5), c(-105.5, 40.5), c(-105.5, 39.5)
-  )))
+  stac_geometry(
+    "Polygon",
+    coordinates = list(list(
+      c(-105.5, 39.5),
+      c(-104.5, 39.5),
+      c(-104.5, 40.5),
+      c(-105.5, 40.5),
+      c(-105.5, 39.5)
+    ))
+  )
 }
 
 scenarios[["stac_geometry_collection"]] <- function() {
-  stac_geometry("GeometryCollection", geometries = list(
-    stac_geometry("Point", coordinates = c(-105, 40)),
-    stac_geometry("LineString", coordinates = list(c(-105, 40), c(-104, 41)))
-  ))
+  stac_geometry(
+    "GeometryCollection",
+    geometries = list(
+      stac_geometry("Point", coordinates = c(-105, 40)),
+      stac_geometry("LineString", coordinates = list(c(-105, 40), c(-104, 41)))
+    )
+  )
 }
 
 scenarios[["add_item_collection"]] <- function() {
   col <- mk_collection()
-  col <- add_self_link(col, "https://example.com/collections/sentinel-2-l2a.json")
+  col <- add_self_link(
+    col,
+    "https://example.com/collections/sentinel-2-l2a.json"
+  )
   col <- add_root_link(col, "https://example.com/catalog.json")
   item <- mk_point_item("item-001")
   item$properties$title <- "First item"
@@ -471,9 +571,18 @@ scenarios[["add_item_catalog_default_href"]] <- function() {
 scenarios[["extent_from_items"]] <- function() {
   items <- list(
     mk_point_item("i1"),
-    stac_item(id = "i2", geometry = list(type = "Point", coordinates = c(-100, 45)),
-              bbox = c(-100, 45, -100, 45), datetime = "2023-07-01T00:00:00Z"),
-    stac_item(id = "i3", geometry = NULL, bbox = NULL, datetime = "2023-08-01T00:00:00Z")
+    stac_item(
+      id = "i2",
+      geometry = list(type = "Point", coordinates = c(-100, 45)),
+      bbox = c(-100, 45, -100, 45),
+      datetime = "2023-07-01T00:00:00Z"
+    ),
+    stac_item(
+      id = "i3",
+      geometry = NULL,
+      bbox = NULL,
+      datetime = "2023-08-01T00:00:00Z"
+    )
   )
   items[[1]]$properties$datetime <- "2023-06-01T00:00:00Z"
   extent_from_items(items)
@@ -490,7 +599,10 @@ scenarios[["get_items_get_children"]] <- function() {
   catalog <- stac_catalog(id = "cat", description = "d")
   catalog <- add_child(catalog, stac_catalog(id = "child-1", description = "c"))
   catalog <- add_item(catalog, mk_point_item("item-001"))
-  list(items = unname(get_items(catalog)), children = unname(get_children(catalog)))
+  list(
+    items = unname(get_items(catalog)),
+    children = unname(get_children(catalog))
+  )
 }
 
 scenarios[["count_items"]] <- function() {
@@ -510,8 +622,19 @@ scenarios[["remove_item"]] <- function() {
 scenarios[["add_item_assets"]] <- function() {
   col <- mk_collection()
   item <- mk_point_item("item-001")
-  item <- add_asset(item, key = "red", href = "red.tif", type = "image/tiff", roles = "data", title = "Red Band")
-  item <- add_eo_extension(item, bands = list(eo_band(name = "B4", common_name = "red")), asset_key = "red")
+  item <- add_asset(
+    item,
+    key = "red",
+    href = "red.tif",
+    type = "image/tiff",
+    roles = "data",
+    title = "Red Band"
+  )
+  item <- add_eo_extension(
+    item,
+    bands = list(eo_band(name = "B4", common_name = "red")),
+    asset_key = "red"
+  )
   col <- add_item(col, item)
   add_item_assets(col)
 }
@@ -523,8 +646,12 @@ scenarios[["eo_band_min"]] <- function() {
 
 scenarios[["eo_band_full"]] <- function() {
   eo_band(
-    name = "B2", common_name = "blue", description = "Blue band (0.45-0.51)",
-    center_wavelength = 0.490, full_width_half_max = 0.065, solar_illumination = 1959.66
+    name = "B2",
+    common_name = "blue",
+    description = "Blue band (0.45-0.51)",
+    center_wavelength = 0.490,
+    full_width_half_max = 0.065,
+    solar_illumination = 1959.66
   )
 }
 
@@ -534,25 +661,60 @@ scenarios[["add_eo_extension_cloud"]] <- function() {
 
 scenarios[["add_eo_extension_bands_props"]] <- function() {
   bands <- list(
-    eo_band(name = "B4", common_name = "red", center_wavelength = 0.665, full_width_half_max = 0.038),
-    eo_band(name = "B3", common_name = "green", center_wavelength = 0.560, full_width_half_max = 0.043)
+    eo_band(
+      name = "B4",
+      common_name = "red",
+      center_wavelength = 0.665,
+      full_width_half_max = 0.038
+    ),
+    eo_band(
+      name = "B3",
+      common_name = "green",
+      center_wavelength = 0.560,
+      full_width_half_max = 0.043
+    )
   )
   # EO v1.1 requires an asset with bands before adding an Item-level summary.
   # The Python fixture has no asset, so the report will flag this difference
   # while still comparing the Item-level bands and cloud cover.
-  item <- add_asset(mk_point_item(), key = "visual", href = "https://example.com/LC08_visual.tif",
-                    type = "image/tiff; application=geotiff", roles = c("data"))
+  item <- add_asset(
+    mk_point_item(),
+    key = "visual",
+    href = "https://example.com/LC08_visual.tif",
+    type = "image/tiff; application=geotiff",
+    roles = c("data")
+  )
   item <- add_eo_extension(item, bands = bands, asset_key = "visual")
   add_eo_extension(item, bands = bands, cloud_cover = 5.2)
 }
 
 scenarios[["add_eo_extension_bands_asset"]] <- function() {
-  item <- add_asset(mk_point_item(), key = "visual", href = "https://example.com/LC08_visual.tif",
-                    type = "image/tiff; application=geotiff", roles = c("data"))
+  item <- add_asset(
+    mk_point_item(),
+    key = "visual",
+    href = "https://example.com/LC08_visual.tif",
+    type = "image/tiff; application=geotiff",
+    roles = c("data")
+  )
   bands <- list(
-    eo_band(name = "B4", common_name = "red", center_wavelength = 0.665, full_width_half_max = 0.038),
-    eo_band(name = "B3", common_name = "green", center_wavelength = 0.560, full_width_half_max = 0.043),
-    eo_band(name = "B2", common_name = "blue", center_wavelength = 0.490, full_width_half_max = 0.038)
+    eo_band(
+      name = "B4",
+      common_name = "red",
+      center_wavelength = 0.665,
+      full_width_half_max = 0.038
+    ),
+    eo_band(
+      name = "B3",
+      common_name = "green",
+      center_wavelength = 0.560,
+      full_width_half_max = 0.043
+    ),
+    eo_band(
+      name = "B2",
+      common_name = "blue",
+      center_wavelength = 0.490,
+      full_width_half_max = 0.038
+    )
   )
   add_eo_extension(item, bands = bands, cloud_cover = 5.2, asset_key = "visual")
 }
@@ -580,11 +742,27 @@ scenarios[["eo_bands_planetscope"]] <- function() {
 # ---- Raster extension -----------------------------------------------------------
 scenarios[["raster_band_full"]] <- function() {
   raster_band(
-    nodata = 0, data_type = "uint16", unit = "1",
-    statistics = raster_statistics(minimum = 1, maximum = 10000, mean = 2500, stddev = 1200, valid_percent = 99.5),
-    sampling = "area", bits_per_sample = 16L, spatial_resolution = 30,
-    scale = 0.0001, offset = -0.1,
-    histogram = raster_histogram(count = 5L, min = 0, max = 100, buckets = c(1500L, 3200L, 4100L, 2800L, 1400L))
+    nodata = 0,
+    data_type = "uint16",
+    unit = "1",
+    statistics = raster_statistics(
+      minimum = 1,
+      maximum = 10000,
+      mean = 2500,
+      stddev = 1200,
+      valid_percent = 99.5
+    ),
+    sampling = "area",
+    bits_per_sample = 16L,
+    spatial_resolution = 30,
+    scale = 0.0001,
+    offset = -0.1,
+    histogram = raster_histogram(
+      count = 5L,
+      min = 0,
+      max = 100,
+      buckets = c(1500L, 3200L, 4100L, 2800L, 1400L)
+    )
   )
 }
 
@@ -593,57 +771,141 @@ scenarios[["raster_band_defaults"]] <- function() {
 }
 
 scenarios[["raster_statistics"]] <- function() {
-  raster_statistics(minimum = 0, maximum = 10000, mean = 2500, stddev = 1200, valid_percent = 99.8)
+  raster_statistics(
+    minimum = 0,
+    maximum = 10000,
+    mean = 2500,
+    stddev = 1200,
+    valid_percent = 99.8
+  )
 }
 
 scenarios[["raster_histogram"]] <- function() {
-  raster_histogram(count = 5L, min = 0, max = 100, buckets = c(1500L, 3200L, 4100L, 2800L, 1400L))
+  raster_histogram(
+    count = 5L,
+    min = 0,
+    max = 100,
+    buckets = c(1500L, 3200L, 4100L, 2800L, 1400L)
+  )
 }
 
 scenarios[["add_raster_extension_asset"]] <- function() {
-  item <- add_asset(mk_point_item(), key = "data", href = "https://example.com/image.tif",
-                    type = "image/tiff; application=geotiff", roles = c("data"))
+  item <- add_asset(
+    mk_point_item(),
+    key = "data",
+    href = "https://example.com/image.tif",
+    type = "image/tiff; application=geotiff",
+    roles = c("data")
+  )
   bands <- list(
-    raster_band(nodata = 0, data_type = "uint16", spatial_resolution = 10, scale = 0.0001, offset = -0.1,
-                statistics = raster_statistics(minimum = 1, maximum = 10000, mean = 2500, stddev = 1200, valid_percent = 99.5)),
-    raster_band(nodata = 0, data_type = "uint16", spatial_resolution = 10, scale = 0.0001, offset = -0.1)
+    raster_band(
+      nodata = 0,
+      data_type = "uint16",
+      spatial_resolution = 10,
+      scale = 0.0001,
+      offset = -0.1,
+      statistics = raster_statistics(
+        minimum = 1,
+        maximum = 10000,
+        mean = 2500,
+        stddev = 1200,
+        valid_percent = 99.5
+      )
+    ),
+    raster_band(
+      nodata = 0,
+      data_type = "uint16",
+      spatial_resolution = 10,
+      scale = 0.0001,
+      offset = -0.1
+    )
   )
   add_raster_extension(item, bands = bands, asset_key = "data")
 }
 
 scenarios[["add_raster_extension_props"]] <- function() {
-  item <- add_asset(mk_point_item(), key = "data", href = "https://example.com/image.tif",
-                    type = "image/tiff; application=geotiff", roles = c("data"))
-  bands <- list(raster_band(nodata = 0, data_type = "uint16", spatial_resolution = 30, scale = 0.0001))
+  item <- add_asset(
+    mk_point_item(),
+    key = "data",
+    href = "https://example.com/image.tif",
+    type = "image/tiff; application=geotiff",
+    roles = c("data")
+  )
+  bands <- list(raster_band(
+    nodata = 0,
+    data_type = "uint16",
+    spatial_resolution = 30,
+    scale = 0.0001
+  ))
   add_raster_extension(item, bands = bands, asset_key = "data")
 }
 
 scenarios[["add_eo_and_raster_asset"]] <- function() {
-  item <- add_asset(mk_point_item(), key = "visual", href = "https://example.com/v.tif",
-                    type = "image/tiff; application=geotiff", roles = c("data"))
-  item <- add_eo_extension(item,
-    bands = list(eo_band(name = "B4", common_name = "red", center_wavelength = 0.665, full_width_half_max = 0.038, description = "Red band (0.64-0.67)")),
-    cloud_cover = 5.2, asset_key = "visual")
-  item <- add_raster_extension(item,
-    bands = list(raster_band(nodata = 0, data_type = "uint16", spatial_resolution = 30, scale = 0.0001)),
-    asset_key = "visual")
+  item <- add_asset(
+    mk_point_item(),
+    key = "visual",
+    href = "https://example.com/v.tif",
+    type = "image/tiff; application=geotiff",
+    roles = c("data")
+  )
+  item <- add_eo_extension(
+    item,
+    bands = list(eo_band(
+      name = "B4",
+      common_name = "red",
+      center_wavelength = 0.665,
+      full_width_half_max = 0.038,
+      description = "Red band (0.64-0.67)"
+    )),
+    cloud_cover = 5.2,
+    asset_key = "visual"
+  )
+  item <- add_raster_extension(
+    item,
+    bands = list(raster_band(
+      nodata = 0,
+      data_type = "uint16",
+      spatial_resolution = 30,
+      scale = 0.0001
+    )),
+    asset_key = "visual"
+  )
   item
 }
 
 scenarios[["bands_from_terra"]] <- function() {
-  r <- terra::rast(nrows = 10, ncols = 20, xmin = 712710, ymin = 5487090, xmax = 713310, ymax = 5487390,
-                   crs = "EPSG:32612", nlyrs = 2)
+  r <- terra::rast(
+    nrows = 10,
+    ncols = 20,
+    xmin = 712710,
+    ymin = 5487090,
+    xmax = 713310,
+    ymax = 5487390,
+    crs = "EPSG:32612",
+    nlyrs = 2
+  )
   terra::values(r) <- rep(1:200, length.out = 400)
   f <- file.path(DATA_DIR, "test.tif")
   terra::writeRaster(r, f, overwrite = TRUE)
-  bands_from_terra(terra::rast(f), calculate_statistics = TRUE, sample_size = NULL)
+  bands_from_terra(
+    terra::rast(f),
+    calculate_statistics = TRUE,
+    sample_size = NULL
+  )
 }
 
 scenarios[["band_from_file"]] <- function() {
   f <- file.path(DATA_DIR, "test.tif")
   if (!file.exists(f)) {
-    r <- terra::rast(nrows = 10, ncols = 20, xmin = 712710, ymin = 5487090, xmax = 713310, ymax = 5487390,
-                     crs = "EPSG:32612")
+    r <- terra::rast(
+      nrows = 10,
+      ncols = 20,
+      xmin = 712710,
+      ymin = 5487090,
+      xmax = 713310,
+      ymax = 5487390,
+      crs = "EPSG:32612"
+    )
     terra::values(r) <- 1:200
     terra::writeRaster(r, f, overwrite = TRUE)
   }
@@ -657,9 +919,16 @@ scenarios[["add_projection_extension_full"]] <- function() {
     code = "EPSG:32612",
     wkt2 = "PROJCRS[\"WGS 84 / UTM zone 12N\"]",
     projjson = list(type = "ProjectedCRS", name = "WGS 84 / UTM zone 12N"),
-    geometry = list(type = "Polygon", coordinates = list(list(
-      c(712710, 5487090), c(999480, 5487090), c(999480, 5654790), c(712710, 5654790), c(712710, 5487090)
-    ))),
+    geometry = list(
+      type = "Polygon",
+      coordinates = list(list(
+        c(712710, 5487090),
+        c(999480, 5487090),
+        c(999480, 5654790),
+        c(712710, 5654790),
+        c(712710, 5487090)
+      ))
+    ),
     bbox = c(712710, 5487090, 999480, 5654790),
     centroid = c(lat = 51.05, lon = -114.07),
     shape = c(5558, 9559),
@@ -668,16 +937,31 @@ scenarios[["add_projection_extension_full"]] <- function() {
 }
 
 scenarios[["add_projection_extension_asset"]] <- function() {
-  item <- add_asset(mk_point_item(), key = "swir", href = "https://example.com/swir.tif",
-                    type = "image/tiff; application=geotiff")
-  add_projection_extension(item, shape = c(2779, 4780), transform = c(60, 0, 712710, 0, -60, 5654790), asset_key = "swir")
+  item <- add_asset(
+    mk_point_item(),
+    key = "swir",
+    href = "https://example.com/swir.tif",
+    type = "image/tiff; application=geotiff"
+  )
+  add_projection_extension(
+    item,
+    shape = c(2779, 4780),
+    transform = c(60, 0, 712710, 0, -60, 5654790),
+    asset_key = "swir"
+  )
 }
 
 # ---- Classification extension ---------------------------------------------------
 scenarios[["classification_class_full"]] <- function() {
-  classification_class(value = 2L, name = "urban", title = "Urban / Built-up",
-                       description = "Impervious surfaces.", color_hint = "FF0000",
-                       percentage = 12.4, count = 24800L)
+  classification_class(
+    value = 2L,
+    name = "urban",
+    title = "Urban / Built-up",
+    description = "Impervious surfaces.",
+    color_hint = "FF0000",
+    percentage = 12.4,
+    count = 24800L
+  )
 }
 
 scenarios[["classification_class_nodata"]] <- function() {
@@ -686,21 +970,39 @@ scenarios[["classification_class_nodata"]] <- function() {
 
 scenarios[["classification_bitfield"]] <- function() {
   classification_bitfield(
-    offset = 0L, length = 1L,
+    offset = 0L,
+    length = 1L,
     classes = list(
       classification_class(value = 0L, name = "no_fill", title = "No Fill"),
       classification_class(value = 1L, name = "fill", title = "Fill")
     ),
-    name = "fill", description = "Image or fill data", roles = c("data")
+    name = "fill",
+    description = "Image or fill data",
+    roles = c("data")
   )
 }
 
 scenarios[["add_classification_extension_classes_asset"]] <- function() {
-  item <- add_asset(mk_polygon_item("lc-2023"), key = "landcover", href = "https://example.com/lc-2023.tif",
-                    type = "image/tiff; application=geotiff", roles = c("data"))
+  item <- add_asset(
+    mk_polygon_item("lc-2023"),
+    key = "landcover",
+    href = "https://example.com/lc-2023.tif",
+    type = "image/tiff; application=geotiff",
+    roles = c("data")
+  )
   classes <- list(
-    classification_class(value = 1L, name = "water", title = "Water", color_hint = "0000FF"),
-    classification_class(value = 2L, name = "urban", title = "Urban", color_hint = "FF0000"),
+    classification_class(
+      value = 1L,
+      name = "water",
+      title = "Water",
+      color_hint = "0000FF"
+    ),
+    classification_class(
+      value = 2L,
+      name = "urban",
+      title = "Urban",
+      color_hint = "FF0000"
+    ),
     classification_class(value = 0L, name = "nodata", nodata = TRUE)
   )
   add_classification_extension(item, classes = classes, asset_key = "landcover")
@@ -708,69 +1010,123 @@ scenarios[["add_classification_extension_classes_asset"]] <- function() {
 
 scenarios[["add_classification_extension_bitfields_props"]] <- function() {
   bitfields <- list(classification_bitfield(
-    offset = 0L, length = 1L,
+    offset = 0L,
+    length = 1L,
     classes = list(
       classification_class(value = 0L, name = "no_fill"),
       classification_class(value = 1L, name = "fill")
     ),
-    name = "fill", description = "Image or fill data"
+    name = "fill",
+    description = "Image or fill data"
   ))
   add_classification_extension(mk_point_item(), bitfields = bitfields)
 }
 
 # ---- Point cloud extension ------------------------------------------------------
 scenarios[["pc_schema"]] <- function() {
-  list(pc_schema("X", size = 8L, type = "floating"), pc_schema("Intensity", size = 2L, type = "unsigned"))
+  list(
+    pc_schema("X", size = 8L, type = "floating"),
+    pc_schema("Intensity", size = 2L, type = "unsigned")
+  )
 }
 
 scenarios[["pc_statistic"]] <- function() {
-  pc_statistic("Z", position = 2L, average = 500.1, count = 10653336L, maximum = 615.26,
-               minimum = 406.14, stddev = 10.5, variance = 110.25)
+  pc_statistic(
+    "Z",
+    position = 2L,
+    average = 500.1,
+    count = 10653336L,
+    maximum = 615.26,
+    minimum = 406.14,
+    stddev = 10.5,
+    variance = 110.25
+  )
 }
 
 scenarios[["add_pointcloud_extension_full"]] <- function() {
   add_pointcloud_extension(
     mk_polygon_item("autzen"),
-    count = 10653336L, type = "lidar", density = 4.664,
+    count = 10653336L,
+    type = "lidar",
+    density = 4.664,
     schemas = list(
       pc_schema("X", size = 8L, type = "floating"),
       pc_schema("Y", size = 8L, type = "floating"),
       pc_schema("Z", size = 8L, type = "floating"),
       pc_schema("Intensity", size = 2L, type = "unsigned")
     ),
-    statistics = list(pc_statistic("Z", position = 2L, minimum = 406.14, maximum = 615.26))
+    statistics = list(pc_statistic(
+      "Z",
+      position = 2L,
+      minimum = 406.14,
+      maximum = 615.26
+    ))
   )
 }
 
 scenarios[["add_pointcloud_extension_asset"]] <- function() {
-  item <- add_asset(mk_polygon_item("autzen"), key = "lidar", href = "https://example.com/autzen.laz",
-                    type = "application/vnd.laszip", roles = c("data"))
-  add_pointcloud_extension(item, count = 10653336L, type = "lidar",
-                           schemas = list(pc_schema("X", size = 8L, type = "floating")),
-                           asset_key = "lidar")
+  item <- add_asset(
+    mk_polygon_item("autzen"),
+    key = "lidar",
+    href = "https://example.com/autzen.laz",
+    type = "application/vnd.laszip",
+    roles = c("data")
+  )
+  add_pointcloud_extension(
+    item,
+    count = 10653336L,
+    type = "lidar",
+    schemas = list(pc_schema("X", size = 8L, type = "floating")),
+    asset_key = "lidar"
+  )
 }
 
 # ---- Datacube extension ---------------------------------------------------------
 scenarios[["cube_dimension_spatial"]] <- function() {
-  cube_dimension(type = "spatial", axis = "x", extent = c(0, 100), values = c(0, 100), step = 1,
-                 unit = "m", reference_system = 32612, description = "x axis",
-                 geometry_types = c("Point"), bbox = c(0, 0, 100, 100))
+  cube_dimension(
+    type = "spatial",
+    axis = "x",
+    extent = c(0, 100),
+    values = c(0, 100),
+    step = 1,
+    unit = "m",
+    reference_system = 32612,
+    description = "x axis",
+    geometry_types = c("Point"),
+    bbox = c(0, 0, 100, 100)
+  )
 }
 
 scenarios[["cube_dimension_temporal"]] <- function() {
-  cube_dimension(type = "temporal", extent = list("2020-01-01T00:00:00Z", NULL),
-                 values = c("2020-01-01T00:00:00Z"))
+  cube_dimension(
+    type = "temporal",
+    extent = list("2020-01-01T00:00:00Z", NULL),
+    values = c("2020-01-01T00:00:00Z")
+  )
 }
 
 scenarios[["cube_dimension_geometry"]] <- function() {
-  cube_dimension(type = "geometry", bbox = c(0, 0, 100, 100),
-                 geometry_types = c("Point", "Polygon"), axes = c("x", "y"),
-                 reference_system = 32612, description = "footprint")
+  cube_dimension(
+    type = "geometry",
+    bbox = c(0, 0, 100, 100),
+    geometry_types = c("Point", "Polygon"),
+    axes = c("x", "y"),
+    reference_system = 32612,
+    description = "footprint"
+  )
 }
 
 scenarios[["cube_variable"]] <- function() {
-  cube_variable(dimensions = c("x", "t"), type = "data", extent = c(0, 100), values = c(0, 100),
-                unit = "m", nodata = 0, data_type = "uint16", description = "temperature")
+  cube_variable(
+    dimensions = c("x", "t"),
+    type = "data",
+    extent = c(0, 100),
+    values = c(0, 100),
+    unit = "m",
+    nodata = 0,
+    data_type = "uint16",
+    description = "temperature"
+  )
 }
 
 scenarios[["add_datacube_extension"]] <- function() {
@@ -778,20 +1134,41 @@ scenarios[["add_datacube_extension"]] <- function() {
     mk_point_item("cube-item"),
     dimensions = list(
       x = cube_dimension(type = "spatial", axis = "x", extent = c(0, 100)),
-      t = cube_dimension(type = "temporal", extent = list("2020-01-01T00:00:00Z", NULL))
+      t = cube_dimension(
+        type = "temporal",
+        extent = list("2020-01-01T00:00:00Z", NULL)
+      )
     ),
     variables = list(
-      temp = cube_variable(dimensions = c("x", "t"), type = "data", data_type = "float32", nodata = -9999)
+      temp = cube_variable(
+        dimensions = c("x", "t"),
+        type = "data",
+        data_type = "float32",
+        nodata = -9999
+      )
     )
   )
 }
 
 scenarios[["add_datacube_extension_asset"]] <- function() {
-  item <- add_asset(mk_point_item(), key = "data", href = "https://example.com/cube.nc",
-                    type = "application/x-netcdf", roles = c("data"))
-  add_datacube_extension(item,
-    variables = list(temp = cube_variable(dimensions = c("x"), type = "data", data_type = "float32")),
-    asset_key = "data")
+  item <- add_asset(
+    mk_point_item(),
+    key = "data",
+    href = "https://example.com/cube.nc",
+    type = "application/x-netcdf",
+    roles = c("data")
+  )
+  add_datacube_extension(
+    item,
+    variables = list(
+      temp = cube_variable(
+        dimensions = c("x"),
+        type = "data",
+        data_type = "float32"
+      )
+    ),
+    asset_key = "data"
+  )
 }
 
 # ---- Table extension ------------------------------------------------------------
@@ -812,22 +1189,37 @@ scenarios[["add_table_extension_props"]] <- function() {
 }
 
 scenarios[["add_table_extension_asset"]] <- function() {
-  item <- add_asset(mk_point_item(), key = "data", href = "https://example.com/t.parquet",
-                    type = "application/octet-stream", roles = c("data"))
-  add_table_extension(item,
+  item <- add_asset(
+    mk_point_item(),
+    key = "data",
+    href = "https://example.com/t.parquet",
+    type = "application/octet-stream",
+    roles = c("data")
+  )
+  add_table_extension(
+    item,
     columns = list(table_column(name = "id", type = "integer")),
-    asset_key = "data")
+    asset_key = "data"
+  )
 }
 
 # ---- Vector extension -----------------------------------------------------------
 scenarios[["add_vector_extension"]] <- function() {
-  add_vector_extension(mk_polygon_item("vec"), geometry_types = c("Point", "Polygon"),
-                       mmu = 1.0, mmw = 2.5, reference_scale = 1000)
+  add_vector_extension(
+    mk_polygon_item("vec"),
+    geometry_types = c("Point", "Polygon"),
+    mmu = 1.0,
+    mmw = 2.5,
+    reference_scale = 1000
+  )
 }
 
 # ---- Scientific extension -------------------------------------------------------
 scenarios[["scientific_publication"]] <- function() {
-  scientific_publication(doi = "10.1000/abc", citation = "A publication citation")
+  scientific_publication(
+    doi = "10.1000/abc",
+    citation = "A publication citation"
+  )
 }
 
 scenarios[["add_scientific_extension_doi"]] <- function() {
@@ -839,7 +1231,10 @@ scenarios[["add_scientific_extension_full"]] <- function() {
     mk_point_item(),
     doi = "10.1000/xyz123",
     citation = "Some citation",
-    publications = list(scientific_publication(doi = "10.1000/abc", citation = "Pub citation"))
+    publications = list(scientific_publication(
+      doi = "10.1000/abc",
+      citation = "Pub citation"
+    ))
   )
 }
 
@@ -847,7 +1242,14 @@ scenarios[["add_scientific_extension_full"]] <- function() {
 mk_sf_polygon <- function() {
   sf::st_as_sf(
     data.frame(name = "study-area"),
-    sf::st_sfc(sf::st_polygon(list(matrix(c(-105.5, 39.5, -104.5, 39.5, -104.5, 40.5, -105.5, 40.5, -105.5, 39.5), ncol = 2, byrow = TRUE))), crs = 4326)
+    sf::st_sfc(
+      sf::st_polygon(list(matrix(
+        c(-105.5, 39.5, -104.5, 39.5, -104.5, 40.5, -105.5, 40.5, -105.5, 39.5),
+        ncol = 2,
+        byrow = TRUE
+      ))),
+      crs = 4326
+    )
   )
 }
 
@@ -859,14 +1261,27 @@ scenarios[["item_from_sf"]] <- function() {
   sf_obj <- mk_sf_polygon()
   gj <- file.path(DATA_DIR, "boundary.geojson")
   sf::st_write(sf_obj, gj, driver = "GeoJSON", quiet = TRUE, delete_dsn = TRUE)
-  item_from_sf(sf_obj, id = "study-area", datetime = "2023-01-01T00:00:00Z",
-               properties = list(title = "Study Area Boundary"), href = gj)
+  item_from_sf(
+    sf_obj,
+    id = "study-area",
+    datetime = "2023-01-01T00:00:00Z",
+    properties = list(title = "Study Area Boundary"),
+    href = gj
+  )
 }
 
 scenarios[["item_from_sf_multi"]] <- function() {
   geom <- sf::st_sfc(
-    sf::st_polygon(list(matrix(c(-105.5, 39.5, -104.5, 39.5, -104.5, 40.5, -105.5, 40.5, -105.5, 39.5), ncol = 2, byrow = TRUE))),
-    sf::st_polygon(list(matrix(c(-100, 45, -99, 45, -99, 46, -100, 46, -100, 45), ncol = 2, byrow = TRUE))),
+    sf::st_polygon(list(matrix(
+      c(-105.5, 39.5, -104.5, 39.5, -104.5, 40.5, -105.5, 40.5, -105.5, 39.5),
+      ncol = 2,
+      byrow = TRUE
+    ))),
+    sf::st_polygon(list(matrix(
+      c(-100, 45, -99, 45, -99, 46, -100, 46, -100, 45),
+      ncol = 2,
+      byrow = TRUE
+    ))),
     crs = 4326
   )
   both <- sf::st_as_sf(data.frame(name = c("a", "b")), geom)
@@ -879,7 +1294,11 @@ scenarios[["item_from_sf_multi"]] <- function() {
 
 scenarios[["item_from_sf_mixed_geometry"]] <- function() {
   geom <- sf::st_sfc(
-    sf::st_polygon(list(matrix(c(-105.5, 39.5, -104.5, 39.5, -104.5, 40.5, -105.5, 40.5, -105.5, 39.5), ncol = 2, byrow = TRUE))),
+    sf::st_polygon(list(matrix(
+      c(-105.5, 39.5, -104.5, 39.5, -104.5, 40.5, -105.5, 40.5, -105.5, 39.5),
+      ncol = 2,
+      byrow = TRUE
+    ))),
     sf::st_point(c(-100, 50)),
     crs = 4326
   )
@@ -888,21 +1307,46 @@ scenarios[["item_from_sf_mixed_geometry"]] <- function() {
 }
 
 scenarios[["item_from_terra"]] <- function() {
-  r <- terra::rast(nrows = 10, ncols = 20, xmin = 712710, ymin = 5487090, xmax = 713310, ymax = 5487390,
-                   crs = "EPSG:32612", nlyrs = 2)
+  r <- terra::rast(
+    nrows = 10,
+    ncols = 20,
+    xmin = 712710,
+    ymin = 5487090,
+    xmax = 713310,
+    ymax = 5487390,
+    crs = "EPSG:32612",
+    nlyrs = 2
+  )
   terra::values(r) <- rep(1:200, length.out = 400)
   f <- file.path(DATA_DIR, "scene.tif")
   terra::writeRaster(r, f, overwrite = TRUE)
-  item_from_terra(terra::rast(f), href = f, datetime = "2023-06-15T10:30:00Z",
-                  properties = list(platform = "landsat-8"))
+  item_from_terra(
+    terra::rast(f),
+    href = f,
+    datetime = "2023-06-15T10:30:00Z",
+    properties = list(platform = "landsat-8")
+  )
 }
 
 scenarios[["item_from_terra_wgs84"]] <- function() {
-  r <- terra::rast(nrows = 5, ncols = 5, xmin = -105.5, ymin = 39.5, xmax = -104.5, ymax = 40.5, crs = "EPSG:4326")
+  r <- terra::rast(
+    nrows = 5,
+    ncols = 5,
+    xmin = -105.5,
+    ymin = 39.5,
+    xmax = -104.5,
+    ymax = 40.5,
+    crs = "EPSG:4326"
+  )
   terra::values(r) <- 1:25
   f <- file.path(DATA_DIR, "wgs84.tif")
   terra::writeRaster(r, f, overwrite = TRUE)
-  item_from_terra(terra::rast(f), href = f, id = "wgs84-item", datetime = "2023-06-15T10:30:00Z")
+  item_from_terra(
+    terra::rast(f),
+    href = f,
+    id = "wgs84-item",
+    datetime = "2023-06-15T10:30:00Z"
+  )
 }
 
 scenarios[["thumbnail_from_sf"]] <- function() {
@@ -911,37 +1355,59 @@ scenarios[["thumbnail_from_sf"]] <- function() {
 }
 
 scenarios[["thumbnail_from_terra"]] <- function() {
-  r <- terra::rast(nrows = 5, ncols = 5, xmin = -105.5, ymin = 39.5, xmax = -104.5, ymax = 40.5, crs = "EPSG:4326")
+  r <- terra::rast(
+    nrows = 5,
+    ncols = 5,
+    xmin = -105.5,
+    ymin = 39.5,
+    xmax = -104.5,
+    ymax = 40.5,
+    crs = "EPSG:4326"
+  )
   terra::values(r) <- 1:25
   p <- file.path(DATA_DIR, "thumb_terra.png")
   suppressWarnings(thumbnail_from_terra(r, path = p))
 }
 
-scenarios[["preview_from_terra"]] <- function() {
-  r <- terra::rast(nrows = 5, ncols = 5, xmin = -105.5, ymin = 39.5, xmax = -104.5, ymax = 40.5, crs = "EPSG:4326")
-  terra::values(r) <- 1:25
-  p <- file.path(DATA_DIR, "thumb_terra.png")
-  suppressWarnings(preview_from_terra(r, path = p))
-}
-
 # ---- read / write ---------------------------------------------------------------
 scenarios[["write_read_roundtrip_item"]] <- function() {
-  item <- add_eo_extension(add_asset(mk_polygon_item(), key = "visual",
-                                     href = "https://example.com/v.tif", type = "image/tiff; application=geotiff",
-                                     roles = c("data")),
-                           bands = list(eo_band(name = "B4", common_name = "red", center_wavelength = 0.665)),
-                           cloud_cover = 5.2, asset_key = "visual")
+  item <- add_eo_extension(
+    add_asset(
+      mk_polygon_item(),
+      key = "visual",
+      href = "https://example.com/v.tif",
+      type = "image/tiff; application=geotiff",
+      roles = c("data")
+    ),
+    bands = list(eo_band(
+      name = "B4",
+      common_name = "red",
+      center_wavelength = 0.665
+    )),
+    cloud_cover = 5.2,
+    asset_key = "visual"
+  )
   f <- file.path(DATA_DIR, "roundtrip_item.json")
   write_item(item, f, overwrite = TRUE)
   read_stac(f)
 }
 
 scenarios[["write_stac_tree"]] <- function() {
-  catalog <- stac_catalog(id = "root-cat", description = "Root catalog", title = "Root")
+  catalog <- stac_catalog(
+    id = "root-cat",
+    description = "Root catalog",
+    title = "Root"
+  )
   child <- stac_catalog(id = "child-cat", description = "Child catalog")
   col <- mk_collection("col-1")
   item <- mk_point_item("item-001")
-  item <- add_asset(item, key = "data", href = "https://example.com/data.tif", type = "image/tiff; application=geotiff", roles = c("data"))
+  item <- add_asset(
+    item,
+    key = "data",
+    href = "https://example.com/data.tif",
+    type = "image/tiff; application=geotiff",
+    roles = c("data")
+  )
   col <- add_item(col, item)
   child <- add_child(child, col)
   catalog <- add_child(catalog, child)
@@ -952,7 +1418,10 @@ scenarios[["write_stac_tree"]] <- function() {
   files <- list.files(out, recursive = TRUE, full.names = TRUE)
   files <- files[!dir.exists(files)]
   rel <- sub(paste0("^", out, "/"), "", files)
-  setNames(lapply(files, function(f) jsonlite::fromJSON(f, simplifyVector = FALSE)), rel)
+  setNames(
+    lapply(files, function(f) jsonlite::fromJSON(f, simplifyVector = FALSE)),
+    rel
+  )
 }
 
 scenarios[["write_stac_tree_relative"]] <- function() {
@@ -961,15 +1430,27 @@ scenarios[["write_stac_tree_relative"]] <- function() {
   catalog <- add_item(catalog, item)
   out <- file.path(OUT_DIR, "r_out_rel")
   unlink(out, recursive = TRUE)
-  write_stac(catalog, out, catalog_type = "relative", base_url = "https://example.com/stac", overwrite = TRUE)
+  write_stac(
+    catalog,
+    out,
+    catalog_type = "relative",
+    base_url = "https://example.com/stac",
+    overwrite = TRUE
+  )
   files <- list.files(out, recursive = TRUE, full.names = TRUE)
   files <- files[!dir.exists(files)]
   rel <- sub(paste0("^", out, "/"), "", files)
-  setNames(lapply(files, function(f) jsonlite::fromJSON(f, simplifyVector = FALSE)), rel)
+  setNames(
+    lapply(files, function(f) jsonlite::fromJSON(f, simplifyVector = FALSE)),
+    rel
+  )
 }
 
 scenarios[["write_catalog_file"]] <- function() {
-  catalog <- add_self_link(stac_catalog(id = "c", description = "d"), "https://example.com/c/catalog.json")
+  catalog <- add_self_link(
+    stac_catalog(id = "c", description = "d"),
+    "https://example.com/c/catalog.json"
+  )
   f <- file.path(OUT_DIR, "r_out", "single_catalog.json")
   dir.create(dirname(f), showWarnings = FALSE, recursive = TRUE)
   write_catalog(catalog, f, overwrite = TRUE)
@@ -986,7 +1467,10 @@ scenarios[["write_item_file"]] <- function() {
 scenarios[["read_stac_catalog"]] <- function() {
   f <- file.path(OUT_DIR, "r_out", "single_catalog.json")
   if (!file.exists(f)) {
-    catalog <- add_self_link(stac_catalog(id = "c", description = "d"), "https://example.com/c/catalog.json")
+    catalog <- add_self_link(
+      stac_catalog(id = "c", description = "d"),
+      "https://example.com/c/catalog.json"
+    )
     dir.create(dirname(f), showWarnings = FALSE, recursive = TRUE)
     write_catalog(catalog, f, overwrite = TRUE)
   }
@@ -1001,7 +1485,9 @@ scenarios[["validate_stac_item_ok"]] <- function() {
 scenarios[["validate_stac_item_bad"]] <- function() {
   item <- mk_point_item("bad")
   item$properties$datetime <- "not-a-date"
-  tryCatch(validate_stac(item), error = function(e) stac_validation(errors = conditionMessage(e)))
+  tryCatch(validate_stac(item), error = function(e) {
+    stac_validation(errors = conditionMessage(e))
+  })
 }
 
 scenarios[["validate_stac_collection_ok"]] <- function() {
@@ -1022,27 +1508,40 @@ scenarios[["validate_stac_schema_collection"]] <- function() {
 
 # ---- lidR integrations (need lidR; the python side reads the same files with laspy)
 scenarios[["item_from_lidr"]] <- function() {
-  if (!requireNamespace("lidR", quietly = TRUE)) stop("lidR not installed")
-  item_from_lidr(file.path(DATA_DIR, "test.las"), datetime = "2023-06-15T10:30:00Z")
+  if (!requireNamespace("lidR", quietly = TRUE)) {
+    stop("lidR not installed")
+  }
+  item_from_lidr(
+    file.path(DATA_DIR, "test.las"),
+    datetime = "2023-06-15T10:30:00Z"
+  )
 }
 
 scenarios[["item_from_lidr_datetime_from_header"]] <- function() {
-  if (!requireNamespace("lidR", quietly = TRUE)) stop("lidR not installed")
+  if (!requireNamespace("lidR", quietly = TRUE)) {
+    stop("lidR not installed")
+  }
   # datetime = NULL -> derived from the LAS header creation year/day-of-year
   item_from_lidr(file.path(DATA_DIR, "test.las"))
 }
 
 scenarios[["item_from_lidr_stats"]] <- function() {
-  if (!requireNamespace("lidR", quietly = TRUE)) stop("lidR not installed")
+  if (!requireNamespace("lidR", quietly = TRUE)) {
+    stop("lidR not installed")
+  }
   f <- file.path(DATA_DIR, "test.las")
   item_from_lidr(
-    lidR::readLAS(f), href = f, calculate_statistics = TRUE,
+    lidR::readLAS(f),
+    href = f,
+    calculate_statistics = TRUE,
     datetime = "2023-06-15T10:30:00Z"
   )
 }
 
 scenarios[["items_from_lascatalog"]] <- function() {
-  if (!requireNamespace("lidR", quietly = TRUE)) stop("lidR not installed")
+  if (!requireNamespace("lidR", quietly = TRUE)) {
+    stop("lidR not installed")
+  }
   # NB: a fixed datetime must go through datetime_from_filename; a bare
   # `datetime = ...` would partial-match the datetime_from_filename formal.
   unname(items_from_lascatalog(
@@ -1052,7 +1551,9 @@ scenarios[["items_from_lascatalog"]] <- function() {
 }
 
 scenarios[["schemas_from_lidr"]] <- function() {
-  if (!requireNamespace("lidR", quietly = TRUE)) stop("lidR not installed")
+  if (!requireNamespace("lidR", quietly = TRUE)) {
+    stop("lidR not installed")
+  }
   schemas_from_lidr(file.path(DATA_DIR, "test.las"))
 }
 
@@ -1064,10 +1565,16 @@ for (name in names(scenarios)) {
       obj <- scenarios[[name]]()
       list(ok = TRUE, value = ser_result(obj))
     },
-    error = function(e) list(ok = FALSE, value = list(`__error__` = conditionMessage(e)))
+    error = function(e) {
+      list(ok = FALSE, value = list(`__error__` = conditionMessage(e)))
+    }
   )
   results[[name]] <- res
-  cat(sprintf("%-45s %s\n", name, if (res$ok) "OK" else paste("ERROR:", res$value$`__error__`)))
+  cat(sprintf(
+    "%-45s %s\n",
+    name,
+    if (res$ok) "OK" else paste("ERROR:", res$value$`__error__`)
+  ))
 }
 
 meta <- list(
@@ -1076,44 +1583,86 @@ meta <- list(
   jsonlite = as.character(utils::packageVersion("jsonlite"))
 )
 writeLines(
-  jsonlite::toJSON(list(meta = meta, results = results), auto_unbox = TRUE, pretty = TRUE,
-                   null = "null", digits = I(15)),
+  jsonlite::toJSON(
+    list(meta = meta, results = results),
+    auto_unbox = TRUE,
+    pretty = TRUE,
+    null = "null",
+    digits = I(15)
+  ),
   file.path(OUT_DIR, "r_results.json")
 )
 cat("Wrote", file.path(OUT_DIR, "r_results.json"), "\n")
 
 # ---- run pystac side ------------------------------------------------------------
-PY_BIN <- Sys.getenv("STACBUILDR_PYTHON", unset = path.expand("~/.virtualenvs/pystac/bin/python"))
+PY_BIN <- Sys.getenv(
+  "STACBUILDR_PYTHON",
+  unset = path.expand("~/.virtualenvs/pystac/bin/python")
+)
 if (!file.exists(PY_BIN)) {
-  stop("Python interpreter not found: ", PY_BIN,
-       "\nSet STACBUILDR_PYTHON to a python with pystac installed.", call. = FALSE)
+  stop(
+    "Python interpreter not found: ",
+    PY_BIN,
+    "\nSet STACBUILDR_PYTHON to a python with pystac installed.",
+    call. = FALSE
+  )
 }
 PY_SCRIPT <- file.path(DEV_DIR, "compare-with-pystac.py")
 cat("Running pystac side with:", PY_BIN, "\n")
-status <- system2(PY_BIN, args = c(shQuote(PY_SCRIPT), "--data-dir", shQuote(DATA_DIR),
-                                   "--r-out", shQuote(R_OUT), "--out", shQuote(OUT_DIR)))
+status <- system2(
+  PY_BIN,
+  args = c(
+    shQuote(PY_SCRIPT),
+    "--data-dir",
+    shQuote(DATA_DIR),
+    "--r-out",
+    shQuote(R_OUT),
+    "--out",
+    shQuote(OUT_DIR)
+  )
+)
 if (!identical(status, 0L)) {
   stop("compare-with-pystac.py failed with exit status ", status, call. = FALSE)
 }
 
 # ---- order-insensitive JSON diff --------------------------------------------------
-mask_dirs <- unique(c(OUT_DIR, DATA_DIR, R_OUT,
-                      normalizePath(c(OUT_DIR, DATA_DIR, R_OUT), mustWork = FALSE)))
+mask_dirs <- unique(c(
+  OUT_DIR,
+  DATA_DIR,
+  R_OUT,
+  normalizePath(c(OUT_DIR, DATA_DIR, R_OUT), mustWork = FALSE)
+))
 # longest first so "/private/tmp/..." is masked before "/tmp/..."
 mask_dirs <- mask_dirs[order(nchar(mask_dirs), decreasing = TRUE)]
 
 mask_strings <- function(x) {
   if (is.character(x)) {
-    for (d in mask_dirs) x <- gsub(d, "<DIR>", x, fixed = TRUE)
+    for (d in mask_dirs) {
+      x <- gsub(d, "<DIR>", x, fixed = TRUE)
+    }
     # WKT strings differ cosmetically between PROJ consumers (sf/terra vs
     # pyproj/rasterio): same CRS, different whitespace/quoting. Mask them.
-    wkt_roots <- c("PROJCRS[", "DERIVEDPROJCRS[", "GEOGCRS[", "GEODCRS[",
-                   "PROJCS[", "GEOGCS[", "VERTCRS[", "COMPOUNDCRS[",
-                   "BOUNDCRS[", "ENGCRS[", "LOCAL_CS[")
-    if (any(startsWith(x, wkt_roots))) return("<WKT>")
+    wkt_roots <- c(
+      "PROJCRS[",
+      "DERIVEDPROJCRS[",
+      "GEOGCRS[",
+      "GEODCRS[",
+      "PROJCS[",
+      "GEOGCS[",
+      "VERTCRS[",
+      "COMPOUNDCRS[",
+      "BOUNDCRS[",
+      "ENGCRS[",
+      "LOCAL_CS["
+    )
+    if (any(startsWith(x, wkt_roots))) {
+      return("<WKT>")
+    }
     return(x)
   }
-  if (is.list(x)) return(lapply(x, mask_strings))
+  if (is.list(x)) {
+    return(lapply(x, mask_strings))
+  }
   x
 }
 
@@ -1127,13 +1676,20 @@ sort_keys_rec <- function(x) {
 }
 
 canon <- function(x) {
-  jsonlite::toJSON(sort_keys_rec(mask_strings(x)), auto_unbox = TRUE, null = "null", digits = I(15))
+  jsonlite::toJSON(
+    sort_keys_rec(mask_strings(x)),
+    auto_unbox = TRUE,
+    null = "null",
+    digits = I(15)
+  )
 }
 
 is_dict <- function(x) is.list(x) && !is.null(names(x)) && all(nzchar(names(x)))
 
 num_eq <- function(a, b) {
-  if (is.logical(a) || is.logical(b)) return(identical(a, b))
+  if (is.logical(a) || is.logical(b)) {
+    return(identical(a, b))
+  }
   if (is.numeric(a) && is.numeric(b)) {
     return(isTRUE(a == b) || abs(a - b) <= 1e-9 * max(1, abs(a), abs(b)))
   }
@@ -1142,37 +1698,71 @@ num_eq <- function(a, b) {
 
 diff_json <- function(a, b, path = "", ignore = character()) {
   res <- list()
-  add <- function(kind, p, val) res[[length(res) + 1L]] <<- list(kind = kind, path = p, value = val)
+  add <- function(kind, p, val) {
+    res[[length(res) + 1L]] <<- list(kind = kind, path = p, value = val)
+  }
   sub_path <- function(k) if (nzchar(path)) paste0(path, ".", k) else k
-  if (path %in% ignore) return(res)
+  if (path %in% ignore) {
+    return(res)
+  }
 
   if (is_dict(a) && is_dict(b)) {
-    for (k in names(a)) if (!k %in% names(b)) add("missing_in_pystac", sub_path(k), a[[k]])
-    for (k in names(b)) if (!k %in% names(a)) add("extra_in_pystac", sub_path(k), b[[k]])
+    for (k in names(a)) {
+      if (!k %in% names(b)) add("missing_in_pystac", sub_path(k), a[[k]])
+    }
+    for (k in names(b)) {
+      if (!k %in% names(a)) add("extra_in_pystac", sub_path(k), b[[k]])
+    }
     for (k in intersect(names(a), names(b))) {
       res <- c(res, diff_json(a[[k]], b[[k]], sub_path(k), ignore))
     }
-  } else if (is.list(a) && is.list(b) && is.null(names(a)) && is.null(names(b))) {
-    is_links <- length(a) > 0 && length(b) > 0 &&
-      all(vapply(a, function(x) is_dict(x) && "rel" %in% names(x), logical(1))) &&
+  } else if (
+    is.list(a) && is.list(b) && is.null(names(a)) && is.null(names(b))
+  ) {
+    is_links <- length(a) > 0 &&
+      length(b) > 0 &&
+      all(vapply(
+        a,
+        function(x) is_dict(x) && "rel" %in% names(x),
+        logical(1)
+      )) &&
       all(vapply(b, function(x) is_dict(x) && "rel" %in% names(x), logical(1)))
     if (is_links) {
       ca <- sort(vapply(a, canon, character(1)))
       cb <- sort(vapply(b, canon, character(1)))
       if (!identical(ca, cb)) {
-        for (item in setdiff(cb, ca)) add("extra_in_pystac", path, jsonlite::fromJSON(item, simplifyVector = FALSE))
-        for (item in setdiff(ca, cb)) add("missing_in_pystac", path, jsonlite::fromJSON(item, simplifyVector = FALSE))
+        for (item in setdiff(cb, ca)) {
+          add(
+            "extra_in_pystac",
+            path,
+            jsonlite::fromJSON(item, simplifyVector = FALSE)
+          )
+        }
+        for (item in setdiff(ca, cb)) {
+          add(
+            "missing_in_pystac",
+            path,
+            jsonlite::fromJSON(item, simplifyVector = FALSE)
+          )
+        }
       }
       return(res)
     }
-    if (length(a) != length(b)) add("length", path, list(length(a), length(b)))
+    if (length(a) != length(b)) {
+      add("length", path, list(length(a), length(b)))
+    }
     for (i in seq_len(min(length(a), length(b)))) {
-      res <- c(res, diff_json(a[[i]], b[[i]], paste0(path, "[", i, "]"), ignore))
+      res <- c(
+        res,
+        diff_json(a[[i]], b[[i]], paste0(path, "[", i, "]"), ignore)
+      )
     }
     if (length(a) == length(b) && length(a) > 0) {
       ca <- sort(vapply(a, canon, character(1)))
       cb <- sort(vapply(b, canon, character(1)))
-      if (!identical(ca, cb) && identical(sort(ca), sort(cb))) add("reordered_only", path, NULL)
+      if (!identical(ca, cb) && identical(sort(ca), sort(cb))) {
+        add("reordered_only", path, NULL)
+      }
     }
   } else {
     if (!num_eq(a, b)) add("value", path, list(a, b))
@@ -1181,8 +1771,14 @@ diff_json <- function(a, b, path = "", ignore = character()) {
 }
 
 # ---- compare ----------------------------------------------------------------------
-r_res <- jsonlite::fromJSON(file.path(OUT_DIR, "r_results.json"), simplifyVector = FALSE)
-p_res <- jsonlite::fromJSON(file.path(OUT_DIR, "py_results.json"), simplifyVector = FALSE)
+r_res <- jsonlite::fromJSON(
+  file.path(OUT_DIR, "r_results.json"),
+  simplifyVector = FALSE
+)
+p_res <- jsonlite::fromJSON(
+  file.path(OUT_DIR, "py_results.json"),
+  simplifyVector = FALSE
+)
 R <- r_res$results
 P <- p_res$results
 
@@ -1218,30 +1814,62 @@ for (name in all_names) {
   rv <- R[[name]]
   pv <- P[[name]]
   if (is.null(rv)) {
-    rows[[name]] <- list(status = "PY-ONLY",
-                         summary = if (grepl("_native$", name)) NATIVE_NOTE else "scenario only in pystac harness",
-                         diffs = list(), r = NULL, py = NULL)
+    rows[[name]] <- list(
+      status = "PY-ONLY",
+      summary = if (grepl("_native$", name)) {
+        NATIVE_NOTE
+      } else {
+        "scenario only in pystac harness"
+      },
+      diffs = list(),
+      r = NULL,
+      py = NULL
+    )
     next
   }
   if (is.null(pv)) {
-    rows[[name]] <- list(status = "R-ONLY", summary = "scenario only in R harness",
-                         diffs = list(), r = rv$value, py = NULL)
+    rows[[name]] <- list(
+      status = "R-ONLY",
+      summary = "scenario only in R harness",
+      diffs = list(),
+      r = rv$value,
+      py = NULL
+    )
     next
   }
   if (!isTRUE(rv$ok) && !isTRUE(pv$ok)) {
-    rows[[name]] <- list(status = "BOTH-ERROR",
-                         summary = paste0("R: ", rv$value$`__error__`, " | pystac: ", pv$value$`__error__`),
-                         diffs = list(), r = rv$value, py = pv$value)
+    rows[[name]] <- list(
+      status = "BOTH-ERROR",
+      summary = paste0(
+        "R: ",
+        rv$value$`__error__`,
+        " | pystac: ",
+        pv$value$`__error__`
+      ),
+      diffs = list(),
+      r = rv$value,
+      py = pv$value
+    )
     next
   }
   if (!isTRUE(rv$ok)) {
-    rows[[name]] <- list(status = "ERROR-R", summary = rv$value$`__error__`, diffs = list(),
-                         r = rv$value, py = pv$value)
+    rows[[name]] <- list(
+      status = "ERROR-R",
+      summary = rv$value$`__error__`,
+      diffs = list(),
+      r = rv$value,
+      py = pv$value
+    )
     next
   }
   if (!isTRUE(pv$ok)) {
-    rows[[name]] <- list(status = "ERROR-PY", summary = pv$value$`__error__`, diffs = list(),
-                         r = rv$value, py = pv$value)
+    rows[[name]] <- list(
+      status = "ERROR-PY",
+      summary = pv$value$`__error__`,
+      diffs = list(),
+      r = rv$value,
+      py = pv$value
+    )
     next
   }
   a <- mask_strings(rv$value)
@@ -1250,51 +1878,115 @@ for (name in all_names) {
     av <- a$valid
     bv <- b$valid
     if (identical(av, bv)) {
-      rows[[name]] <- list(status = paste0("MATCH (valid=", av, ")"),
-                           summary = sprintf("error counts R=%d pystac=%d (messages differ by design)",
-                                             length(a$errors %||% list()), length(b$errors %||% list())),
-                           diffs = list(), r = a, py = b)
+      rows[[name]] <- list(
+        status = paste0("MATCH (valid=", av, ")"),
+        summary = sprintf(
+          "error counts R=%d pystac=%d (messages differ by design)",
+          length(a$errors %||% list()),
+          length(b$errors %||% list())
+        ),
+        diffs = list(),
+        r = a,
+        py = b
+      )
     } else {
-      rows[[name]] <- list(status = "DIFF",
-                           summary = sprintf("valid: R=%s pystac=%s; R errors=%s; pystac errors=%s",
-                                             av, bv,
-                                             paste(unlist(a$errors), collapse = " | "),
-                                             paste(unlist(b$errors), collapse = " | ")),
-                           diffs = list(), r = a, py = b)
+      rows[[name]] <- list(
+        status = "DIFF",
+        summary = sprintf(
+          "valid: R=%s pystac=%s; R errors=%s; pystac errors=%s",
+          av,
+          bv,
+          paste(unlist(a$errors), collapse = " | "),
+          paste(unlist(b$errors), collapse = " | ")
+        ),
+        diffs = list(),
+        r = a,
+        py = b
+      )
     }
     next
   }
   ig <- IGNORE[name]
   d <- diff_json(a, b, ignore = if (is.null(ig[[1]])) character() else ig[[1]])
   if (length(d) == 0) {
-    rows[[name]] <- list(status = "MATCH", summary = "", diffs = d, r = a, py = b)
+    rows[[name]] <- list(
+      status = "MATCH",
+      summary = "",
+      diffs = d,
+      r = a,
+      py = b
+    )
   } else {
-    minor <- all(vapply(d, function(x) {
-      (x$kind %in% c("extra_in_pystac", "reordered_only")) &&
-        (x$kind == "reordered_only" ||
-         (grepl("stac_extensions$", x$path) && length(x$value) == 0))
-    }, logical(1)))
+    minor <- all(vapply(
+      d,
+      function(x) {
+        (x$kind %in% c("extra_in_pystac", "reordered_only")) &&
+          (x$kind == "reordered_only" ||
+            (grepl("stac_extensions$", x$path) && length(x$value) == 0))
+      },
+      logical(1)
+    ))
     real <- Filter(function(x) x$kind != "reordered_only", d)
     reordered <- Filter(function(x) x$kind == "reordered_only", d)
-    summary <- paste(vapply(real[seq_len(min(6, length(real)))], function(x) {
-      sprintf("%s %s %s", x$kind, x$path,
-              if (is.null(x$value)) "" else substr(jsonlite::toJSON(x$value, auto_unbox = TRUE, null = "null"), 1, 80))
-    }, character(1)), collapse = "; ")
-    if (length(real) > 6) summary <- paste0(summary, sprintf("; ... (%d more)", length(real) - 6))
+    summary <- paste(
+      vapply(
+        real[seq_len(min(6, length(real)))],
+        function(x) {
+          sprintf(
+            "%s %s %s",
+            x$kind,
+            x$path,
+            if (is.null(x$value)) {
+              ""
+            } else {
+              substr(
+                jsonlite::toJSON(x$value, auto_unbox = TRUE, null = "null"),
+                1,
+                80
+              )
+            }
+          )
+        },
+        character(1)
+      ),
+      collapse = "; "
+    )
+    if (length(real) > 6) {
+      summary <- paste0(summary, sprintf("; ... (%d more)", length(real) - 6))
+    }
     if (length(reordered) > 0) {
-      summary <- paste0(summary, " [arrays reordered only: ",
-                        paste(vapply(reordered, `[[`, character(1), "path"), collapse = ", "), "]")
+      summary <- paste0(
+        summary,
+        " [arrays reordered only: ",
+        paste(vapply(reordered, `[[`, character(1), "path"), collapse = ", "),
+        "]"
+      )
     }
     note <- ANNOTATIONS[name]
-    if (!is.na(note) && nzchar(note)) summary <- paste0(summary, " — NOTE: ", note)
-    rows[[name]] <- list(status = if (minor) "MATCH*" else "DIFF", summary = summary,
-                         diffs = d, r = a, py = b)
+    if (!is.na(note) && nzchar(note)) {
+      summary <- paste0(summary, " — NOTE: ", note)
+    }
+    rows[[name]] <- list(
+      status = if (minor) "MATCH*" else "DIFF",
+      summary = summary,
+      diffs = d,
+      r = a,
+      py = b
+    )
   }
 }
 
 # ---- report -----------------------------------------------------------------------
-status_rank <- c("MATCH" = 0, "MATCH*" = 1, "DIFF" = 2, "ERROR-R" = 3, "ERROR-PY" = 3,
-                 "BOTH-ERROR" = 4, "R-ONLY" = 5, "PY-ONLY" = 5)
+status_rank <- c(
+  "MATCH" = 0,
+  "MATCH*" = 1,
+  "DIFF" = 2,
+  "ERROR-R" = 3,
+  "ERROR-PY" = 3,
+  "BOTH-ERROR" = 4,
+  "R-ONLY" = 5,
+  "PY-ONLY" = 5
+)
 rank_of <- function(s) {
   base <- strsplit(s, " ", fixed = TRUE)[[1]][1]
   r <- status_rank[base]
@@ -1303,20 +1995,37 @@ rank_of <- function(s) {
 ord <- order(vapply(names(rows), rank_of, numeric(1)), names(rows))
 rows <- rows[ord]
 
-n_match <- sum(vapply(rows, function(x) startsWith(x$status, "MATCH"), logical(1)))
+n_match <- sum(vapply(
+  rows,
+  function(x) startsWith(x$status, "MATCH"),
+  logical(1)
+))
 n_diff <- sum(vapply(rows, function(x) x$status == "DIFF", logical(1)))
 n_err <- sum(vapply(rows, function(x) grepl("ERROR", x$status), logical(1)))
 
 lines <- c(
   "# stacbuildr vs pystac — JSON output comparison",
   "",
-  sprintf("- R: %s, stacbuildr %s, jsonlite %s", r_res$meta$r_version,
-          r_res$meta$stacbuildr_version, r_res$meta$jsonlite),
-  sprintf("- Python: pystac %s (STAC %s)", p_res$meta$pystac_version, p_res$meta$stac_version),
+  sprintf(
+    "- R: %s, stacbuildr %s, jsonlite %s",
+    r_res$meta$r_version,
+    r_res$meta$stacbuildr_version,
+    r_res$meta$jsonlite
+  ),
+  sprintf(
+    "- Python: pystac %s (STAC %s)",
+    p_res$meta$pystac_version,
+    p_res$meta$stac_version
+  ),
   "- Object key order ignored; link arrays compared as sets; numbers at 1e-9 relative tolerance; local paths masked to <DIR>.",
   "",
-  sprintf("**Summary: %d scenarios — %d match, %d differ, %d error/skip**",
-          length(rows), n_match, n_diff, n_err),
+  sprintf(
+    "**Summary: %d scenarios — %d match, %d differ, %d error/skip**",
+    length(rows),
+    n_match,
+    n_diff,
+    n_err
+  ),
   "",
   "| # | scenario (function) | status | differences |",
   "|---|---|---|---|"
@@ -1325,22 +2034,41 @@ for (i in seq_along(rows)) {
   name <- names(rows)[i]
   x <- rows[[i]]
   summ <- gsub("|", "\\|", gsub("\n", " ", x$summary), fixed = TRUE)
-  lines <- c(lines, sprintf("| %d | `%s` | %s | %s |", i, name, x$status, substr(summ, 1, 400)))
+  lines <- c(
+    lines,
+    sprintf("| %d | `%s` | %s | %s |", i, name, x$status, substr(summ, 1, 400))
+  )
 }
 lines <- c(lines, "", "## Difference details")
 for (name in names(rows)) {
   x <- rows[[name]]
   if (x$status %in% c("DIFF", "ERROR-R", "ERROR-PY", "BOTH-ERROR")) {
     lines <- c(lines, "", sprintf("### `%s` — %s", name, x$status))
-    if (name %in% names(NOTES)) lines <- c(lines, paste("Note:", NOTES[name]))
-    if (nzchar(x$summary)) lines <- c(lines, x$summary)
+    if (name %in% names(NOTES)) {
+      lines <- c(lines, paste("Note:", NOTES[name]))
+    }
+    if (nzchar(x$summary)) {
+      lines <- c(lines, x$summary)
+    }
     if (length(x$diffs) > 0) {
       dd <- lapply(x$diffs[seq_len(min(12, length(x$diffs)))], function(d) {
-        list(kind = d$kind, path = d$path,
-             value = if (is.list(d$value)) d$value else list(d$value))
+        list(
+          kind = d$kind,
+          path = d$path,
+          value = if (is.list(d$value)) d$value else list(d$value)
+        )
       })
-      js <- substr(jsonlite::toJSON(dd, auto_unbox = TRUE, pretty = TRUE, null = "null", digits = I(15)),
-                   1, 3000)
+      js <- substr(
+        jsonlite::toJSON(
+          dd,
+          auto_unbox = TRUE,
+          pretty = TRUE,
+          null = "null",
+          digits = I(15)
+        ),
+        1,
+        3000
+      )
       lines <- c(lines, "```json", js, "```")
     }
   }
@@ -1350,19 +2078,47 @@ writeLines(lines, file.path(OUT_DIR, "report.md"))
 # machine-readable diffs
 diffs_out <- lapply(names(rows), function(name) {
   x <- rows[[name]]
-  list(status = x$status, summary = x$summary,
-       diffs = lapply(x$diffs, function(d) list(kind = d$kind, path = d$path,
-                                                value = if (is.list(d$value)) d$value else list(d$value))),
-       r = x$r, py = x$py)
+  list(
+    status = x$status,
+    summary = x$summary,
+    diffs = lapply(x$diffs, function(d) {
+      list(
+        kind = d$kind,
+        path = d$path,
+        value = if (is.list(d$value)) d$value else list(d$value)
+      )
+    }),
+    r = x$r,
+    py = x$py
+  )
 })
 names(diffs_out) <- names(rows)
-writeLines(jsonlite::toJSON(diffs_out, auto_unbox = TRUE, pretty = TRUE, null = "null", digits = I(15)),
-           file.path(OUT_DIR, "diffs.json"))
+writeLines(
+  jsonlite::toJSON(
+    diffs_out,
+    auto_unbox = TRUE,
+    pretty = TRUE,
+    null = "null",
+    digits = I(15)
+  ),
+  file.path(OUT_DIR, "diffs.json")
+)
 
 cat("\n")
 for (name in names(rows)) {
   cat(sprintf("%-45s %s\n", name, rows[[name]]$status))
 }
-cat(sprintf("\nSummary: %d scenarios — %d match, %d differ, %d error/skip\n",
-            length(rows), n_match, n_diff, n_err))
-cat("Wrote", file.path(OUT_DIR, "report.md"), "and", file.path(OUT_DIR, "diffs.json"), "\n")
+cat(sprintf(
+  "\nSummary: %d scenarios — %d match, %d differ, %d error/skip\n",
+  length(rows),
+  n_match,
+  n_diff,
+  n_err
+))
+cat(
+  "Wrote",
+  file.path(OUT_DIR, "report.md"),
+  "and",
+  file.path(OUT_DIR, "diffs.json"),
+  "\n"
+)

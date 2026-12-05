@@ -102,12 +102,20 @@ add_datacube_extension <- function(
   }
   if (!is.null(dimensions)) {
     dimensions <- validate_extension_objects(
-      dimensions, cube_dimension, "dimensions", "cube_dimension", named = TRUE
+      dimensions,
+      cube_dimension,
+      "dimensions",
+      "cube_dimension",
+      named = TRUE
     )
   }
   if (!is.null(variables)) {
     variables <- validate_extension_objects(
-      variables, cube_variable, "variables", "cube_variable", named = TRUE
+      variables,
+      cube_variable,
+      "variables",
+      "cube_variable",
+      named = TRUE
     )
   }
   if (!is.null(dimensions) && !is.null(variables)) {

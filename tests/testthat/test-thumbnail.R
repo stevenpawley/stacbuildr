@@ -51,34 +51,6 @@ test_that("thumbnail_from_terra errors when path is missing", {
   expect_error(thumbnail_from_terra(r, path = ""), "'path' is required")
 })
 
-test_that("preview_from_terra is a deprecated alias of thumbnail_from_terra", {
-  r <- terra::rast(tif)
-  path <- tempfile(fileext = ".png")
-  on.exit(unlink(path))
-
-  expect_warning(
-    asset <- preview_from_terra(r, path = path, title = "Preview"),
-    "deprecated"
-  )
-
-  # Same behaviour as the new name: file written, asset fields set
-  expect_true(file.exists(path))
-  expect_equal(asset$type, "image/png")
-  expect_equal(asset$roles, "thumbnail")
-  expect_equal(asset$title, "Preview")
-  expect_equal(asset$href, gsub("\\\\", "/", normalizePath(path)))
-
-  # Argument errors still surface through the alias (after the warning)
-  expect_error(
-    suppressWarnings(preview_from_terra(r, path = "")),
-    "'path' is required"
-  )
-  expect_error(
-    suppressWarnings(preview_from_terra(list(), path = path)),
-    "must be a SpatRaster object"
-  )
-})
-
 test_that("thumbnail_from_sf returns a valid thumbnail asset", {
   nc <- sf::st_read(sf_file, quiet = TRUE)
   path <- tempfile(fileext = ".png")

@@ -98,8 +98,10 @@ validate_extension_subobject <- function(x, constructor, what) {
   }
 
   nms <- names(x)
-  if (length(x) > 0L &&
-      (is.null(nms) || anyNA(nms) || any(!nzchar(nms)) || anyDuplicated(nms))) {
+  if (
+    length(x) > 0L &&
+      (is.null(nms) || anyNA(nms) || any(!nzchar(nms)) || anyDuplicated(nms))
+  ) {
     cli::cli_abort("A {what} object must have unique, non-empty field names.")
   }
 
@@ -113,7 +115,10 @@ validate_extension_subobject <- function(x, constructor, what) {
   args <- x[intersect(nms, known)]
   array_fields <- extension_vector_fields(constructor)
   for (field in intersect(names(args), names(array_fields))) {
-    args[field] <- list(stac_array_to_vector(args[[field]], array_fields[[field]]))
+    args[field] <- list(stac_array_to_vector(
+      args[[field]],
+      array_fields[[field]]
+    ))
   }
   normalized <- do.call(constructor, args)
   for (field in names(args)) {
@@ -122,7 +127,9 @@ validate_extension_subobject <- function(x, constructor, what) {
     } else if (is.null(x[[field]])) {
       x[field] <- NULL
     } else {
-      cli::cli_abort("Field {.field {field}} is not valid for this {what} object.")
+      cli::cli_abort(
+        "Field {.field {field}} is not valid for this {what} object."
+      )
     }
   }
   if (identical(constructor, cube_variable) && !"dimensions" %in% nms) {

@@ -103,7 +103,10 @@ test_that("write_stac detects output aliases through existing symlinks", {
   path <- withr::local_tempdir()
   original <- file.path(path, "original")
   dir.create(original)
-  skip_if_not(suppressWarnings(file.symlink(original, file.path(path, "alias"))))
+  skip_if_not(suppressWarnings(file.symlink(
+    original,
+    file.path(path, "alias")
+  )))
 
   err <- tryCatch(write_stac(root, path, overwrite = TRUE), error = identity)
   expect_s3_class(err, "stac_write_path_collision")

@@ -133,7 +133,10 @@ test_that("get_items with resolve = TRUE returns items after round-trip", {
   write_stac(tree$catalog, dir)
 
   collection_path <- file.path(dir, "elevation")
-  collection <- read_stac(file.path(collection_path, "collection.json"), recursive = FALSE)
+  collection <- read_stac(
+    file.path(collection_path, "collection.json"),
+    recursive = FALSE
+  )
   items <- get_items(collection, resolve = TRUE, base_path = collection_path)
 
   expect_type(items, "list")
@@ -151,7 +154,10 @@ test_that("resolved item contains the expected asset after round-trip", {
   write_stac(tree$catalog, dir)
 
   collection_path <- file.path(dir, "elevation")
-  collection <- read_stac(file.path(collection_path, "collection.json"), recursive = FALSE)
+  collection <- read_stac(
+    file.path(collection_path, "collection.json"),
+    recursive = FALSE
+  )
   items <- get_items(collection, resolve = TRUE, base_path = collection_path)
 
   expect_true("dem" %in% names(items[[1]]$assets))
@@ -178,6 +184,9 @@ test_that("get_items returns NULL without resolve after round-trip", {
   write_stac(tree$catalog, dir)
 
   collection_path <- file.path(dir, "elevation")
-  collection <- read_stac(file.path(collection_path, "collection.json"), recursive = FALSE)
+  collection <- read_stac(
+    file.path(collection_path, "collection.json"),
+    recursive = FALSE
+  )
   expect_null(get_items(collection))
 })

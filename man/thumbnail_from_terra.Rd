@@ -2,7 +2,6 @@
 % Please edit documentation in R/thumbnail.R
 \name{thumbnail_from_terra}
 \alias{thumbnail_from_terra}
-\alias{preview_from_terra}
 \title{Generate a Thumbnail PNG from a Terra SpatRaster Object}
 \usage{
 thumbnail_from_terra(
@@ -14,7 +13,6 @@ thumbnail_from_terra(
   ...
 )
 
-preview_from_terra(...)
 }
 \arguments{
 \item{terra_obj}{A \code{SpatRaster} object (from the \code{terra} package).}
@@ -38,8 +36,6 @@ Renders a \code{SpatRaster} object to a PNG image and returns a STAC asset
 pointing to it. Multi-band rasters with 3 or more bands are rendered as an
 RGB composite using the first three bands; single-band rasters are rendered
 as greyscale.
-
-\code{preview_from_terra()} is a deprecated alias for this function.
 }
 \examples{
 \dontrun{

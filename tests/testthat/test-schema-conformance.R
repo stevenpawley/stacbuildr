@@ -137,7 +137,10 @@ test_that("STAC 1.1 item bands require a core bands field on an asset", {
   item$assets$data$extra_fields$bands <- list()
   json <- stac_to_json(item)
   expect_match(json, '"bands":\\[\\]', all = FALSE)
-  expect_identical(validate_stac_schema(item, validate_extensions = FALSE)$valid, TRUE)
+  expect_identical(
+    validate_stac_schema(item, validate_extensions = FALSE)$valid,
+    TRUE
+  )
 })
 
 test_that("the schema permits an empty band object but the spec does not", {
@@ -163,7 +166,13 @@ test_that("the schema permits an empty band object but the spec does not", {
     )
     result <- validate_stac(item)
     expect_identical(result$valid, FALSE, info = location)
-    expect_match(result$errors, "bands", ignore.case = TRUE, all = FALSE, info = location)
+    expect_match(
+      result$errors,
+      "bands",
+      ignore.case = TRUE,
+      all = FALSE,
+      info = location
+    )
   }
 })
 
@@ -412,12 +421,17 @@ test_that("schema validation rejects structurally invalid items", {
     result <- validate_stac_schema(object)
     expect_false(
       result$valid,
-      info = paste0("unexpectedly valid; errors: ", paste(result$errors, collapse = "; "))
+      info = paste0(
+        "unexpectedly valid; errors: ",
+        paste(result$errors, collapse = "; ")
+      )
     )
     expect_true(
       any(grepl(pattern, result$errors)),
       info = paste0(
-        "no error matching /", pattern, "/ in: ",
+        "no error matching /",
+        pattern,
+        "/ in: ",
         paste(result$errors, collapse = "; ")
       )
     )
@@ -493,12 +507,14 @@ test_that("Raster v1.1 rejects invalid nodata, data types, and histograms", {
   invalid <- list(
     nodata = list(nodata = "NaN"),
     data_type = list(data_type = "not-a-type"),
-    `histogram/buckets` = list(histogram = list(
-      count = 2,
-      min = 0,
-      max = 2,
-      buckets = c(1L, 2L)
-    ))
+    `histogram/buckets` = list(
+      histogram = list(
+        count = 2,
+        min = 0,
+        max = 2,
+        buckets = c(1L, 2L)
+      )
+    )
   )
   item <- test_item(stac_extensions = raster_v11_schema)
   for (path in names(invalid)) {

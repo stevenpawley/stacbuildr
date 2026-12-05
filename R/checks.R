@@ -45,7 +45,6 @@ check_character_vector <- function(
 }
 
 
-
 # Core STAC bounding-box rules --------------------------------------------
 
 # The bbox rules shared by every constructor and the offline validator. A STAC
@@ -164,9 +163,15 @@ is_stac_datetime <- function(x) {
   hour <- as.integer(m[5])
   minute <- as.integer(m[6])
   second <- as.integer(m[7])
-  if (month < 1L || month > 12L) return(FALSE)
-  if (day < 1L || day > 31L) return(FALSE)
-  if (hour > 23L || minute > 59L || second > 60L) return(FALSE)
+  if (month < 1L || month > 12L) {
+    return(FALSE)
+  }
+  if (day < 1L || day > 31L) {
+    return(FALSE)
+  }
+  if (hour > 23L || minute > 59L || second > 60L) {
+    return(FALSE)
+  }
   # Roundtrip through POSIXct catches impossible dates such as Feb 30.
   # A leap second (60) would roll over, so clamp it for the roundtrip.
   # as.POSIXct() errors (rather than returning NA) on out-of-range components.
@@ -279,7 +284,8 @@ posixct_to_rfc3339 <- function(x) {
   has_frac <- frac6 > 0
   if (any(has_frac)) {
     fstr <- sub(
-      "0+$", "",
+      "0+$",
+      "",
       formatC(frac6[has_frac], width = 6L, flag = "0", format = "d")
     )
     out[has_frac] <- paste0(sub("Z$", "", out[has_frac]), ".", fstr, "Z")
