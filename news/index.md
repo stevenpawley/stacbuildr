@@ -4,6 +4,13 @@
 
 ### Breaking changes
 
+- The deprecated `preview_from_terra()` alias has been removed; use
+  [`thumbnail_from_terra()`](https://stevenpawley.github.io/stacbuildr/reference/thumbnail_from_terra.md)
+  instead.
+
+- The `.onLoad()` package hook has been removed; the package no longer
+  runs load-time initialisation.
+
 - Nested extension constructors such as
   [`eo_band()`](https://stevenpawley.github.io/stacbuildr/reference/eo_band.md),
   [`raster_band()`](https://stevenpawley.github.io/stacbuildr/reference/raster_band.md),
@@ -316,13 +323,6 @@ commits.
   and
   [`thumbnail_from_sf()`](https://stevenpawley.github.io/stacbuildr/reference/thumbnail_from_sf.md)
   from vector data.
-
-- [`preview_from_terra()`](https://stevenpawley.github.io/stacbuildr/reference/thumbnail_from_terra.md)
-  was renamed to
-  [`thumbnail_from_terra()`](https://stevenpawley.github.io/stacbuildr/reference/thumbnail_from_terra.md),
-  to match
-  [`thumbnail_from_sf()`](https://stevenpawley.github.io/stacbuildr/reference/thumbnail_from_sf.md).
-  The old name still works but raises a deprecation warning.
 
 ### Writing and validation
 

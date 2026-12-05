@@ -72,15 +72,14 @@ Helper constructors for Collection fields.
 
 ## terra Integration
 
-Create STAC Items and preview/thumbnails directly from `terra` raster
-objects, and extract band metadata.
+Create STAC Items and thumbnails directly from `terra` raster objects,
+and extract band metadata.
 
 - [`item_from_terra()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_terra.md)
   : Create a STAC Item from a Terra SpatRaster Object
 - [`bands_from_terra()`](https://stevenpawley.github.io/stacbuildr/reference/bands_from_terra.md)
   : Extract Raster Band Metadata from a Terra SpatRaster
 - [`thumbnail_from_terra()`](https://stevenpawley.github.io/stacbuildr/reference/thumbnail_from_terra.md)
-  [`preview_from_terra()`](https://stevenpawley.github.io/stacbuildr/reference/thumbnail_from_terra.md)
   : Generate a Thumbnail PNG from a Terra SpatRaster Object
 
 ## sf Integration

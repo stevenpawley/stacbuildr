@@ -5,8 +5,6 @@ pointing to it. Multi-band rasters with 3 or more bands are rendered as
 an RGB composite using the first three bands; single-band rasters are
 rendered as greyscale.
 
-`preview_from_terra()` is a deprecated alias for this function.
-
 ## Usage
 
 ``` r
@@ -18,8 +16,6 @@ thumbnail_from_terra(
   title = NULL,
   ...
 )
-
-preview_from_terra(...)
 ```
 
 ## Arguments
