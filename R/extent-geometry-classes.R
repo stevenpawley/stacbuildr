@@ -1,6 +1,6 @@
 # Extent class combining spatial and temporal. Built only through stac_extent(),
 # which validates both halves, so the constructor only guards against misuse.
-Extent <- function(spatial = NULL, temporal = NULL) {
+Extent <- function(spatial = NULL, temporal = NULL) { # nolint object_name_linter
   object <- list(spatial = spatial, temporal = temporal)
   if (!is.list(object[["spatial"]]) || is.null(object[["spatial"]][["bbox"]])) {
     cli::cli_abort("spatial must be a list with a 'bbox' element.")

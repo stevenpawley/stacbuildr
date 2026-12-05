@@ -978,8 +978,7 @@ validate_geometry <- function(geometry) {
     ))
   }
 
-  return(switch(
-    geometry$type,
+  return(switch(geometry$type,
     Point = validate_point_coords(geometry$coordinates),
     LineString = validate_linestring_coords(geometry$coordinates),
     Polygon = validate_polygon_coords(geometry$coordinates),
@@ -1173,7 +1172,7 @@ validate_multipoint_coords <- function(coords) {
   return(errors)
 }
 
-validate_multilinestring_coords <- function(coords) {
+validate_multilinestring_coords <- function(coords) { # nolint object_length_linter
   errors <- character()
   if (!is.list(coords)) {
     return(
@@ -1332,8 +1331,7 @@ geometry_positions <- function(geometry) {
     ))
   }
   coords <- geometry$coordinates
-  switch(
-    type,
+  switch(type,
     Point = list(coords),
     LineString = coords,
     MultiPoint = coords,
@@ -1379,8 +1377,8 @@ validate_bbox_covers_geometry <- function(bbox, geometry) {
     lat_ok <- ll[2] >= south && ll[2] <= north
     elev_ok <- !has_elevation ||
       (is.na(position_elevation(pos)) ||
-        (position_elevation(pos) >= bbox[3] &&
-          position_elevation(pos) <= bbox[6]))
+         (position_elevation(pos) >= bbox[3] &&
+            position_elevation(pos) <= bbox[6]))
     if (!lon_ok || !lat_ok || !elev_ok) {
       return(glue::glue(
         "Field 'bbox' does not contain the geometry: position ",
@@ -1571,7 +1569,7 @@ stac_core_schema_url <- function(stac_object, stac_version) {
 # other constraint in the schema is unaffected.
 #
 # @keywords internal
-suppress_unknown_format_warnings <- function(expr) {
+suppress_unknown_format_warnings <- function(expr) { # nolint object_length_linter
   return(withCallingHandlers(
     expr,
     warning = function(w) {

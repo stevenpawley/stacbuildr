@@ -230,7 +230,7 @@ stac_collection <- function(
   links = list(),
   summaries = NULL,
   assets = NULL,
-  conformsTo = NULL,
+  conformsTo = NULL, # nolint object_name_linter
   ...
 ) {
   # Basic argument checks
@@ -958,7 +958,11 @@ add_item_assets <- function(collection) {
       for (name in c("eo", "raster")) {
         uri <- item_asset_extension_uri(item, item_asset, key, name)
         if (!is.null(uri)) {
-          collection <- declare_stac_extension_uri(collection, name, uri)
+          collection <- declare_stac_extension_uri( # nolint object_usage_linter
+            collection,
+            name,
+            uri
+          ) # nolint object_usage_linter
         }
       }
       item_assets[[key]] <- item_asset
@@ -991,7 +995,9 @@ item_asset_extension_uri <- function(item, item_asset, key, name) {
     return(NULL)
   }
 
-  uris <- unique(stac_extension_uris(item$stac_extensions, name))
+  uris <- unique(
+    stac_extension_uris(item$stac_extensions, name) # nolint object_usage_linter
+  ) # nolint object_usage_linter
   if (length(uris) > 1L) {
     cli::cli_abort(c(
       "Source item {.val {item$id}} has conflicting {name} declarations: {.val {uris}}.",
@@ -1002,8 +1008,7 @@ item_asset_extension_uri <- function(item, item_asset, key, name) {
   # Respect an explicit source version. Only infer v1.1 for its known asset
   # fields; v2 moves band extension fields into the asset or core `bands`.
   v1_uri <- extension_schema_uri(name, stac_extension_entry(name)$version)
-  v1_fields <- switch(
-    name,
+  v1_fields <- switch(name,
     eo = c("eo:bands", "eo:cloud_cover", "eo:snow_cover"),
     raster = "raster:bands"
   )

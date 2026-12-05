@@ -146,7 +146,7 @@ stac_catalog <- function(
   stac_version = "1.1.0",
   type = "Catalog",
   stac_extensions = NULL,
-  conformsTo = NULL,
+  conformsTo = NULL, # nolint object_name_linter
   links = list(),
   ...
 ) {

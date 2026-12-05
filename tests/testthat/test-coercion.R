@@ -1,6 +1,5 @@
 demo_item <- function(id = "s01", i = 1, cloud = 7.5, geometry = "polygon") {
-  geom <- switch(
-    geometry,
+  geom <- switch(geometry,
     polygon = list(
       type = "Polygon",
       coordinates = list(list(

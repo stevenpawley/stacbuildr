@@ -1,10 +1,10 @@
 skip_if_no_lidr <- function() {
-  skip_if_not_installed("lidR")
+  skip_if_not_installed("lidR") # nolint object_usage_linter
 }
 
 lidr_test_file <- function() {
   f <- system.file("extdata", "Megaplot.laz", package = "lidR")
-  skip_if(f == "", "lidR example data not available")
+  skip_if(f == "", "lidR example data not available") # nolint object_usage_linter
   f
 }
 

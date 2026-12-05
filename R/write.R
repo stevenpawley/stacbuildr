@@ -4,13 +4,14 @@
 #' Writes a Catalog and its attached child Catalogs, Collections, and Items as a
 #' directory tree of STAC JSON files.
 #'
-#' @param catalog A STAC Catalog or Collection object created with `stac_catalog()`
-#'   or `stac_collection()`.
-#' @param path (character, required) Root directory path where the catalog should
-#'   be written. Will be created if it doesn't exist.
+#' @param catalog A STAC Catalog or Collection object created with
+#'   `stac_catalog()` or `stac_collection()`.
+#' @param path (character, required) Root directory path where the catalog
+#'   should be written. Will be created if it doesn't exist.
 #' @param catalog_type (character, optional) Link layout:
-#'   - `"self-contained"` uses relative links without `self` links. This makes the
-#'     catalog portable because `self` has to refer to an absolute file path;
+#'   - `"self-contained"` uses relative links without `self` links. This makes
+#'     the catalog portable because `self` has to refer to an absolute file
+#'     path;
 #'   - `"relative"`  adds an absolute `self` link to the root. Identical to
 #'     `"self-contained"` except the root catalog gets one absolute `self` link
 #'     built from the `base_url`;
@@ -33,17 +34,17 @@
 #' links are regenerated for `catalog_type` and the output layout, so custom
 #' child or Item hrefs already in the catalog are not preserved.
 #'
-#' `write_stac()` writes JSON only; it does not copy or move asset files. Relative
-#' asset hrefs are interpreted relative to the new Item location and may no
-#' longer point to the original assets when a loaded tree is rewritten. Adjust
-#' the hrefs or arrange the asset files for the new layout before writing. See
-#' `vignette("stac-catalog")` for the complete writing model, directory layout,
-#' asset handling, and catalog-type comparison.
+#' `write_stac()` writes JSON only; it does not copy or move asset files.
+#' Relative asset hrefs are interpreted relative to the new Item location and
+#' may no longer point to the original assets when a loaded tree is rewritten.
+#' Adjust the hrefs or arrange the asset files for the new layout before
+#' writing. See `vignette("stac-catalog")` for the complete writing model,
+#' directory layout, asset handling, and catalog-type comparison.
 #'
 #' @return Invisibly returns the path where the catalog was written.
 #'
 #' @references
-#' STAC best practices, [Use of links](https://github.com/radiantearth/stac-spec/blob/v1.1.0/best-practices.md#use-of-links),
+#' STAC best practices, [Use of links](https://github.com/radiantearth/stac-spec/blob/v1.1.0/best-practices.md#use-of-links), # nolint
 #' which defines the self-contained, relative published and absolute published
 #' layouts. See <https://stacspec.org/> for the specification as a whole.
 #'
@@ -89,14 +90,23 @@ write_stac <- function(
 
   if (catalog_type %in% c("absolute", "relative") && is.null(base_url)) {
     detail <- if (catalog_type == "relative") {
-      "A relative catalog carries an absolute self link on its root, which needs the published location."
+      paste(
+        "A relative catalog carries an absolute self link on its root,",
+        "which needs the published location."
+      )
     } else {
       "An absolute catalog builds every link from the published location."
     }
     cli::cli_abort(c(
-      "{.arg base_url} is required when {.arg catalog_type} is {.val {catalog_type}}.",
+      paste(
+        "{.arg base_url} is required when {.arg catalog_type}",
+        "is {.val {catalog_type}}."
+      ),
       i = detail,
-      `>` = "Use {.code catalog_type = \"self-contained\"} for a portable catalog with no published location."
+      `>` = paste(
+        "Use {.code catalog_type = \"self-contained\"}",
+        "for a portable catalog with no published location."
+      )
     ))
   }
 
@@ -119,7 +129,7 @@ write_stac <- function(
   )
 
   cli::cli_alert_success("STAC catalog written to {.file {path}}")
-  return(invisible(path))
+  invisible(path)
 }
 
 
@@ -133,7 +143,7 @@ stac_to_json <- function(x, pretty = FALSE) {
     x <- as.list(x)
   }
 
-  return(jsonlite::toJSON(
+  jsonlite::toJSON(
     x,
     auto_unbox = TRUE,
     pretty = pretty,
@@ -142,16 +152,16 @@ stac_to_json <- function(x, pretty = FALSE) {
     # shortest round-trip form (54.34, not 54.340000000000003) while small
     # values like 2.75e-5 keep full precision
     digits = I(15)
-  ))
+  )
 }
 
 
 #' Write a Single STAC Catalog or Collection File
 #'
 #' @description
-#' Writes a single STAC Catalog or Collection to a JSON file. Unlike `write_stac()`,
-#' this does not recursively write children or items, and does not include the
-#' stored child/item objects in the output (only the links).
+#' Writes a single STAC Catalog or Collection to a JSON file. Unlike
+#' `write_stac()`, this does not recursively write children or items, and does
+#' not include the stored child/item objects in the output (only the links).
 #'
 #' @param catalog A STAC Catalog or Collection object.
 #' @param file (character, required) Path to the output JSON file.
@@ -254,7 +264,7 @@ check_path_segment <- function(id, what) {
     ))
   }
 
-  return(invisible(id))
+  invisible(id)
 }
 
 
@@ -277,8 +287,8 @@ stac_item_filename <- function(id) {
 # and no JSON path can also serve as a directory.
 preflight_stac_output <- function(catalog, path, overwrite) {
   rlang::check_string(path, allow_empty = FALSE)
-  planned <- new.env(parent = emptyenv())
-  checked_dirs <- new.env(parent = emptyenv())
+  planned <- new.env(parent = emptyenv()) # nolint object_usage_linter
+  checked_dirs <- new.env(parent = emptyenv()) # nolint object_usage_linter
 
   collision <- function(path, detail) {
     cli::cli_abort(
@@ -310,39 +320,37 @@ preflight_stac_output <- function(catalog, path, overwrite) {
   check_dir <- function(dir) {
     resolved <- checked_dirs[[dir]]
     if (!is.null(resolved)) {
-      return(resolved)
-    }
-
-    if (dir.exists(dir)) {
-      resolved <- normalizePath(dir, winslash = "/", mustWork = TRUE)
+      resolved
     } else {
-      parent <- dirname(dir)
-      if (identical(parent, dir)) {
-        collision(dir, "The output directory is not available.")
-      }
-      # Resolve the existing ancestor even when the output directory is new.
-      segment <- basename(dir)
-      parent <- check_dir(parent)
-      resolved <- switch(
-        segment,
-        "." = parent,
-        ".." = dirname(parent),
-        file.path(parent, segment)
-      )
-      if (dir.exists(resolved)) {
-        resolved <- normalizePath(resolved, winslash = "/", mustWork = TRUE)
-      } else if (file.exists(resolved) || is_symlink(resolved)) {
-        collision(
-          dir,
-          "An existing file or broken link blocks a required directory."
+      if (dir.exists(dir)) {
+        resolved <- normalizePath(dir, winslash = "/", mustWork = TRUE)
+      } else {
+        parent <- dirname(dir)
+        if (identical(parent, dir)) {
+          collision(dir, "The output directory is not available.")
+        }
+        # Resolve the existing ancestor even when the output directory is new.
+        segment <- basename(dir)
+        parent <- check_dir(parent)
+        resolved <- switch(segment,
+          "." = parent,
+          ".." = dirname(parent),
+          file.path(parent, segment)
         )
+        if (dir.exists(resolved)) {
+          resolved <- normalizePath(resolved, winslash = "/", mustWork = TRUE)
+        } else if (file.exists(resolved) || is_symlink(resolved)) {
+          collision(
+            dir,
+            "An existing file or broken link blocks a required directory."
+          )
+        }
       }
+      claim(resolved, "directory")
+      checked_dirs[[dir]] <- resolved
+      checked_dirs[[resolved]] <- resolved
+      resolved
     }
-
-    claim(resolved, "directory")
-    checked_dirs[[dir]] <- resolved
-    checked_dirs[[resolved]] <- resolved
-    return(resolved)
   }
 
   check_file <- function(file) {
@@ -390,8 +398,9 @@ preflight_stac_output <- function(catalog, path, overwrite) {
 #' Recursively Write Catalog Structure
 #'
 #' @description
-#' Internal function to recursively write a catalog and all its children and items.
-#' Retrieves stored child and item objects and writes them to the appropriate locations.
+#' Internal function to recursively write a catalog and all its children and
+#' items. Retrieves stored child and item objects and writes them to the
+#' appropriate locations.
 #'
 #' @noRd
 write_catalog_recursive <- function(
@@ -423,7 +432,7 @@ write_catalog_recursive <- function(
       paste0("./", catalog_file)
     }
   } else if (catalog_type != "absolute") {
-    # for non-absolute catalog type, the children's href is ../ (repeated by depth)
+    # For non-absolute types, repeat ../ to reach the catalog root.
     root_href <- paste0(strrep("../", depth), root_file)
   }
 
@@ -442,7 +451,7 @@ write_catalog_recursive <- function(
   )
 
   # Recursion over children. For each attr(catalo, "stac_children") it creates
-  # path/child_id, derives a base_url, sets parent_href to the ../catalog.json (or absolute)
+  # Child paths derive base URLs and parent hrefs from the filesystem layout.
   stored_children <- attr(catalog, "stac_children")
   stored_items <- attr(catalog, "stac_items")
 
@@ -549,14 +558,15 @@ write_catalog_recursive <- function(
     overwrite = overwrite,
     pretty = pretty
   )
-  return(invisible(path))
+  invisible(path)
 }
 
 
 #' Update Catalog Links for Filesystem Structure
 #'
 #' @description
-#' Internal function to update links in a catalog to match the filesystem structure.
+#' Internal function to update links in a catalog to match the filesystem
+#' structure.
 #'
 #' @noRd
 update_catalog_links <- function(
@@ -612,15 +622,13 @@ update_catalog_links <- function(
     # were never attached (e.g. read back from disk) are kept as-is.
     catalog$links <- Filter(
       function(x) {
-        return(
-          !(x$rel == "child" &&
-            (x$href %in%
-              attached_hrefs ||
-              strsplit(sub("^[.]/", "", x$href), "/", fixed = TRUE)[[1]][[
-                1
-              ]] %in%
-                other_ids))
-        )
+        !(x$rel == "child" &&
+          (x$href %in%
+            attached_hrefs ||
+            strsplit(sub("^[.]/", "", x$href), "/", fixed = TRUE)[[1]][[
+              1
+            ]] %in%
+              other_ids))
       },
       catalog$links
     )
@@ -651,7 +659,7 @@ update_catalog_links <- function(
     attached_ids <- vapply(
       stored_items,
       function(x) {
-        return(x$id)
+        x$id
       },
       character(1)
     )
@@ -666,12 +674,10 @@ update_catalog_links <- function(
     # never attached (e.g. read back from disk) are kept as-is.
     catalog$links <- Filter(
       function(x) {
-        return(
-          !(x$rel == "item" &&
+        !(x$rel == "item" &&
             (x$href %in%
-              attached_hrefs ||
-              sub("\\.json$", "", basename(x$href)) %in% other_ids))
-        )
+               attached_hrefs ||
+               sub("\\.json$", "", basename(x$href)) %in% other_ids))
       },
       catalog$links
     )
@@ -692,7 +698,7 @@ update_catalog_links <- function(
       )
     }
   }
-  return(catalog)
+  catalog
 }
 
 
@@ -759,7 +765,7 @@ update_item_links <- function(
     )
   }
 
-  return(item)
+  item
 }
 
 
@@ -778,7 +784,7 @@ reconcile_item_collection <- function(item) {
   has_link <- any(vapply(
     item$links,
     function(link) {
-      return(identical(link$rel, "collection"))
+      identical(link$rel, "collection")
     },
     logical(1)
   ))
@@ -786,20 +792,38 @@ reconcile_item_collection <- function(item) {
 
   if (has_field && !has_link) {
     cli::cli_warn(c(
-      "Item {.val {item$id}} sets {.field collection} to {.val {item$collection}} but has no {.val collection} link.",
-      "i" = "The Item schema does not allow the field without the link, so it has been dropped from the output.",
-      ">" = "Keep the reference by adding the link: {.code add_link(item, \"collection\", href)}."
+      paste(
+        "Item {.val {item$id}} sets {.field collection}",
+        "to {.val {item$collection}} but has no {.val collection} link."
+      ),
+      i = paste(
+        "The Item schema does not allow the field without the link,",
+        "so it has been dropped from the output."
+      ),
+      `>` = paste(
+        "Keep the reference by adding the link:",
+        "{.code add_link(item, \"collection\", href)}."
+      )
     ))
     item$collection <- NULL
   } else if (has_link && !has_field) {
     cli::cli_warn(c(
-      "Item {.val {item$id}} has a {.val collection} link but no {.field collection} field.",
-      "i" = "The Item schema requires the field whenever the link is present, so the written item will not validate.",
-      ">" = "Set it with {.code stac_item(..., collection = <id>)}."
+      paste(
+        "Item {.val {item$id}} has a {.val collection} link",
+        "but no {.field collection} field."
+      ),
+      i = paste(
+        "The Item schema requires the field whenever the link is present,",
+        "so the written item will not validate."
+      ),
+      `>` = paste(
+        "Set it with",
+        "{.code stac_item(..., collection = <id>)}."
+      )
     ))
   }
 
-  return(item)
+  item
 }
 
 
@@ -821,33 +845,33 @@ make_relative_href <- function(target, from_dir) {
       grepl("://", target, fixed = TRUE) ||
       !is_absolute_local_path(target)
   ) {
-    return(target)
+    target
+  } else {
+    # normalizePath() returns backslashes on Windows; use forward slashes
+    # throughout so the segment split below works on every platform
+    target <- gsub("\\\\", "/", normalizePath(target, mustWork = FALSE))
+    from_dir <- gsub("\\\\", "/", normalizePath(from_dir, mustWork = FALSE))
+
+    # A relative path cannot cross roots (POSIX "/", a Windows drive letter,
+    # or a UNC server), so a target on a different root stays absolute
+    if (!identical(path_root(target), path_root(from_dir))) {
+      target
+    } else {
+      target_parts <- Filter(nchar, strsplit(target, "/")[[1]])
+      from_parts <- Filter(nchar, strsplit(from_dir, "/")[[1]])
+
+      n <- min(length(target_parts), length(from_parts))
+      common_len <- 0L
+      for (i in seq_len(n)) {
+        if (target_parts[i] == from_parts[i]) common_len <- i else break
+      }
+
+      up <- rep("..", length(from_parts) - common_len)
+      down <- tail(target_parts, length(target_parts) - common_len)
+      parts <- c(up, down)
+      if (length(parts) == 0) "." else paste(parts, collapse = "/")
+    }
   }
-
-  # normalizePath() returns backslashes on Windows; use forward slashes
-  # throughout so the segment split below works on every platform
-  target <- gsub("\\\\", "/", normalizePath(target, mustWork = FALSE))
-  from_dir <- gsub("\\\\", "/", normalizePath(from_dir, mustWork = FALSE))
-
-  # A relative path cannot cross roots (POSIX "/", a Windows drive letter, or
-  # a UNC server), so a target on a different root stays absolute
-  if (!identical(path_root(target), path_root(from_dir))) {
-    return(target)
-  }
-
-  target_parts <- Filter(nchar, strsplit(target, "/")[[1]])
-  from_parts <- Filter(nchar, strsplit(from_dir, "/")[[1]])
-
-  n <- min(length(target_parts), length(from_parts))
-  common_len <- 0L
-  for (i in seq_len(n)) {
-    if (target_parts[i] == from_parts[i]) common_len <- i else break
-  }
-
-  up <- rep("..", length(from_parts) - common_len)
-  down <- tail(target_parts, length(target_parts) - common_len)
-  parts <- c(up, down)
-  return(if (length(parts) == 0) "." else paste(parts, collapse = "/"))
 }
 
 
@@ -856,11 +880,9 @@ make_relative_href <- function(target, from_dir) {
 #
 # @keywords internal
 is_absolute_local_path <- function(x) {
-  return(
-    startsWith(x, "/") ||
-      startsWith(x, "\\\\") ||
-      grepl("^[A-Za-z]:[/\\\\]", x)
-  )
+  startsWith(x, "/") ||
+    startsWith(x, "\\\\") ||
+    grepl("^[A-Za-z]:[/\\\\]", x)
 }
 
 
@@ -872,12 +894,12 @@ is_absolute_local_path <- function(x) {
 # @keywords internal
 path_root <- function(path) {
   if (grepl("^[A-Za-z]:/", path)) {
-    return(tolower(substr(path, 1L, 2L)))
+    tolower(substr(path, 1L, 2L))
+  } else if (startsWith(path, "//")) {
+    tolower(strsplit(path, "/", fixed = TRUE)[[1]][[3L]])
+  } else {
+    "/"
   }
-  if (startsWith(path, "//")) {
-    return(tolower(strsplit(path, "/", fixed = TRUE)[[1]][[3L]]))
-  }
-  return("/")
 }
 
 
@@ -921,7 +943,7 @@ url_join <- function(base, rel) {
     }
   }
 
-  return(paste0(prefix, "/", paste(resolved, collapse = "/")))
+  paste0(prefix, "/", paste(resolved, collapse = "/"))
 }
 
 
@@ -935,40 +957,44 @@ url_join <- function(base, rel) {
 #' @noRd
 absolutize_asset_hrefs <- function(item, item_base_url) {
   if (is.null(item$assets) || length(item$assets) == 0) {
-    return(item)
+    item
+  } else {
+    unresolved <- character(0)
+
+    item$assets <- lapply(item$assets, function(a) {
+      if (is.null(a$href)) {
+        a
+      } else if (grepl("://", a$href, fixed = TRUE)) {
+        a
+      } else if (is_absolute_local_path(a$href)) {
+        unresolved <<- c(unresolved, a$href)
+        a
+      } else {
+        a$href <- url_join(item_base_url, a$href)
+        a
+      }
+    })
+
+    if (length(unresolved) > 0) {
+      cli::cli_warn(c(
+        paste(
+          "Item {.val {item$id}} has local asset paths",
+          "that cannot be made absolute."
+        ),
+        i = paste(
+          "An absolute catalog requires absolute asset hrefs,",
+          "but a local filesystem path has no URL equivalent."
+        ),
+        x = "Left unchanged: {.file {unresolved}}",
+        `>` = paste(
+          "Give these assets URL hrefs, or paths relative",
+          "to the item directory, before writing an absolute catalog."
+        )
+      ))
+    }
+
+    item
   }
-
-  unresolved <- character(0)
-
-  item$assets <- lapply(item$assets, function(a) {
-    if (is.null(a$href)) {
-      return(a)
-    }
-    if (grepl("://", a$href, fixed = TRUE)) {
-      return(a)
-    }
-
-    if (is_absolute_local_path(a$href)) {
-      unresolved <<- c(unresolved, a$href)
-      return(a)
-    }
-
-    a$href <- url_join(item_base_url, a$href)
-    return(a)
-  })
-
-  if (length(unresolved) > 0) {
-    cli::cli_warn(c(
-      "Item {.val {item$id}} has local asset paths that cannot be made absolute.",
-      "i" = "An absolute catalog requires absolute asset hrefs, but a local
-             filesystem path has no URL equivalent.",
-      "x" = "Left unchanged: {.file {unresolved}}",
-      ">" = "Give these assets URL hrefs, or paths relative to the item
-             directory, before writing an absolute catalog."
-    ))
-  }
-
-  return(item)
 }
 
 
@@ -977,15 +1003,16 @@ absolutize_asset_hrefs <- function(item, item_base_url) {
 #' @noRd
 relativize_asset_hrefs <- function(item, item_dir) {
   if (is.null(item$assets) || length(item$assets) == 0) {
-    return(item)
+    item
+  } else {
+    item$assets <- lapply(item$assets, function(a) {
+      if (!is.null(a$href)) {
+        a$href <- make_relative_href(a$href, item_dir)
+      }
+      a
+    })
+    item
   }
-  item$assets <- lapply(item$assets, function(a) {
-    if (!is.null(a$href)) {
-      a$href <- make_relative_href(a$href, item_dir)
-    }
-    return(a)
-  })
-  return(item)
 }
 
 
@@ -997,7 +1024,7 @@ strip_stored_objects <- function(stac_obj) {
   # Remove stac_children and stac_items attributes
   attr(stac_obj, "stac_children") <- NULL
   attr(stac_obj, "stac_items") <- NULL
-  return(stac_obj)
+  stac_obj
 }
 
 
@@ -1013,8 +1040,8 @@ strip_stored_objects <- function(stac_obj) {
 #' Extension sub-objects such as bands and table columns are read as plain
 #' lists, without invoking their constructors. JSON arrays may be represented
 #' as R lists or vectors, so their R representation need not match the one used
-#' to create the file. Core objects, links, assets, and extents are reconstructed
-#' using package constructors and must satisfy their input checks.
+#' to create the file. Core objects, links, assets, and extents are
+#' reconstructed using package constructors and must satisfy their input checks.
 #' Unrecognized top-level fields are retained in the object's `extra_fields`.
 #'
 #' Relative links are resolved against the directory of the file containing
@@ -1049,7 +1076,7 @@ strip_stored_objects <- function(stac_obj) {
 read_stac <- function(file, recursive = TRUE) {
   rlang::check_string(file, allow_empty = FALSE)
   rlang::check_bool(recursive)
-  return(read_stac_node(file, recursive, character()))
+  read_stac_node(file, recursive, character())
 }
 
 read_stac_node <- function(file, recursive, ancestors) {
@@ -1073,8 +1100,7 @@ read_stac_node <- function(file, recursive, ancestors) {
     cli::cli_abort("Invalid STAC file: missing 'type' field")
   }
 
-  object <- switch(
-    parsed$type,
+  object <- switch(parsed$type,
     "Feature" = parse_stac_item(parsed),
     "Catalog" = parse_stac_catalog(parsed),
     "Collection" = parse_stac_collection(parsed),
@@ -1084,55 +1110,62 @@ read_stac_node <- function(file, recursive, ancestors) {
     }
   )
   if (!recursive || !inherits(object, "stac_catalog")) {
-    return(object)
-  }
-
-  ancestors <- c(ancestors, canonical)
-  base_path <- dirname(file)
-  for (rel in c("child", "item")) {
-    links <- Filter(function(link) identical(link$rel, rel), object$links)
-    if (length(links) == 0L) {
-      next
-    }
-
-    loaded <- lapply(links, function(link) {
-      href <- link$href
-      path <- if (
-        is_absolute_local_path(href) ||
-          grepl("^[A-Za-z][A-Za-z0-9+.-]*://", href)
-      ) {
-        href
-      } else {
-        file.path(base_path, href)
+    object
+  } else {
+    ancestors <- c(ancestors, canonical)
+    base_path <- dirname(file)
+    for (rel in c("child", "item")) {
+      links <- Filter(function(link) identical(link$rel, rel), object$links)
+      if (length(links) == 0L) {
+        next
       }
-      result <- read_stac_node(path, TRUE, ancestors)
-      expected <- if (rel == "child") "stac_catalog" else "stac_item"
-      if (!inherits(result, expected)) {
+
+      loaded <- lapply(links, function(link) {
+        href <- link$href
+        path <- if (
+          is_absolute_local_path(href) ||
+            grepl("^[A-Za-z][A-Za-z0-9+.-]*://", href)
+        ) {
+          href
+        } else {
+          file.path(base_path, href)
+        }
+        result <- read_stac_node(path, TRUE, ancestors)
+        expected <- if (rel == "child") "stac_catalog" else "stac_item"
+        if (!inherits(result, expected)) {
+          cli::cli_abort(
+            paste(
+              "STAC {.val {rel}} link {.val {href}}",
+              "does not point to a {expected}."
+            )
+          )
+        }
+        result
+      })
+      ids <- vapply(loaded, function(x) x$id, character(1))
+      if (anyDuplicated(ids)) {
         cli::cli_abort(
-          "STAC {.val {rel}} link {.val {href}} does not point to a {expected}."
+          paste(
+            "Duplicate {rel} IDs under STAC catalog",
+            "{.val {object$id}}:",
+            "{.val {unique(ids[duplicated(ids)])}}."
+          )
         )
       }
-      return(result)
-    })
-    ids <- vapply(loaded, function(x) x$id, character(1))
-    if (anyDuplicated(ids)) {
-      cli::cli_abort(
-        "Duplicate {rel} IDs under STAC catalog {.val {object$id}}: {.val {unique(ids[duplicated(ids)])}}."
+      hrefs <- stats::setNames(
+        vapply(links, function(x) x$href, character(1)),
+        ids
       )
+      if (rel == "child") {
+        attr(object, "stac_children") <- stats::setNames(loaded, ids)
+        attr(object, "stac_loaded_child_hrefs") <- hrefs
+      } else {
+        attr(object, "stac_items") <- loaded
+        attr(object, "stac_loaded_item_hrefs") <- hrefs
+      }
     }
-    hrefs <- stats::setNames(
-      vapply(links, function(x) x$href, character(1)),
-      ids
-    )
-    if (rel == "child") {
-      attr(object, "stac_children") <- stats::setNames(loaded, ids)
-      attr(object, "stac_loaded_child_hrefs") <- hrefs
-    } else {
-      attr(object, "stac_items") <- loaded
-      attr(object, "stac_loaded_item_hrefs") <- hrefs
-    }
+    object
   }
-  return(object)
 }
 
 
@@ -1172,7 +1205,7 @@ parse_stac_item <- function(parsed) {
     collection = parsed$collection
   )
 
-  # Preserve the original property values, including datetime spelling and nulls.
+  # Preserve original property values, including datetime spelling and nulls.
   item$properties <- props
   known <- c(
     "type",
@@ -1187,7 +1220,7 @@ parse_stac_item <- function(parsed) {
     "collection"
   )
   item$extra_fields <- parsed[setdiff(names(parsed), known)]
-  return(item)
+  item
 }
 
 
@@ -1231,7 +1264,7 @@ parse_stac_catalog <- function(parsed) {
     )
   )
 
-  return(catalog)
+  catalog
 }
 
 
@@ -1301,7 +1334,7 @@ parse_stac_collection <- function(parsed) {
     )
   )
 
-  return(collection)
+  collection
 }
 
 
@@ -1309,8 +1342,9 @@ parse_stac_collection <- function(parsed) {
 #'
 #' @description
 #' Retrieves the stored child catalogs/collections from a catalog object.
-#' When children are not in memory (e.g. after `read_stac(recursive = FALSE)`), set
-#' `resolve = TRUE` to follow the `child` links and load them from disk.
+#' When children are not in memory (e.g. after
+#' `read_stac(recursive = FALSE)`), set `resolve = TRUE` to follow the `child`
+#' links and load them from disk.
 #'
 #' @param catalog A STAC Catalog or Collection object.
 #' @param resolve (logical) If `TRUE` and no children are stored in memory,
@@ -1339,32 +1373,26 @@ get_children <- function(catalog, resolve = FALSE, base_path = ".") {
   }
   stored <- attr(catalog, "stac_children")
   if (!is.null(stored) || !resolve) {
-    return(stored)
-  }
-  child_links <- Filter(
-    function(link) {
-      return(link$rel == "child")
-    },
-    catalog$links
-  )
-  if (length(child_links) == 0) {
-    return(NULL)
-  }
-  children <- lapply(child_links, function(link) {
-    href <- link$href
-    if (!grepl("^https?://", href) && !startsWith(href, "/")) {
-      href <- file.path(base_path, href)
+    stored
+  } else {
+    child_links <- Filter(
+      function(link) link$rel == "child",
+      catalog$links
+    )
+    if (length(child_links) == 0) {
+      NULL
+    } else {
+      children <- lapply(child_links, function(link) {
+        href <- link$href
+        if (!grepl("^https?://", href) && !startsWith(href, "/")) {
+          href <- file.path(base_path, href)
+        }
+        read_stac(href, recursive = FALSE)
+      })
+      ids <- vapply(children, function(x) x$id, character(1))
+      stats::setNames(children, ids)
     }
-    return(read_stac(href, recursive = FALSE))
-  })
-  ids <- vapply(
-    children,
-    function(x) {
-      return(x$id)
-    },
-    character(1)
-  )
-  return(stats::setNames(children, ids))
+  }
 }
 
 
@@ -1404,22 +1432,22 @@ get_items <- function(catalog, resolve = FALSE, base_path = ".") {
   }
   stored <- attr(catalog, "stac_items")
   if (!is.null(stored) || !resolve) {
-    return(stored)
-  }
-  item_links <- Filter(
-    function(link) {
-      return(link$rel == "item")
-    },
-    catalog$links
-  )
-  if (length(item_links) == 0) {
-    return(NULL)
-  }
-  return(lapply(item_links, function(link) {
-    href <- link$href
-    if (!grepl("^https?://", href) && !startsWith(href, "/")) {
-      href <- file.path(base_path, href)
+    stored
+  } else {
+    item_links <- Filter(
+      function(link) link$rel == "item",
+      catalog$links
+    )
+    if (length(item_links) == 0) {
+      NULL
+    } else {
+      lapply(item_links, function(link) {
+        href <- link$href
+        if (!grepl("^https?://", href) && !startsWith(href, "/")) {
+          href <- file.path(base_path, href)
+        }
+        read_stac(href)
+      })
     }
-    return(read_stac(href))
-  }))
+  }
 }

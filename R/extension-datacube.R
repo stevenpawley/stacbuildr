@@ -101,28 +101,28 @@ add_datacube_extension <- function(
     )
   }
   if (!is.null(dimensions)) {
-    dimensions <- validate_extension_objects(
+    dimensions <- validate_extension_objects( # nolint object_usage_linter
       dimensions,
       cube_dimension,
       "dimensions",
       "cube_dimension",
-      named = TRUE
+      named = TRUE # nolint object_usage_linter
     )
   }
   if (!is.null(variables)) {
-    variables <- validate_extension_objects(
+    variables <- validate_extension_objects( # nolint object_usage_linter
       variables,
       cube_variable,
       "variables",
       "cube_variable",
-      named = TRUE
+      named = TRUE # nolint object_usage_linter
     )
   }
   if (!is.null(dimensions) && !is.null(variables)) {
     overlap <- intersect(names(dimensions), names(variables))
     if (length(overlap) > 0) {
       cli::cli_abort(
-        "'dimensions' and 'variables' must not share keys: {paste(overlap, collapse = ', ')}"
+        "'dimensions' and 'variables' must not share keys: {paste(overlap, collapse = ', ')}" # nolint
       )
     }
   }
@@ -148,7 +148,7 @@ add_datacube_extension <- function(
       item$properties[[field_name]] <- fields[[field_name]]
     }
   }
-  return(item)
+  item
 }
 
 
@@ -301,7 +301,7 @@ cube_dimension <- function(
     }
     if (identical(axis, "z") && is.null(extent) && is.null(values)) {
       cli::cli_abort(
-        "Either @extent or @values is required for vertical ('z') spatial dimensions"
+        "Either @extent or @values is required for vertical ('z') spatial dimensions" # nolint
       )
     }
   } else if (identical(type, "geometry")) {
@@ -337,7 +337,7 @@ cube_dimension <- function(
     reference_system = reference_system,
     description = description
   ))
-  return(c(fields, extra_fields))
+  c(fields, extra_fields)
 }
 
 
@@ -427,5 +427,5 @@ cube_variable <- function(
     data_type = data_type,
     description = description
   ))
-  return(c(fields, extra_fields))
+  c(fields, extra_fields)
 }

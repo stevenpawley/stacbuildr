@@ -11,7 +11,8 @@
 #' @param width (integer) Image width in pixels. Default is 256.
 #' @param height (integer) Image height in pixels. Default is 256.
 #' @param title (character, optional) Title for the returned asset.
-#' @param ... Additional arguments passed to `terra::plotRGB()` or `terra::plot()`.
+#' @param ... Additional arguments passed to `terra::plotRGB()` or
+#'  `terra::plot()`.
 #'
 #' @return An S3 STAC asset with `href`, `type = "image/png"`, and
 #'   `roles = c("overview")`.

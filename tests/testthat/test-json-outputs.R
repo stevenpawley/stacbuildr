@@ -6,7 +6,11 @@ test_that("catalog matches stac-spec example catalog.json", {
 
   catalog <- stac_catalog(
     id = "examples",
-    description = "This catalog is a simple demonstration of an example catalog that is used to organize a hierarchy of collections and their items.",
+    description = paste(
+      "This catalog is a simple demonstration",
+      "of an example catalog that is used to organize",
+      "a hierarchy of collections and their items."
+    ),
     title = "Example Catalog"
   ) |>
     add_root_link("./catalog.json") |>

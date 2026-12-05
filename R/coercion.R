@@ -175,9 +175,9 @@ length.stac_catalog <- function(x) {
 #' @usage NULL
 #'
 #' @exportS3Method
-as.data.frame.stac_catalog <- function(
+as.data.frame.stac_catalog <- function( # nolint object_name_linter
   x,
-  row.names = NULL,
+  row.names = NULL, # nolint object_name_linter
   optional = FALSE,
   ...,
   resolve = FALSE,
@@ -200,9 +200,9 @@ as.data.frame.stac_catalog <- function(
 #' @usage NULL
 #'
 #' @exportS3Method
-as.data.frame.stac_item <- function(
+as.data.frame.stac_item <- function( # nolint object_name_linter
   x,
-  row.names = NULL,
+  row.names = NULL, # nolint object_name_linter
   optional = FALSE,
   ...
 ) {

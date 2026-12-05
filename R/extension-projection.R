@@ -136,7 +136,11 @@ add_projection_extension <- function(
   if (length(supplied) == 0) {
     cli::cli_abort(c(
       "At least one projection field must be provided.",
-      i = "Supply one or more of {.arg code}, {.arg wkt2}, {.arg projjson},\n             {.arg geometry}, {.arg bbox}, {.arg centroid}, {.arg shape} or\n             {.arg transform}."
+      i = paste(
+        "Supply one or more of {.arg code}, {.arg wkt2},",
+        "{.arg projjson}, {.arg geometry}, {.arg bbox},",
+        "{.arg centroid}, {.arg shape} or {.arg transform}. "
+      )
     ))
   }
   if (!is.null(code)) {
@@ -146,8 +150,15 @@ add_projection_extension <- function(
     if (!grepl("^[A-Za-z][A-Za-z0-9_-]*:[A-Za-z0-9_-]+$", code)) {
       cli::cli_abort(c(
         "'code' must be an {.val AUTHORITY:CODE} string, not {.val {code}}.",
-        i = "{.field proj:code} replaced the deprecated {.field proj:epsg} in\n               v2.0.0 of the extension, so the authority is required.",
-        `>` = "Use {.val EPSG:{code}} for an EPSG code, or {.val OGC:CRS84} for\n               WGS84 longitude/latitude."
+        i = paste(
+          "{.field proj:code} replaced the deprecated",
+          "{.field proj:epsg} in v2.0.0 of the extension;",
+          "the authority is required."
+        ),
+        `>` = paste(
+          "Use {.val EPSG:{code}} for an EPSG code, or",
+          "{.val OGC:CRS84} for WGS84 longitude/latitude."
+        )
       ))
     }
   }
@@ -206,7 +217,12 @@ add_projection_extension <- function(
     if (!is.numeric(transform) || !length(transform) %in% c(6L, 9L)) {
       cli::cli_abort(c(
         "'transform' must be a numeric vector of length 6 or 9.",
-        i = "The first six values are\n               {.code c(xscale, rowrot, xmin, colrot, yscale, ymax)}; the\n               remaining three are the constant bottom row\n               {.code c(0, 0, 1)}."
+        i = paste(
+          "The first six values are",
+          "{.code c(xscale, rowrot, xmin, colrot, yscale, ymax)};",
+          "the remaining three are the constant bottom row",
+          "{.code c(0, 0, 1)}."
+        )
       ))
     }
     if (anyNA(transform)) {

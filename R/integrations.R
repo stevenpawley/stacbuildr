@@ -543,8 +543,7 @@ get_media_type <- function(file) {
   # Drop any query string or fragment so signed URLs still yield an extension
   ext <- tolower(tools::file_ext(sub("[?#].*$", "", file)))
 
-  base_type <- switch(
-    ext,
+  base_type <- switch(ext,
     "tif" = "image/tiff; application=geotiff",
     "tiff" = "image/tiff; application=geotiff",
     "nc" = "application/x-netcdf",
@@ -839,8 +838,7 @@ bands_from_terra <- function(
 #'
 #' @noRd
 terra_dtype <- function(dt) {
-  return(switch(
-    dt,
+  return(switch(dt,
     "INT1U" = "uint8",
     "INT2U" = "uint16",
     "INT2S" = "int16",
@@ -924,8 +922,7 @@ gdal_nodata_value <- function(value) {
   }
   # GDAL encodes nonfinite values as strings; use the Raster v1.1 spellings.
   if (is.character(value)) {
-    return(switch(
-      tolower(value),
+    return(switch(tolower(value),
       nan = "nan",
       inf = "inf",
       infinity = "inf",

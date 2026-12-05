@@ -15,7 +15,7 @@ test_that("validation catches invalid bbox", {
     datetime = "2023-06-15T17:30:00Z",
     properties = list()
   )
-  item$bbox <- c(10, 20, 5, 15) # south > north
+  item$bbox <- c(10, 20, 5, 15)
 
   result <- validate_stac(item)
   expect_false(result$valid)

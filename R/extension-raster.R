@@ -319,9 +319,9 @@ raster_band <- function(
   if (
     length(fields) > 0L &&
       (is.null(field_names) ||
-        anyNA(field_names) ||
-        any(!nzchar(field_names)) ||
-        anyDuplicated(field_names))
+         anyNA(field_names) ||
+         any(!nzchar(field_names)) ||
+         anyDuplicated(field_names))
   ) {
     cli::cli_abort("A raster band must have unique, non-empty field names.")
   }
