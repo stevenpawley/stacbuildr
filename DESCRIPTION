@@ -37,7 +37,7 @@ Suggests:
 Config/testthat/edition: 3
 Collate:
     'checks.R'
-    'operators.R'
+    'utils.R'
     'print-helpers.R'
     'stacbuildr-package.R'
     'extent-geometry-classes.R'
@@ -46,7 +46,6 @@ Collate:
     'item.R'
     'asset.R'
     'item-helpers.R'
-    'extension-registry.R'
     'extension-eo.R'
     'extension-raster.R'
     'extension-classification.R'
@@ -54,9 +53,7 @@ Collate:
     'extension-table.R'
     'extension-datacube.R'
     'extension-projection.R'
-    'extension-objects.R'
     'integrations.R'
-    'thumbnail.R'
     'validation.R'
     'write.R'
     'coercion.R'

@@ -129,28 +129,11 @@ add_datacube_extension <- function(
     }
   }
   item <- add_stac_extension(item, "datacube")
-  fields <- list()
-  if (!is.null(dimensions)) {
-    fields$`cube:dimensions` <- dimensions
-  }
-  if (!is.null(variables)) {
-    fields$`cube:variables` <- variables
-  }
-  if (!is.null(asset_key)) {
-    if (is.null(item$assets[[asset_key]])) {
-      cli::cli_abort("Asset '{asset_key}' does not exist in item")
-    }
-    for (field_name in names(fields)) {
-      item$assets[[asset_key]]$extra_fields[[field_name]] <- fields[[
-        field_name
-      ]]
-    }
-  } else {
-    for (field_name in names(fields)) {
-      item$properties[[field_name]] <- fields[[field_name]]
-    }
-  }
-  item
+  fields <- compact_nulls(list(
+    "cube:dimensions" = dimensions,
+    "cube:variables" = variables
+  ))
+  attach_fields(item, fields, asset_key)
 }
 
 

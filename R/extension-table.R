@@ -138,36 +138,15 @@ add_table_extension <- function(
     }
   }
   if (!is.null(asset_key)) {
-    if (!is.character(asset_key) || length(asset_key) != 1) {
-      cli::cli_abort("'asset_key' must be a single character string")
-    }
-    if (is.null(item$assets[[asset_key]])) {
-      cli::cli_abort("Asset '{asset_key}' does not exist in item")
-    }
+    rlang::check_string(asset_key, arg = "asset_key")
   }
   item <- add_stac_extension(item, "table")
-  fields <- list()
-  if (!is.null(columns)) {
-    fields$`table:columns` <- columns
-  }
-  if (!is.null(primary_geometry)) {
-    fields$`table:primary_geometry` <- primary_geometry
-  }
-  if (!is.null(row_count)) {
-    fields$`table:row_count` <- row_count
-  }
-  if (is.null(asset_key)) {
-    for (field_name in names(fields)) {
-      item$properties[[field_name]] <- fields[[field_name]]
-    }
-  } else {
-    for (field_name in names(fields)) {
-      item$assets[[asset_key]]$extra_fields[[field_name]] <- fields[[
-        field_name
-      ]]
-    }
-  }
-  return(item)
+  fields <- compact_nulls(list(
+    "table:columns" = columns,
+    "table:primary_geometry" = primary_geometry,
+    "table:row_count" = row_count
+  ))
+  attach_fields(item, fields, asset_key)
 }
 
 

@@ -121,67 +121,38 @@
 #'   add_classification_extension(bitfields = qa_bitfields, asset_key = "qa_pixel")
 #'
 #' @export
-add_classification_extension <-
-  function(item, classes = NULL, bitfields = NULL, asset_key = NULL) {
-    # Argument checks
-    if (!inherits(item, "stac_item")) {
-      cli::cli_abort("'item' must be a stac_item object")
-    }
-    if (!is.null(classes) && !is.null(bitfields)) {
-      cli::cli_abort(
-        "Only one of 'classes' or 'bitfields' may be provided, not both"
-      )
-    }
-    if (is.null(classes) && is.null(bitfields)) {
-      cli::cli_abort(
-        "At least one of 'classes' or 'bitfields' must be provided"
-      )
-    }
-    if (!is.null(classes)) {
-      classes <- validate_extension_objects(
-        classes,
-        classification_class,
-        "classes",
-        "classification_class"
-      )
-    }
-    if (!is.null(bitfields)) {
-      bitfields <- validate_extension_objects(
-        bitfields,
-        classification_bitfield,
-        "bitfields",
-        "classification_bitfield"
-      )
-    }
-
-    # Add the STAC extension schema URL from the extension library
-    item <- add_stac_extension(item, "classification")
-
-    if (!is.null(asset_key)) {
-      # Assign classes to asset
-      if (is.null(item$assets[[asset_key]])) {
-        cli::cli_abort("Asset '{asset_key}' does not exist in item")
-      }
-      if (!is.null(classes)) {
-        item$assets[[asset_key]]$extra_fields[[
-          "classification:classes"
-        ]] <- classes
-      } else {
-        item$assets[[asset_key]]$extra_fields[[
-          "classification:bitfields"
-        ]] <- bitfields
-      }
-    } else {
-      # Assign classes to item properties
-      if (!is.null(classes)) {
-        item$properties[["classification:classes"]] <- classes
-      } else {
-        item$properties[["classification:bitfields"]] <- bitfields
-      }
-    }
-
-    return(item)
+add_classification_extension <- function(
+  item,
+  classes = NULL,
+  bitfields = NULL,
+  asset_key = NULL
+) {
+  if (!inherits(item, "stac_item")) {
+    cli::cli_abort("'item' must be a stac_item object")
   }
+  if (!is.null(classes) && !is.null(bitfields)) {
+    cli::cli_abort("Only one of 'classes' or 'bitfields' may be provided, not both")
+  }
+
+  fields <- if (!is.null(classes)) {
+    list(
+      "classification:classes" = validate_extension_objects(
+        classes, classification_class, "classes", "classification_class"
+      )
+    )
+  } else if (!is.null(bitfields)) {
+    list(
+      "classification:bitfields" = validate_extension_objects(
+        bitfields, classification_bitfield, "bitfields", "classification_bitfield"
+      )
+    )
+  } else {
+    cli::cli_abort("At least one of 'classes' or 'bitfields' must be provided")
+  }
+
+  item <- add_stac_extension(item, "classification")
+  attach_fields(item, fields, asset_key)
+}
 
 
 #' Create a Classification Class Object
@@ -243,65 +214,43 @@ add_classification_extension <-
 #' nodata_cls <- classification_class(value = 0, name = "nodata", nodata = TRUE)
 #'
 #' @export
-classification_class <-
-  function(
-    value = cli::cli_abort("'value' is required"),
-    name = NULL,
-    title = NULL,
-    description = NULL,
-    color_hint = NULL,
-    nodata = NULL,
-    percentage = NULL,
-    count = NULL
-  ) {
-    # Argument checks
-    rlang::check_number_whole(value, arg = "value")
-    value <- as.integer(value)
-    rlang::check_number_whole(count, arg = "count", allow_null = TRUE, min = 0)
-    if (!is.null(count)) {
-      count <- as.integer(count)
-    }
-    rlang::check_string(
-      name,
-      arg = "name",
-      allow_null = TRUE,
-      allow_empty = FALSE
-    )
+classification_class <- function(
+  value = cli::cli_abort("'value' is required"),
+  name = NULL,
+  title = NULL,
+  description = NULL,
+  color_hint = NULL,
+  nodata = NULL,
+  percentage = NULL,
+  count = NULL
+) {
+  rlang::check_number_whole(value, arg = "value")
+  rlang::check_number_whole(count, arg = "count", allow_null = TRUE, min = 0)
+  rlang::check_string(name, arg = "name", allow_null = TRUE, allow_empty = FALSE)
+  rlang::check_string(title, arg = "title", allow_null = TRUE)
+  rlang::check_string(description, arg = "description", allow_null = TRUE)
+  rlang::check_bool(nodata, arg = "nodata", allow_null = TRUE)
+  rlang::check_number_decimal(
+    percentage,
+    arg = "percentage",
+    allow_null = TRUE,
+    min = 0,
+    max = 100
+  )
+  check_classification_name(name)
+  check_color_hint(color_hint)
 
-    check_classification_name(name)
-
-    rlang::check_string(title, arg = "title", allow_null = TRUE)
-    rlang::check_string(description, arg = "description", allow_null = TRUE)
-    rlang::check_bool(nodata, arg = "nodata", allow_null = TRUE)
-    rlang::check_number_decimal(
-      percentage,
-      arg = "percentage",
-      allow_null = TRUE,
-      min = 0,
-      max = 100
-    )
-    rlang::check_string(color_hint, arg = "color_hint", allow_null = TRUE)
-
-    if (!is.null(color_hint) && !grepl("^[0-9A-F]{6}$", color_hint)) {
-      cli::cli_abort(
-        "{.arg color_hint} must be exactly 6 upper-case hexadecimal characters."
-      )
-    }
-
-    class_cls <- compact_nulls(
-      list(
-        value = value,
-        name = name,
-        title = title,
-        description = description,
-        color_hint = color_hint,
-        nodata = nodata,
-        percentage = percentage,
-        count = count
-      )
-    )
-    return(class_cls)
-  }
+  compact_nulls(list(
+    value = as.integer(value),
+    name = name,
+    title = title,
+    description = description,
+    color_hint = color_hint,
+    nodata = nodata,
+    percentage = percentage,
+    count = if (is.null(count)) NULL else as.integer(count)
+  ))
+}
 
 
 # Class and bitfield names share the same machine-readable format rule.
@@ -312,6 +261,16 @@ check_classification_name <- function(name) {
     )
   }
   invisible(name)
+}
+
+
+check_color_hint <- function(color_hint) {
+  if (!is.null(color_hint) && !grepl("^[0-9A-F]{6}$", color_hint)) {
+    cli::cli_abort(
+      "{.arg color_hint} must be exactly 6 upper-case hexadecimal characters."
+    )
+  }
+  invisible(color_hint)
 }
 
 
@@ -395,42 +354,22 @@ classification_bitfield <- function(
   description = NULL,
   roles = NULL
 ) {
-  # Argument checks
   rlang::check_number_whole(offset, arg = "offset", min = 0)
-  offset <- as.integer(offset)
   rlang::check_number_whole(length, arg = "length", min = 1)
-  length <- as.integer(length)
-  classes <- validate_extension_objects(
-    classes,
-    classification_class,
-    "classes",
-    "classification_class",
-    allow_null = FALSE
-  )
-  rlang::check_string(
-    name,
-    arg = "name",
-    allow_null = TRUE,
-    allow_empty = FALSE
-  )
-  check_classification_name(name)
+  rlang::check_string(name, arg = "name", allow_null = TRUE, allow_empty = FALSE)
   rlang::check_string(description, arg = "description", allow_null = TRUE)
+  check_classification_name(name)
   check_character_vector(roles, "roles", allow_null = TRUE)
 
-  # Return the plain JSON form, with NULL fields dropped
-  bitfield_cls <- compact_nulls(
-    list(
-      offset = offset,
-      length = length,
-      classes = classes,
-      name = name,
-      description = description,
-      roles = if (is.null(roles)) {
-        NULL
-      } else {
-        as_json_array(roles)
-      }
-    )
-  )
-  return(bitfield_cls)
+  compact_nulls(list(
+    offset = as.integer(offset),
+    length = as.integer(length),
+    classes = validate_extension_objects(
+      classes, classification_class, "classes", "classification_class",
+      allow_null = FALSE
+    ),
+    name = name,
+    description = description,
+    roles = as_json_array(roles)
+  ))
 }
