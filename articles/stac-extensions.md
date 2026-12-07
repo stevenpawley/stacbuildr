@@ -92,7 +92,7 @@ add_eo_extension(
   bands = list(eo_band(name = "B6", common_name = "swir16")),
   asset_key = "swir"
 )
-#> Error in `attach_bands()`:
+#> Error in `attach_fields()`:
 #> ! Asset 'swir' does not exist in item
 ```
 
