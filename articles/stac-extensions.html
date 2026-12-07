@@ -652,41 +652,6 @@ with it. Treat the placement above as the documented convention rather
 than something a schema check enforces.</p>
 </div>
 <div class="section level2">
-<h2 id="vector">Vector<a class="anchor" aria-label="anchor" href="#vector"></a>
-</h2>
-<p>The <a href="https://github.com/stac-extensions/vector" class="external-link">Vector
-extension</a> records the cartographic properties of a vector dataset:
-which geometry types it contains, the minimum mapping unit and width
-used when it was generalized, and the scale it was digitized for. These
-tell a user whether the data is fit for their purpose — a layer captured
-at 1:50,000 should not be used for parcel-level work.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">parcels</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/add_vector_extension.html">add_vector_extension</a></span><span class="op">(</span></span>
-<span>  <span class="va">parcels</span>,</span>
-<span>  geometry_types <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Polygon"</span>, <span class="st">"MultiPolygon"</span><span class="op">)</span>,</span>
-<span>  mmu <span class="op">=</span> <span class="fl">100</span>,</span>
-<span>  mmw <span class="op">=</span> <span class="fl">5</span>,</span>
-<span>  reference_scale <span class="op">=</span> <span class="fl">50000</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">parcels</span><span class="op">$</span><span class="va">properties</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"vector:geometry_types"</span>, <span class="st">"vector:reference_scale"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="co">#&gt; $`vector:geometry_types`</span></span>
-<span><span class="co">#&gt; $`vector:geometry_types`[[1]]</span></span>
-<span><span class="co">#&gt; [1] "Polygon"</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; $`vector:geometry_types`[[2]]</span></span>
-<span><span class="co">#&gt; [1] "MultiPolygon"</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; $`vector:reference_scale`</span></span>
-<span><span class="co">#&gt; [1] 50000</span></span></code></pre></div>
-<p><code>geometry_types</code> is checked against the seven GeoJSON
-geometry type names, so lower-case or pluralized spellings fail rather
-than reaching a validator later.</p>
-<p>Table and Vector are complementary and frequently appear together:
-Table describes the columns, Vector describes the geometry.</p>
-</div>
-<div class="section level2">
 <h2 id="datacube">Datacube<a class="anchor" aria-label="anchor" href="#datacube"></a>
 </h2>
 <p>The <a href="https://github.com/stac-extensions/datacube" class="external-link">Datacube
@@ -697,7 +662,7 @@ has two halves: <code>dimensions</code> names the axes, and
 <p>Both are <strong>named</strong> lists, and the names in a variable’s
 <code>dimensions</code> argument must refer to dimensions you
 defined.</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cube</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/stac_item.html">stac_item</a></span><span class="op">(</span></span>
 <span>  id <span class="op">=</span> <span class="st">"era5-2023-06"</span>,</span>
 <span>  geometry <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
@@ -769,130 +734,6 @@ lookups).</li>
 </ul>
 </div>
 <div class="section level2">
-<h2 id="point-cloud">Point Cloud<a class="anchor" aria-label="anchor" href="#point-cloud"></a>
-</h2>
-<p>The <a href="https://github.com/stac-extensions/pointcloud" class="external-link">Point
-Cloud extension</a> describes datasets of discrete points — LiDAR most
-often, but also radar, sonar, and point clouds matched from overlapping
-imagery. Two fields are required, <code>pc:count</code> and
-<code>pc:type</code>, and three more are optional:
-<code>pc:density</code>, <code>pc:schemas</code> (the dimensions each
-point carries) and <code>pc:statistics</code> (per-channel
-summaries).</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cloud</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/stac_item.html">stac_item</a></span><span class="op">(</span></span>
-<span>  id <span class="op">=</span> <span class="st">"als-tile-042"</span>,</span>
-<span>  geometry <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    type <span class="op">=</span> <span class="st">"Polygon"</span>,</span>
-<span>    coordinates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>      <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">78.644</span>, <span class="fl">45.289</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">78.641</span>, <span class="fl">45.289</span><span class="op">)</span>,</span>
-<span>      <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">78.641</span>, <span class="fl">45.291</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">78.644</span>, <span class="fl">45.291</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">78.644</span>, <span class="fl">45.289</span><span class="op">)</span></span>
-<span>    <span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="op">)</span>,</span>
-<span>  bbox <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">78.644</span>, <span class="fl">45.289</span>, <span class="op">-</span><span class="fl">78.641</span>, <span class="fl">45.291</span><span class="op">)</span>,</span>
-<span>  datetime <span class="op">=</span> <span class="st">"2023-06-15T00:00:00Z"</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">cloud</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/add_pointcloud_extension.html">add_pointcloud_extension</a></span><span class="op">(</span></span>
-<span>  <span class="va">cloud</span>,</span>
-<span>  count   <span class="op">=</span> <span class="fl">81590</span>,</span>
-<span>  type    <span class="op">=</span> <span class="st">"lidar"</span>,</span>
-<span>  density <span class="op">=</span> <span class="fl">1.54</span>,</span>
-<span>  schemas <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    <span class="fu"><a href="../reference/pc_schema.html">pc_schema</a></span><span class="op">(</span><span class="st">"X"</span>, size <span class="op">=</span> <span class="fl">8</span>, type <span class="op">=</span> <span class="st">"floating"</span><span class="op">)</span>,</span>
-<span>    <span class="fu"><a href="../reference/pc_schema.html">pc_schema</a></span><span class="op">(</span><span class="st">"Y"</span>, size <span class="op">=</span> <span class="fl">8</span>, type <span class="op">=</span> <span class="st">"floating"</span><span class="op">)</span>,</span>
-<span>    <span class="fu"><a href="../reference/pc_schema.html">pc_schema</a></span><span class="op">(</span><span class="st">"Z"</span>, size <span class="op">=</span> <span class="fl">8</span>, type <span class="op">=</span> <span class="st">"floating"</span><span class="op">)</span>,</span>
-<span>    <span class="fu"><a href="../reference/pc_schema.html">pc_schema</a></span><span class="op">(</span><span class="st">"Intensity"</span>, size <span class="op">=</span> <span class="fl">2</span>, type <span class="op">=</span> <span class="st">"unsigned"</span><span class="op">)</span></span>
-<span>  <span class="op">)</span>,</span>
-<span>  statistics <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    <span class="fu"><a href="../reference/pc_statistic.html">pc_statistic</a></span><span class="op">(</span><span class="st">"Z"</span>, position <span class="op">=</span> <span class="fl">2</span>, minimum <span class="op">=</span> <span class="fl">0</span>, maximum <span class="op">=</span> <span class="fl">29.97</span><span class="op">)</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">cloud</span><span class="op">$</span><span class="va">properties</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pc:count"</span>, <span class="st">"pc:type"</span>, <span class="st">"pc:density"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="co">#&gt; $`pc:count`</span></span>
-<span><span class="co">#&gt; [1] 81590</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; $`pc:type`</span></span>
-<span><span class="co">#&gt; [1] "lidar"</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; $`pc:density`</span></span>
-<span><span class="co">#&gt; [1] 1.54</span></span></code></pre></div>
-<p>Two details are worth knowing before you write these by hand.</p>
-<p><code>pc:type</code> is <strong>not</strong> an enumeration, unlike
-most controlled STAC fields. The specification suggests
-<code>"lidar"</code>, <code>"eopc"</code>, <code>"radar"</code>,
-<code>"sonar"</code> and <code>"other"</code>, but its schema accepts
-any non-empty string. So an unrecognised value warns and is kept, rather
-than failing the way an invalid <code>vector:geometry_types</code>
-would:</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">photogrammetric</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/add_pointcloud_extension.html">add_pointcloud_extension</a></span><span class="op">(</span></span>
-<span>  <span class="va">cloud</span>, count <span class="op">=</span> <span class="fl">100</span>, type <span class="op">=</span> <span class="st">"structure-from-motion"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning: 'type' is <span style="color: #0000BB;">"structure-from-motion"</span>, which is not one of the suggested values.</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> The specification suggests <span style="color: #0000BB;">"lidar"</span>, <span style="color: #0000BB;">"eopc"</span>, <span style="color: #0000BB;">"radar"</span>, <span style="color: #0000BB;">"sonar"</span>, and <span style="color: #0000BB;">"other"</span>,</span></span>
-<span><span class="co">#&gt;   but does not restrict <span style="color: #00BB00;">pc:type</span> to them, so this value is kept.</span></span></code></pre></div>
-<p>Sizes in <code>pc:schemas</code> are in <strong>whole bytes</strong>,
-which the LAS format does not oblige. <code>ReturnNumber</code>,
-<code>NumberOfReturns</code>, <code>ScanDirectionFlag</code> and the
-classification flags are bit-packed into shared bytes in the file
-itself. The convention, set by PDAL and followed here, is to describe
-each as the unpacked one-byte dimension a reader materialises — the file
-layout is not what the field is for.</p>
-<div class="section level3">
-<h3 id="from-a-las-or-laz-file">From a LAS or LAZ file<a class="anchor" aria-label="anchor" href="#from-a-las-or-laz-file"></a>
-</h3>
-<p><code><a href="../reference/item_from_lidr.html">item_from_lidr()</a></code> fills all of this in from a point
-cloud’s header, via the <a href="https://r-lidar.github.io/lidRbook/" class="external-link">lidR</a> package. Everything
-above comes out of the public header block, so no points are read and
-the cost does not grow with the size of the file:</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"Megaplot.laz"</span>, package <span class="op">=</span> <span class="st">"lidR"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">tile</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/item_from_lidr.html">item_from_lidr</a></span><span class="op">(</span><span class="va">f</span>, datetime <span class="op">=</span> <span class="st">"2023-06-15T00:00:00Z"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">tile</span><span class="op">$</span><span class="va">properties</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pc:count"</span>, <span class="st">"pc:density"</span>, <span class="st">"proj:code"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="co">#&gt; $`pc:count`</span></span>
-<span><span class="co">#&gt; [1] 81590</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; $`pc:density`</span></span>
-<span><span class="co">#&gt; [1] 1.535576</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; $`proj:code`</span></span>
-<span><span class="co">#&gt; [1] "EPSG:26917"</span></span></code></pre></div>
-<p>The dimension schema is derived from the file’s point data record
-format and from any Extra Bytes record it declares:</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">tile</span><span class="op">$</span><span class="va">properties</span><span class="op">[[</span><span class="st">"pc:schemas"</span><span class="op">]</span><span class="op">]</span>, <span class="kw">function</span><span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="va">s</span><span class="op">$</span><span class="va">name</span>, <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;  [1] "X"                 "Y"                 "Z"                </span></span>
-<span><span class="co">#&gt;  [4] "Intensity"         "ReturnNumber"      "NumberOfReturns"  </span></span>
-<span><span class="co">#&gt;  [7] "ScanDirectionFlag" "EdgeOfFlightLine"  "Classification"   </span></span>
-<span><span class="co">#&gt; [10] "ScanAngleRank"     "UserData"          "PointSourceId"    </span></span>
-<span><span class="co">#&gt; [13] "GpsTime"</span></span></code></pre></div>
-<p>Statistics are the one thing the header cannot fully supply. It
-carries the X, Y and Z bounds, so those channels get
-<code>minimum</code>, <code>maximum</code> and <code>count</code> for
-free; averages, standard deviations and any other channel need a full
-read, which <code>calculate_statistics = TRUE</code> opts into.</p>
-<p>For a tiled collection, <code><a href="../reference/items_from_lascatalog.html">items_from_lascatalog()</a></code> takes a
-<code>lidR</code> <code>LAScatalog</code> (or a directory, or a vector
-of paths) and returns one item per file, skipping any tile it cannot
-read rather than abandoning the run. Pass the result to
-<code><a href="../reference/extent_from_items.html">extent_from_items()</a></code> to derive the collection extent.</p>
-<p>A note on media types: <code>get_media_type()</code> recognises
-<code>.las</code> and <code>.laz</code>, and maps the
-<code>.copc.laz</code> convention to
-<code>application/vnd.laszip+copc</code>. Only the COPC type is listed
-in the STAC best practices — it is the cloud-optimized point cloud
-format, and the one worth reaching for if the data will be read over
-HTTP. LAS and LAZ are typed <code>application/vnd.las</code> and
-<code>application/vnd.laszip</code>. Those are not IANA-registered, but
-they are the long-standing convention in the point cloud community and
-the closest thing to a standard for the formats.</p>
-</div>
-</div>
-<div class="section level2">
 <h2 id="projection">Projection<a class="anchor" aria-label="anchor" href="#projection"></a>
 </h2>
 <p>STAC requires an Item’s <code>geometry</code> and <code>bbox</code>
@@ -903,12 +744,10 @@ client can locate a pixel or read a window without opening the file.</p>
 <code><a href="../reference/item_from_terra.html">item_from_terra()</a></code> populates <code>proj:code</code>,
 <code>proj:wkt2</code>, <code>proj:shape</code>, <code>proj:bbox</code>
 and <code>proj:transform</code> from the raster whenever its CRS is not
-WGS84; <code><a href="../reference/item_from_lidr.html">item_from_lidr()</a></code> does the same for a point cloud,
-where <code>proj:bbox</code> is three-dimensional because the LAS header
-carries Z bounds as well.</p>
+WGS84.</p>
 <p><code><a href="../reference/add_projection_extension.html">add_projection_extension()</a></code> does it by hand, for an item
-built from something other than a raster or point cloud:</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+built from something other than a raster:</p>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">proj_item</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/stac_item.html">stac_item</a></span><span class="op">(</span></span>
 <span>  id <span class="op">=</span> <span class="st">"utm-scene"</span>,</span>
 <span>  geometry <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"Point"</span>, coordinates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">113.5</span>, <span class="fl">51.0</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -954,7 +793,7 @@ valid.</p>
 <p>Two levels of checking are available. <code><a href="../reference/validate_stac.html">validate_stac()</a></code>
 runs the package’s own structural rules and needs no extra
 dependencies:</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/validate_stac.html">validate_stac</a></span><span class="op">(</span><span class="va">item</span><span class="op">)</span></span>
 <span><span class="va">result</span><span class="op">$</span><span class="va">valid</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
@@ -963,7 +802,7 @@ official JSON schemas and validating the serialized item against the
 core spec <em>and</em> against every schema listed in
 <code>stac_extensions</code>. It requires the <code>jsonvalidate</code>
 package and network access, which is why it is not run here:</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/validate_stac_schema.html">validate_stac_schema</a></span><span class="op">(</span><span class="va">item</span>, validate_extensions <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <p>The second form is worth running once over a representative item
 before publishing a catalog. Temper your expectations of it, though:
@@ -986,7 +825,7 @@ checked for type but not for shape, and a malformed URL will pass.
 they say nothing about the object being validated, and lets every other
 warning through.</p>
 <p>Here is the finished set of extensions on our scene:</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">item</span><span class="op">$</span><span class="va">stac_extensions</span></span>
 <span><span class="co">#&gt; [1] "https://stac-extensions.github.io/eo/v1.1.0/schema.json"        </span></span>
 <span><span class="co">#&gt; [2] "https://stac-extensions.github.io/raster/v1.1.0/schema.json"    </span></span>

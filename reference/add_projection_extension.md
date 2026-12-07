@@ -26,9 +26,7 @@ client can locate a pixel or read a window without opening the file:
 - **`proj:centroid`**: Centroid as WGS84 latitude and longitude.
 
 [`item_from_terra()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_terra.md)
-and
-[`item_from_lidr()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_lidr.md)
-call this function for you. Use it directly when building an Item by
+calls this function for you. Use it directly when building an Item by
 hand, or when attaching projection metadata to an Item created with
 [`item_from_sf()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_sf.md).
 
@@ -140,10 +138,8 @@ assets when they do not — a common case being a Sentinel-2 scene whose
 
 ## See also
 
-[`item_from_terra()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_terra.md)
-and
-[`item_from_lidr()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_lidr.md),
-which add these fields automatically from a raster or point cloud.
+[`item_from_terra()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_terra.md),
+which adds these fields automatically from a raster.
 
 ## Examples
 

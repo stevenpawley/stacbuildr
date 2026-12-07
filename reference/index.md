@@ -93,18 +93,6 @@ Create STAC Items and thumbnails from `sf` vector objects.
 - [`thumbnail_from_sf()`](https://stevenpawley.github.io/stacbuildr/reference/thumbnail_from_sf.md)
   : Generate a Thumbnail PNG from an sf Object
 
-## lidR Integration
-
-Create STAC Items from LAS/LAZ point clouds and `lidR` catalogues,
-deriving point cloud and projection metadata from the file header.
-
-- [`item_from_lidr()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_lidr.md)
-  : Create a STAC Item from a LAS/LAZ Point Cloud
-- [`items_from_lascatalog()`](https://stevenpawley.github.io/stacbuildr/reference/items_from_lascatalog.md)
-  : Create STAC Items from a LAScatalog
-- [`schemas_from_lidr()`](https://stevenpawley.github.io/stacbuildr/reference/schemas_from_lidr.md)
-  : Build Point Cloud Schema Objects from a LAS Header
-
 ## Raster Extension
 
 Add the STAC Raster Extension to Items and build per-band metadata
@@ -174,15 +162,6 @@ Add the STAC Table Extension to Items, describing tabular datasets
 - [`table_column()`](https://stevenpawley.github.io/stacbuildr/reference/table_column.md)
   : Create a Table Column Object
 
-## Vector Extension
-
-Add the STAC Vector Extension to Items, describing geometry types and
-mapping resolution (minimum mapping unit/width, reference scale) of
-vector data.
-
-- [`add_vector_extension()`](https://stevenpawley.github.io/stacbuildr/reference/add_vector_extension.md)
-  : Add Vector Extension to a STAC Item
-
 ## Projection Extension
 
 Add the STAC Projection Extension to Items, recording the native CRS,
@@ -191,19 +170,6 @@ itself requires.
 
 - [`add_projection_extension()`](https://stevenpawley.github.io/stacbuildr/reference/add_projection_extension.md)
   : Add the Projection Extension to a STAC Item
-
-## Point Cloud Extension
-
-Add the STAC Point Cloud Extension to Items, describing point count,
-phenomenology, per-dimension schemas, density, and per-channel
-statistics of point cloud datasets.
-
-- [`add_pointcloud_extension()`](https://stevenpawley.github.io/stacbuildr/reference/add_pointcloud_extension.md)
-  : Add the Point Cloud Extension to a STAC Item
-- [`pc_schema()`](https://stevenpawley.github.io/stacbuildr/reference/pc_schema.md)
-  : Create a Point Cloud Schema Object
-- [`pc_statistic()`](https://stevenpawley.github.io/stacbuildr/reference/pc_statistic.md)
-  : Create a Point Cloud Statistics Object
 
 ## Datacube Extension
 

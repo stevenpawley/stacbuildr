@@ -31,8 +31,6 @@ fields:
 | [`eo_band()`](https://stevenpawley.github.io/stacbuildr/reference/eo_band.md) | `eo_band` | `band$common_name` |
 | [`scientific_publication()`](https://stevenpawley.github.io/stacbuildr/reference/scientific_publication.md) | `scientific_publication` | `publication$doi` |
 | [`table_column()`](https://stevenpawley.github.io/stacbuildr/reference/table_column.md) | `table_column` | `column$name` |
-| [`pc_schema()`](https://stevenpawley.github.io/stacbuildr/reference/pc_schema.md) | `pc_schema` | `schema$size` |
-| [`pc_statistic()`](https://stevenpawley.github.io/stacbuildr/reference/pc_statistic.md) | `pc_statistic` | `statistic$minimum` |
 | [`cube_dimension()`](https://stevenpawley.github.io/stacbuildr/reference/cube_dimension.md) | `cube_dimension` | `dimension$axis` |
 | [`cube_variable()`](https://stevenpawley.github.io/stacbuildr/reference/cube_variable.md) | `cube_variable` | `variable$dimensions` |
 | [`classification_class()`](https://stevenpawley.github.io/stacbuildr/reference/classification_class.md) | `classification_class` | `class$value` |

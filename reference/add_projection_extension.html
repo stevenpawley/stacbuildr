@@ -14,7 +14,7 @@ proj:transform: The affine transform from pixel to CRS coordinates.
 proj:centroid: Centroid as WGS84 latitude and longitude.
 
 
-item_from_terra() and item_from_lidr() call this function for you.
+item_from_terra() calls this function for you.
 Use it directly when building an Item by hand, or when attaching projection
 metadata to an Item created with item_from_sf()."><meta property="og:description" content="Adds the Projection Extension to a STAC Item, recording the coordinate
 reference system and grid geometry of the source data.
@@ -31,7 +31,7 @@ proj:transform: The affine transform from pixel to CRS coordinates.
 proj:centroid: Centroid as WGS84 latitude and longitude.
 
 
-item_from_terra() and item_from_lidr() call this function for you.
+item_from_terra() calls this function for you.
 Use it directly when building an Item by hand, or when attaching projection
 metadata to an Item created with item_from_sf()."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -87,7 +87,7 @@ window without opening the file:</p><ul><li><p><strong><code>proj:code</code></s
 <li><p><strong><code>proj:shape</code></strong>: Raster dimensions as <code>c(rows, columns)</code>.</p></li>
 <li><p><strong><code>proj:transform</code></strong>: The affine transform from pixel to CRS coordinates.</p></li>
 <li><p><strong><code>proj:centroid</code></strong>: Centroid as WGS84 latitude and longitude.</p></li>
-</ul><p><code><a href="item_from_terra.html">item_from_terra()</a></code> and <code><a href="item_from_lidr.html">item_from_lidr()</a></code> call this function for you.
+</ul><p><code><a href="item_from_terra.html">item_from_terra()</a></code> calls this function for you.
 Use it directly when building an Item by hand, or when attaching projection
 metadata to an Item created with <code><a href="item_from_sf.html">item_from_sf()</a></code>.</p>
     </div>
@@ -209,8 +209,8 @@ they do not — a common case being a Sentinel-2 scene whose 10 m, 20 m and
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="item_from_terra.html">item_from_terra()</a></code> and <code><a href="item_from_lidr.html">item_from_lidr()</a></code>, which add these fields
-automatically from a raster or point cloud.</p></div>
+    <div class="dont-index"><p><code><a href="item_from_terra.html">item_from_terra()</a></code>, which adds these fields automatically from
+a raster.</p></div>
     </div>
 
     <div class="section level2">

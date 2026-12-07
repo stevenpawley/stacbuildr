@@ -194,9 +194,7 @@ item <- item |>
 ```
 
 [`item_from_terra()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_terra.md)
-and
-[`item_from_lidr()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_lidr.md)
-add these fields for you; call this directly when building an item by
+adds these fields for you; call this directly when building an item by
 hand. Pass `asset_key` to place the fields on one asset, for items whose
 assets differ in resolution.
 
@@ -383,9 +381,8 @@ get_children(catalog)                            # named list of child catalogs
 | `geojsonsf` | sf ↔︎ GeoJSON conversion                      |
 
 Optional: `terra` (raster integration — `item_from_terra`,
-`band_from_file`, `thumbnail_from_terra`), `lidR` (point-cloud
-integration — `item_from_lidr`, `items_from_lascatalog`), `jsonvalidate`
-(schema validation)
+`band_from_file`, `thumbnail_from_terra`), `jsonvalidate` (schema
+validation)
 
 ## References
 

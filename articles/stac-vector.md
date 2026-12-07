@@ -7,7 +7,7 @@ covers:
 
 1.  Creating an Item from an `sf` object — multiple features, a
     projected CRS, and the source file as an asset
-2.  Describing the asset with the Table and Vector extensions
+2.  Describing the asset with the Table extension
 3.  Assembling the Item into a collection and catalog, and writing it to
     disk
 
@@ -68,7 +68,7 @@ dir.create(data_dir, showWarnings = FALSE, recursive = TRUE)
 geojson_path <- file.path(data_dir, "wetlands.geojson")
 st_write(wetlands, geojson_path, delete_layer = TRUE)
 #> Writing layer `wetlands' to data source 
-#>   `/tmp/RtmprJtI5F/data/wetlands.geojson' using driver `GeoJSON'
+#>   `/tmp/RtmpUz1ZcC/data/wetlands.geojson' using driver `GeoJSON'
 #> Writing 3 features with 3 fields and geometry type Polygon.
 ```
 
@@ -135,7 +135,7 @@ sf::st_crs(item)$epsg
 ``` r
 
 item$assets[["source"]]$href
-#> [1] "/tmp/RtmprJtI5F/data/wetlands.geojson"
+#> [1] "/tmp/RtmpUz1ZcC/data/wetlands.geojson"
 item$assets[["source"]]$type
 #> [1] "application/geo+json"
 ```
@@ -220,35 +220,6 @@ extension’s README places them. If an item bundled several tables,
 [`vignette("stac-extensions")`](https://stevenpawley.github.io/stacbuildr/articles/stac-extensions.md)
 has that example.
 
-## Describe the geometry with the Vector extension
-
-The [Vector extension](https://github.com/stac-extensions/vector)
-records the cartographic properties the table cannot: which geometry
-types are present, the smallest polygon area represented (the minimum
-mapping unit), and the scale at which the data was digitized. A client
-reads these to decide whether the layer is fit for its purpose.
-
-``` r
-
-item <- item |>
-  add_vector_extension(
-    geometry_types = "Polygon",
-    mmu = min(st_area(wetlands))[1],
-    reference_scale = 10000
-  )
-
-item$properties[["vector:mmu"]]
-#> [1] 35587.08
-```
-
-`mmu` is the area, in square meters, of the smallest polygon in the
-dataset, so it is computed from the data rather than guessed.
-`reference_scale` is the denominator of the original digitization scale
-(1:10,000 here); it is the one field that can only come from knowing how
-the data was made. Table and Vector are complementary — one describes
-the columns, the other the geometry — and commonly appear on the same
-Item.
-
 ## Assemble the collection and catalog
 
 ``` r
@@ -304,7 +275,7 @@ write_stac(
   catalog_type = "self-contained",
   overwrite = TRUE
 )
-#> ✔ STAC catalog written to /tmp/RtmprJtI5F/catalog
+#> ✔ STAC catalog written to /tmp/RtmpUz1ZcC/catalog
 ```
 
 The resulting directory structure looks like:
@@ -335,8 +306,7 @@ item_read <- read_stac(file.path(
 ))
 
 item_read$stac_extensions
-#> [1] "https://stac-extensions.github.io/table/v1.3.0/schema.json" 
-#> [2] "https://stac-extensions.github.io/vector/v0.1.0/schema.json"
+#> [1] "https://stac-extensions.github.io/table/v1.3.0/schema.json"
 item_read$assets[["source"]]$href
 #> [1] "../../../data/wetlands.geojson"
 
@@ -361,17 +331,15 @@ directly:
 ``` r
 
 st_as_sf(item)
-#> Simple feature collection with 1 feature and 9 fields
+#> Simple feature collection with 1 feature and 6 fields
 #> Geometry type: MULTIPOLYGON
 #> Dimension:     XY
 #> Bounding box:  xmin: -123.05 ymin: 44.05 xmax: -123.045 ymax: 44.055
 #> Geodetic CRS:  WGS 84
 #>              id collection             datetime table:columns
 #> 1 wetlands-2024       <NA> 2024-05-15T00:00:00Z  list(nam....
-#>   table:primary_geometry table:row_count vector:geometry_types vector:mmu
-#> 1               geometry               3               Polygon   35587.08
-#>   vector:reference_scale                       geometry
-#> 1                  10000 MULTIPOLYGON (((-123.05 44....
+#>   table:primary_geometry table:row_count                       geometry
+#> 1               geometry               3 MULTIPOLYGON (((-123.05 44....
 st_bbox(item)
 #>     xmin     ymin     xmax     ymax 
 #> -123.050   44.050 -123.045   44.055

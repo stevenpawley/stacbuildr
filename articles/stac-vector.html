@@ -72,7 +72,7 @@ raster; this one starts from vector data. It covers:</p>
 <ol style="list-style-type: decimal">
 <li>Creating an Item from an <code>sf</code> object — multiple features,
 a projected CRS, and the source file as an asset</li>
-<li>Describing the asset with the Table and Vector extensions</li>
+<li>Describing the asset with the Table extension</li>
 <li>Assembling the Item into a collection and catalog, and writing it to
 disk</li>
 </ol>
@@ -128,7 +128,7 @@ local vector work.</p>
 <span><span class="va">geojson_path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">data_dir</span>, <span class="st">"wetlands.geojson"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_write.html" class="external-link">st_write</a></span><span class="op">(</span><span class="va">wetlands</span>, <span class="va">geojson_path</span>, delete_layer <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Writing layer `wetlands' to data source </span></span>
-<span><span class="co">#&gt;   `/tmp/RtmprJtI5F/data/wetlands.geojson' using driver `GeoJSON'</span></span>
+<span><span class="co">#&gt;   `/tmp/RtmpUz1ZcC/data/wetlands.geojson' using driver `GeoJSON'</span></span>
 <span><span class="co">#&gt; Writing 3 features with 3 fields and geometry type Polygon.</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -190,7 +190,7 @@ absolute one:</li>
 </ul>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">item</span><span class="op">$</span><span class="va">assets</span><span class="op">[[</span><span class="st">"source"</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">href</span></span>
-<span><span class="co">#&gt; [1] "/tmp/RtmprJtI5F/data/wetlands.geojson"</span></span>
+<span><span class="co">#&gt; [1] "/tmp/RtmpUz1ZcC/data/wetlands.geojson"</span></span>
 <span><span class="va">item</span><span class="op">$</span><span class="va">assets</span><span class="op">[[</span><span class="st">"source"</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">type</span></span>
 <span><span class="co">#&gt; [1] "application/geo+json"</span></span></code></pre></div>
 <ul>
@@ -269,36 +269,9 @@ extension’s README places them. If an item bundled several tables,
 <code><a href="../articles/stac-extensions.html">vignette("stac-extensions")</a></code> has that example.</p>
 </div>
 <div class="section level2">
-<h2 id="describe-the-geometry-with-the-vector-extension">Describe the geometry with the Vector extension<a class="anchor" aria-label="anchor" href="#describe-the-geometry-with-the-vector-extension"></a>
-</h2>
-<p>The <a href="https://github.com/stac-extensions/vector" class="external-link">Vector
-extension</a> records the cartographic properties the table cannot:
-which geometry types are present, the smallest polygon area represented
-(the minimum mapping unit), and the scale at which the data was
-digitized. A client reads these to decide whether the layer is fit for
-its purpose.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">item</span> <span class="op">&lt;-</span> <span class="va">item</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/add_vector_extension.html">add_vector_extension</a></span><span class="op">(</span></span>
-<span>    geometry_types <span class="op">=</span> <span class="st">"Polygon"</span>,</span>
-<span>    mmu <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/geos_measures.html" class="external-link">st_area</a></span><span class="op">(</span><span class="va">wetlands</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>,</span>
-<span>    reference_scale <span class="op">=</span> <span class="fl">10000</span></span>
-<span>  <span class="op">)</span></span>
-<span></span>
-<span><span class="va">item</span><span class="op">$</span><span class="va">properties</span><span class="op">[[</span><span class="st">"vector:mmu"</span><span class="op">]</span><span class="op">]</span></span>
-<span><span class="co">#&gt; [1] 35587.08</span></span></code></pre></div>
-<p><code>mmu</code> is the area, in square meters, of the smallest
-polygon in the dataset, so it is computed from the data rather than
-guessed. <code>reference_scale</code> is the denominator of the original
-digitization scale (1:10,000 here); it is the one field that can only
-come from knowing how the data was made. Table and Vector are
-complementary — one describes the columns, the other the geometry — and
-commonly appear on the same Item.</p>
-</div>
-<div class="section level2">
 <h2 id="assemble-the-collection-and-catalog">Assemble the collection and catalog<a class="anchor" aria-label="anchor" href="#assemble-the-collection-and-catalog"></a>
 </h2>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">collection</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/stac_collection.html">stac_collection</a></span><span class="op">(</span></span>
 <span>  id <span class="op">=</span> <span class="st">"wetlands"</span>,</span>
 <span>  description <span class="op">=</span> <span class="st">"Wetland polygons, 2024 field season"</span>,</span>
@@ -336,7 +309,7 @@ end is <code>NULL</code>. How <code><a href="../reference/add_item.html">add_ite
 <div class="section level2">
 <h2 id="write-to-disk">Write to disk<a class="anchor" aria-label="anchor" href="#write-to-disk"></a>
 </h2>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">catalog_dir</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"catalog"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/write_stac.html">write_stac</a></span><span class="op">(</span></span>
@@ -345,7 +318,7 @@ end is <code>NULL</code>. How <code><a href="../reference/add_item.html">add_ite
 <span>  catalog_type <span class="op">=</span> <span class="st">"self-contained"</span>,</span>
 <span>  overwrite <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> STAC catalog written to <span style="color: #0000BB;">/tmp/RtmprJtI5F/catalog</span></span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> STAC catalog written to <span style="color: #0000BB;">/tmp/RtmpUz1ZcC/catalog</span></span></span></code></pre></div>
 <p>The resulting directory structure looks like:</p>
 <pre><code>catalog/
   catalog.json
@@ -362,7 +335,7 @@ you want to zip the catalog and move it as a unit, copy the asset under
 <div class="section level2">
 <h2 id="read-back-and-check">Read back and check<a class="anchor" aria-label="anchor" href="#read-back-and-check"></a>
 </h2>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">item_read</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_stac.html">read_stac</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span></span>
 <span>  <span class="va">catalog_dir</span>,</span>
 <span>  <span class="st">"wetlands"</span>,</span>
@@ -371,8 +344,7 @@ you want to zip the catalog and move it as a unit, copy the asset under
 <span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">item_read</span><span class="op">$</span><span class="va">stac_extensions</span></span>
-<span><span class="co">#&gt; [1] "https://stac-extensions.github.io/table/v1.3.0/schema.json" </span></span>
-<span><span class="co">#&gt; [2] "https://stac-extensions.github.io/vector/v0.1.0/schema.json"</span></span>
+<span><span class="co">#&gt; [1] "https://stac-extensions.github.io/table/v1.3.0/schema.json"</span></span>
 <span><span class="va">item_read</span><span class="op">$</span><span class="va">assets</span><span class="op">[[</span><span class="st">"source"</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">href</span></span>
 <span><span class="co">#&gt; [1] "../../../data/wetlands.geojson"</span></span>
 <span></span>
@@ -390,19 +362,17 @@ goes further and validates against the published JSON schemas.</p>
 </h2>
 <p>A STAC Item is a GeoJSON Feature, so the <code>sf</code> accessors
 work on it directly:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_as_sf.html" class="external-link">st_as_sf</a></span><span class="op">(</span><span class="va">item</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Simple feature collection with 1 feature and 9 fields</span></span>
+<span><span class="co">#&gt; Simple feature collection with 1 feature and 6 fields</span></span>
 <span><span class="co">#&gt; Geometry type: MULTIPOLYGON</span></span>
 <span><span class="co">#&gt; Dimension:     XY</span></span>
 <span><span class="co">#&gt; Bounding box:  xmin: -123.05 ymin: 44.05 xmax: -123.045 ymax: 44.055</span></span>
 <span><span class="co">#&gt; Geodetic CRS:  WGS 84</span></span>
 <span><span class="co">#&gt;              id collection             datetime table:columns</span></span>
 <span><span class="co">#&gt; 1 wetlands-2024       &lt;NA&gt; 2024-05-15T00:00:00Z  list(nam....</span></span>
-<span><span class="co">#&gt;   table:primary_geometry table:row_count vector:geometry_types vector:mmu</span></span>
-<span><span class="co">#&gt; 1               geometry               3               Polygon   35587.08</span></span>
-<span><span class="co">#&gt;   vector:reference_scale                       geometry</span></span>
-<span><span class="co">#&gt; 1                  10000 MULTIPOLYGON (((-123.05 44....</span></span>
+<span><span class="co">#&gt;   table:primary_geometry table:row_count                       geometry</span></span>
+<span><span class="co">#&gt; 1               geometry               3 MULTIPOLYGON (((-123.05 44....</span></span>
 <span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_bbox.html" class="external-link">st_bbox</a></span><span class="op">(</span><span class="va">item</span><span class="op">)</span></span>
 <span><span class="co">#&gt;     xmin     ymin     xmax     ymax </span></span>
 <span><span class="co">#&gt; -123.050   44.050 -123.045   44.055</span></span></code></pre></div>

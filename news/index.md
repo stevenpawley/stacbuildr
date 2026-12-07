@@ -75,9 +75,7 @@
   `start_datetime` / `end_datetime`),
   [`item_from_terra()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_terra.md)
   /
-  [`item_from_sf()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_sf.md)
-  /
-  [`item_from_lidr()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_lidr.md),
+  [`item_from_sf()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_sf.md),
   and `stac_extent(temporal_interval = ...)`. `POSIXct`/`POSIXlt` are
   converted to UTC honouring their timezone, `Date` means midnight UTC,
   and date-only strings (`"2018-01-01"`) are normalised to midnight UTC.
@@ -246,18 +244,14 @@ commits.
 - [`add_projection_extension()`](https://stevenpawley.github.io/stacbuildr/reference/add_projection_extension.md)
   is now exported. The Projection extension fields were previously
   reachable only through
-  [`item_from_terra()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_terra.md)
-  and
-  [`item_from_lidr()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_lidr.md),
+  [`item_from_terra()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_terra.md),
   so an Item built by hand had no way to record its CRS. It takes all
   eight v2.0.0 fields and, like the other extensions, an `asset_key` to
   place them on a single asset.
 
-- Added the Point Cloud, Datacube, Table and Vector extensions, with
-  their supporting constructors
-  ([`pc_schema()`](https://stevenpawley.github.io/stacbuildr/reference/pc_schema.md),
-  [`pc_statistic()`](https://stevenpawley.github.io/stacbuildr/reference/pc_statistic.md),
-  [`cube_dimension()`](https://stevenpawley.github.io/stacbuildr/reference/cube_dimension.md),
+- Added the Datacube and Table extensions, with their supporting
+  constructors
+  ([`cube_dimension()`](https://stevenpawley.github.io/stacbuildr/reference/cube_dimension.md),
   [`cube_variable()`](https://stevenpawley.github.io/stacbuildr/reference/cube_variable.md),
   [`table_column()`](https://stevenpawley.github.io/stacbuildr/reference/table_column.md)).
 
@@ -305,13 +299,6 @@ commits.
   work on a `stac_item` directly, since an Item is a GeoJSON Feature.
 
 ### Integrations
-
-- [`item_from_lidr()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_lidr.md)
-  and
-  [`items_from_lascatalog()`](https://stevenpawley.github.io/stacbuildr/reference/items_from_lascatalog.md)
-  create Items from LAS/LAZ point clouds, populating geometry, extent,
-  projection and Point Cloud extension fields from the public header
-  block alone.
 
 - [`item_from_terra()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_terra.md),
   [`band_from_file()`](https://stevenpawley.github.io/stacbuildr/reference/band_from_file.md)
