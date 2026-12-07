@@ -14,7 +14,6 @@ stac_catalog(
   description,
   title = NULL,
   stac_version = "1.1.0",
-  type = "Catalog",
   stac_extensions = NULL,
   conformsTo = NULL,
   links = list(),
@@ -48,12 +47,6 @@ stac_catalog(
   (character, required) The STAC version the Catalog implements.
   Defaults to `"1.1.0"`. This field is required by the STAC
   specification.
-
-- type:
-
-  (character, optional) Must be set to `"Catalog"` for catalogs.
-  Defaults to `"Catalog"`. For collections, this would be
-  `"Collection"`. This field is required by the STAC specification.
 
 - stac_extensions:
 

@@ -17,7 +17,6 @@ stac_item(
   assets = list(),
   links = list(),
   stac_version = "1.1.0",
-  type = "Feature",
   stac_extensions = NULL,
   collection = NULL,
   start_datetime = NULL,
@@ -95,11 +94,6 @@ stac_item(
 
   (character, optional) The STAC version the Item implements. Defaults
   to `"1.1.0"`.
-
-- type:
-
-  (character, optional) Type of the GeoJSON Object. MUST be set to
-  "Feature". Defaults to `"Feature"`.
 
 - stac_extensions:
 

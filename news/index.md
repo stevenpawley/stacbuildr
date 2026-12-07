@@ -11,6 +11,22 @@
 - The `.onLoad()` package hook has been removed; the package no longer
   runs load-time initialisation.
 
+- The `stacbuildr.extension_versions` option is no longer supported; the
+  bundled extension schema versions live in a single internal table.
+
+- [`item_from_terra()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_terra.md)
+  no longer accepts `add_eo_bands`, which only ever emitted a warning;
+  add EO metadata with
+  [`add_eo_extension()`](https://stevenpawley.github.io/stacbuildr/reference/add_eo_extension.md)
+  instead.
+
+- [`stac_catalog()`](https://stevenpawley.github.io/stacbuildr/reference/stac_catalog.md),
+  [`stac_collection()`](https://stevenpawley.github.io/stacbuildr/reference/stac_collection.md),
+  and
+  [`stac_item()`](https://stevenpawley.github.io/stacbuildr/reference/stac_item.md)
+  no longer accept a `type` argument; the required STAC `type` value is
+  always set for you.
+
 - Nested extension constructors such as
   [`eo_band()`](https://stevenpawley.github.io/stacbuildr/reference/eo_band.md),
   [`raster_band()`](https://stevenpawley.github.io/stacbuildr/reference/raster_band.md),
@@ -43,8 +59,7 @@
   [`add_raster_extension()`](https://stevenpawley.github.io/stacbuildr/reference/add_raster_extension.md)
   reject conflicting extension versions rather than mixing declarations;
   legacy fields and declarations must be migrated together. Their schema
-  version is pinned to v1.1.0 even when the extension version option
-  specifies another version.
+  version is pinned to v1.1.0.
 
 - [`add_raster_extension()`](https://stevenpawley.github.io/stacbuildr/reference/add_raster_extension.md)
   now requires `asset_key`: under the Raster extension, `raster:bands`
@@ -84,6 +99,14 @@
   validation and JSON output are unchanged.
 
 ### Improvements
+
+- `sf` and `geojsonsf` moved from Imports to Suggests: building and
+  writing catalogs no longer requires the GDAL/PROJ/GEOS stack. The
+  spatial helpers
+  ([`item_from_sf()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_sf.md),
+  [`item_from_terra()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_terra.md),
+  the `sf` coercion methods, and the thumbnail functions) ask you to
+  install them when needed.
 
 - [`read_stac()`](https://stevenpawley.github.io/stacbuildr/reference/read_stac.md)
   keeps extension sub-objects as plain lists rather than inferring their
@@ -133,6 +156,9 @@
   output and message text are unchanged.
 
 ### Bug fixes
+
+- [`stac_collection()`](https://stevenpawley.github.io/stacbuildr/reference/stac_collection.md)
+  no longer warns twice about an unsupported `stac_version`.
 
 - [`write_stac()`](https://stevenpawley.github.io/stacbuildr/reference/write_stac.md)
   checks for conflicting output paths before writing, preventing one

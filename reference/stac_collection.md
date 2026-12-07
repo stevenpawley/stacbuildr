@@ -16,7 +16,6 @@ stac_collection(
   extent,
   title = NULL,
   stac_version = "1.1.0",
-  type = "Collection",
   stac_extensions = NULL,
   keywords = NULL,
   providers = NULL,
@@ -89,11 +88,6 @@ stac_collection(
 
   (character, optional) The STAC version the Collection implements.
   Defaults to `"1.1.0"`.
-
-- type:
-
-  (character, optional) Must be set to `"Collection"`. Defaults to
-  `"Collection"`.
 
 - stac_extensions:
 

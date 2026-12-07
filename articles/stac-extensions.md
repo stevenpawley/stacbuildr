@@ -476,7 +476,7 @@ upper-case hex digits with no leading `#`.
 ``` r
 
 classification_class(value = 11, name = "open water")
-#> Error in `classification_class()`:
+#> Error in `check_classification_name()`:
 #> ! `name` must consist only of letters, numbers, hyphens, and
 #>   underscores.
 ```
@@ -550,7 +550,7 @@ link themselves:
 ``` r
 
 add_scientific_extension(item, doi = "https://doi.org/10.5066/P9OGBGM6")
-#> Error in `add_scientific_extension()`:
+#> Error in `check_sci_doi()`:
 #> ! 'doi' must be a DOI name (e.g. '10.1000/xyz123'), not a URL
 ```
 

@@ -17,7 +17,6 @@ item_from_terra(
   asset_key = "data",
   asset_roles = c("data"),
   add_raster_bands = TRUE,
-  add_eo_bands = FALSE,
   calculate_statistics = FALSE,
   reproject_to_wgs84 = TRUE,
   ...
@@ -70,11 +69,6 @@ item_from_terra(
 
   (logical, optional) If TRUE, adds raster extension with band metadata.
   Default is TRUE.
-
-- add_eo_bands:
-
-  (logical, optional) If TRUE and band information is available, adds EO
-  extension. Requires band metadata. Default is FALSE.
 
 - calculate_statistics:
 
