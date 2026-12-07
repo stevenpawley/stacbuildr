@@ -12,7 +12,6 @@ thumbnail_from_terra(
   title = NULL,
   ...
 )
-
 }
 \arguments{
 \item{terra_obj}{A \code{SpatRaster} object (from the \code{terra} package).}
@@ -25,7 +24,8 @@ thumbnail_from_terra(
 
 \item{title}{(character, optional) Title for the returned asset.}
 
-\item{...}{Additional arguments passed to \code{terra::plotRGB()} or \code{terra::plot()}.}
+\item{...}{Additional arguments passed to \code{terra::plotRGB()} or
+\code{terra::plot()}.}
 }
 \value{
 An S3 STAC asset with \code{href}, \code{type = "image/png"}, and

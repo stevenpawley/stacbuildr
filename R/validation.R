@@ -33,6 +33,12 @@
 #'   in bands, or all Item Asset template requirements.
 #'   The Item-level placement check follows the published 1.1 schema, whose
 #'   condition differs from the wording in the STAC asset documentation.
+#' * Item `properties$eo:bands` is allowed only if an Item asset has the exact
+#'   `eo:bands` key, mirroring the EO v1.1.0 if/then. Like the core rule, this
+#'   tests key presence rather than validity, so it is looser than
+#'   `add_eo_extension()`, which also requires the asset's bands to validate.
+#'   EO band objects themselves are not shape-checked here; use
+#'   [validate_stac_schema()] for that.
 #'
 #' For authoritative validation against the exact JSON Schemas that define
 #' the specification, use [validate_stac_schema()] (requires network access).
@@ -433,14 +439,24 @@ validate_item <- function(item) {
   } else {
     prop_errors <- validate_item_properties(item$properties)
     errors <- c(errors, prop_errors)
-    if (
-      has_validation_field(item$properties, "bands") &&
-        !any_asset_has_core_bands(item[["assets"]])
-    ) {
-      errors <- c(
-        errors,
-        "Field 'properties$bands' is only allowed when at least one Item asset has a 'bands' key"
-      )
+    # Both the core rule in item.json and the EO v1.1.0 if/then gate bands on
+    # Item properties behind a bands key on at least one Item asset.
+    for (field in c("bands", "eo:bands")) {
+      if (
+        has_validation_field(item$properties, field) &&
+          !any_asset_has_band_field(item[["assets"]], field)
+      ) {
+        errors <- c(
+          errors,
+          paste0(
+            "Field 'properties$",
+            field,
+            "' is only allowed when at least one Item asset has a '",
+            field,
+            "' key"
+          )
+        )
+      }
     }
   }
 
@@ -601,16 +617,17 @@ asset_validation_fields <- function(asset) {
 }
 
 
-any_asset_has_core_bands <- function(assets) {
+any_asset_has_band_field <- function(assets, field) {
   if (!is.list(assets)) {
     return(FALSE)
   }
-  # The executable if/then rule in item.json tests key presence, irrespective
-  # of the value. An empty array (or even a malformed value) still counts.
+  # The executable if/then rules in item.json and the EO v1.1.0 schema test key
+  # presence, irrespective of the value. An empty array (or even a malformed
+  # value) still counts.
   return(any(vapply(
     assets,
     function(asset) {
-      return(has_validation_field(asset_validation_fields(asset), "bands"))
+      return(has_validation_field(asset_validation_fields(asset), field))
     },
     logical(1)
   )))

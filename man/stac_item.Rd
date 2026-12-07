@@ -26,18 +26,17 @@ stac_item(
 should be unique within the Collection that contains the Item. It's
 recommended to use the data provider's existing identification scheme.}
 
-\item{geometry}{(stac_geometry or list, required) Defines the full footprint of the asset
-represented by this Item, formatted according to RFC 7946, section 3.1 (for
-geometry) or section 3.2 (if no geometry). Must be a valid GeoJSON
-geometry object (e.g., Point, Polygon, MultiPolygon) or \code{NULL} for non-spatial
-items. Coordinates should be in WGS 84 (EPSG:4326) as (longitude, latitude)
-or (longitude, latitude, elevation).}
+\item{geometry}{(stac_geometry or list, required) Defines the full
+footprint of the asset represented by this Item, formatted according to
+RFC 7946, section 3.1 (for geometry) or section 3.2 (if no geometry). Must
+be a valid GeoJSON geometry object (e.g., Point, Polygon, MultiPolygon) or
+\code{NULL} for non-spatial items. Coordinates should be in WGS 84 (EPSG:4326)
+as (longitude, latitude) or (longitude, latitude, elevation).}
 
 \item{bbox}{(numeric vector, required if geometry is not NULL) Bounding Box
-of the asset represented by this Item, formatted according to RFC 7946, section 5.
-Must be a numeric vector of either 4 values \code{c(west, south, east, north)}
-for 2D or 6 values \code{c(west, south, min_elev, east, north, max_elev)} for 3D.
-Required when geometry is not NULL, prohibited when geometry is NULL.}
+of the asset represented by this Item, formatted according to RFC 7946,
+section 5. Must be a numeric vector of either 4 values \code{c(west, south, east, north)} for 2D or 6 values \code{c(west, south, min_elev, east, north, max_elev)} for 3D. Required when geometry is not NULL, prohibited when
+geometry is NULL.}
 
 \item{datetime}{(character, POSIXct/POSIXlt, or Date; required unless
 start_datetime and end_datetime are provided) The searchable date and time
@@ -64,8 +63,8 @@ Items are strongly recommended to provide a link to a STAC Collection.
 Use \code{add_link()} or related helper functions to add links after creation.
 Default is an empty list.}
 
-\item{stac_version}{(character, optional) The STAC version the Item implements.
-Defaults to \code{"1.1.0"}.}
+\item{stac_version}{(character, optional) The STAC version the Item
+implements. Defaults to \code{"1.1.0"}.}
 
 \item{type}{(character, optional) Type of the GeoJSON Object. MUST be set
 to "Feature". Defaults to \code{"Feature"}.}
@@ -78,7 +77,8 @@ full URI to the extension's JSON schema. Default is \code{NULL}.}
 \item{collection}{(character, optional) The ID of the STAC Collection this
 Item references to with the collection relation type in the links array.
 This field is required when a \code{collection} link is present. Usually set
-automatically by \code{add_item()} when adding to a Collection. Default is \code{NULL}.}
+automatically by \code{add_item()} when adding to a Collection. Default is
+\code{NULL}.}
 
 \item{start_datetime}{(character, POSIXct/POSIXlt, or Date, optional) Start
 datetime for Items that represent a time range. Only used when \code{datetime}
@@ -113,7 +113,8 @@ Based on the STAC Item specification, Items require:
 \item \code{id}: Unique identifier within the collection
 \item \code{geometry}: GeoJSON geometry or NULL
 \item \code{bbox}: Bounding box (required if geometry is not NULL)
-\item \code{properties}: Metadata object (must contain \code{datetime} or \code{start_datetime}/\code{end_datetime})
+\item \code{properties}: Metadata object (must contain \code{datetime} or
+\code{start_datetime}/\code{end_datetime})
 \item \code{links}: Array of link objects (can be empty)
 \item \code{assets}: Dictionary of assets (can be empty)
 }
@@ -144,7 +145,8 @@ representing a time range rather than a single point in time.
 
 \subsection{Geometry and Bbox}{
 \itemize{
-\item Geometry can be any GeoJSON geometry type (Point, LineString, Polygon, etc.)
+\item Geometry can be any GeoJSON geometry type (Point, LineString, Polygon,
+etc.)
 \item Coordinates must be in WGS 84 (longitude, latitude order)
 \item Bbox enables quick spatial indexing and searching
 \item Both geometry and bbox can be NULL for non-spatial items (rare)
@@ -253,13 +255,17 @@ item <- stac_item(
 )
 
 # Convert to JSON
-item_json <- jsonlite::toJSON(as.list(item), auto_unbox = TRUE, pretty = TRUE)
+item_json <- jsonlite::toJSON(
+  as.list(item),
+  auto_unbox = TRUE,
+  pretty = TRUE
+)
 cat(item_json)
 
 }
 \references{
 STAC Item Specification:
-\url{https://github.com/radiantearth/stac-spec/blob/v1.1.0/item-spec/item-spec.md}
+\url{https://github.com/radiantearth/stac-spec/blob/v1.1.0/item-spec/item-spec.md} # nolint
 }
 \seealso{
 \itemize{

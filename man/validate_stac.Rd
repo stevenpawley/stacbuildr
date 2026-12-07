@@ -53,6 +53,12 @@ This check does not validate band extension fields, other common metadata
 in bands, or all Item Asset template requirements.
 The Item-level placement check follows the published 1.1 schema, whose
 condition differs from the wording in the STAC asset documentation.
+\item Item \code{properties$eo:bands} is allowed only if an Item asset has the exact
+\code{eo:bands} key, mirroring the EO v1.1.0 if/then. Like the core rule, this
+tests key presence rather than validity, so it is looser than
+\code{add_eo_extension()}, which also requires the asset's bands to validate.
+EO band objects themselves are not shape-checked here; use
+\code{\link[=validate_stac_schema]{validate_stac_schema()}} for that.
 }
 
 For authoritative validation against the exact JSON Schemas that define

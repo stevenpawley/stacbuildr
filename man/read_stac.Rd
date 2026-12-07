@@ -26,8 +26,8 @@ the linked objects in memory. Set \code{recursive = FALSE} to read one file only
 Extension sub-objects such as bands and table columns are read as plain
 lists, without invoking their constructors. JSON arrays may be represented
 as R lists or vectors, so their R representation need not match the one used
-to create the file. Core objects, links, assets, and extents are reconstructed
-using package constructors and must satisfy their input checks.
+to create the file. Core objects, links, assets, and extents are
+reconstructed using package constructors and must satisfy their input checks.
 Unrecognized top-level fields are retained in the object's \code{extra_fields}.
 
 Relative links are resolved against the directory of the file containing

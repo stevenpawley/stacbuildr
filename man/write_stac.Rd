@@ -14,16 +14,17 @@ write_stac(
 )
 }
 \arguments{
-\item{catalog}{A STAC Catalog or Collection object created with \code{stac_catalog()}
-or \code{stac_collection()}.}
+\item{catalog}{A STAC Catalog or Collection object created with
+\code{stac_catalog()} or \code{stac_collection()}.}
 
-\item{path}{(character, required) Root directory path where the catalog should
-be written. Will be created if it doesn't exist.}
+\item{path}{(character, required) Root directory path where the catalog
+should be written. Will be created if it doesn't exist.}
 
 \item{catalog_type}{(character, optional) Link layout:
 \itemize{
-\item \code{"self-contained"} uses relative links without \code{self} links. This makes the
-catalog portable because \code{self} has to refer to an absolute file path;
+\item \code{"self-contained"} uses relative links without \code{self} links. This makes
+the catalog portable because \code{self} has to refer to an absolute file
+path;
 \item \code{"relative"}  adds an absolute \code{self} link to the root. Identical to
 \code{"self-contained"} except the root catalog gets one absolute \code{self} link
 built from the \code{base_url};
@@ -58,12 +59,12 @@ the objects themselves. Complete objects attached by \code{\link[=add_child]{add
 links are regenerated for \code{catalog_type} and the output layout, so custom
 child or Item hrefs already in the catalog are not preserved.
 
-\code{write_stac()} writes JSON only; it does not copy or move asset files. Relative
-asset hrefs are interpreted relative to the new Item location and may no
-longer point to the original assets when a loaded tree is rewritten. Adjust
-the hrefs or arrange the asset files for the new layout before writing. See
-\code{vignette("stac-catalog")} for the complete writing model, directory layout,
-asset handling, and catalog-type comparison.
+\code{write_stac()} writes JSON only; it does not copy or move asset files.
+Relative asset hrefs are interpreted relative to the new Item location and
+may no longer point to the original assets when a loaded tree is rewritten.
+Adjust the hrefs or arrange the asset files for the new layout before
+writing. See \code{vignette("stac-catalog")} for the complete writing model,
+directory layout, asset handling, and catalog-type comparison.
 }
 }
 \examples{
@@ -85,7 +86,7 @@ write_stac(
 
 }
 \references{
-STAC best practices, \href{https://github.com/radiantearth/stac-spec/blob/v1.1.0/best-practices.md#use-of-links}{Use of links},
+STAC best practices, \href{https://github.com/radiantearth/stac-spec/blob/v1.1.0/best-practices.md#use-of-links}{Use of links}, # nolint
 which defines the self-contained, relative published and absolute published
 layouts. See \url{https://stacspec.org/} for the specification as a whole.
 }

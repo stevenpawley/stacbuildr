@@ -21,9 +21,9 @@ is \code{TRUE}.}
 Invisibly returns the file path.
 }
 \description{
-Writes a single STAC Catalog or Collection to a JSON file. Unlike \code{write_stac()},
-this does not recursively write children or items, and does not include the
-stored child/item objects in the output (only the links).
+Writes a single STAC Catalog or Collection to a JSON file. Unlike
+\code{write_stac()}, this does not recursively write children or items, and does
+not include the stored child/item objects in the output (only the links).
 }
 \examples{
 \dontrun{

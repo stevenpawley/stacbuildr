@@ -21,8 +21,9 @@ A named list of child catalogs/collections, or NULL if none exist.
 }
 \description{
 Retrieves the stored child catalogs/collections from a catalog object.
-When children are not in memory (e.g. after \code{read_stac(recursive = FALSE)}), set
-\code{resolve = TRUE} to follow the \code{child} links and load them from disk.
+When children are not in memory (e.g. after
+\code{read_stac(recursive = FALSE)}), set \code{resolve = TRUE} to follow the \code{child}
+links and load them from disk.
 }
 \examples{
 \dontrun{

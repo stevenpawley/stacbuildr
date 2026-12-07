@@ -56,6 +56,27 @@ test_that("Item properties need an exact core bands key on at least one asset", 
   )
 })
 
+test_that("Item properties need an exact eo:bands key on at least one asset", {
+  placement <- paste(
+    "Field 'properties$eo:bands' is only allowed when at least one",
+    "Item asset has a 'eo:bands' key"
+  )
+  item <- core_bands_item(`eo:bands` = list(list(name = "B1")))
+  expect_identical(validate_stac(item)$errors, placement)
+
+  # Key presence is what counts, not validity: an empty array still unlocks it,
+  # which is looser than add_eo_extension() but matches the EO v1.1.0 if/then.
+  item$assets$legacy <- stac_asset(
+    "legacy.tif",
+    bands = list(list(name = "B1")),
+    `eo:bands` = list()
+  )
+  expect_identical(validate_stac(item)$errors, character())
+
+  item$assets$legacy <- stac_asset("legacy.tif", bands = list(list(name = "B1")))
+  expect_identical(validate_stac(item)$errors, placement)
+})
+
 test_that("valid core bands survive Item and Collection serialization", {
   bands <- list(
     list(
