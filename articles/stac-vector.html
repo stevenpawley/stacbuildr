@@ -128,7 +128,7 @@ local vector work.</p>
 <span><span class="va">geojson_path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">data_dir</span>, <span class="st">"wetlands.geojson"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_write.html" class="external-link">st_write</a></span><span class="op">(</span><span class="va">wetlands</span>, <span class="va">geojson_path</span>, delete_layer <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Writing layer `wetlands' to data source </span></span>
-<span><span class="co">#&gt;   `/tmp/RtmpUz1ZcC/data/wetlands.geojson' using driver `GeoJSON'</span></span>
+<span><span class="co">#&gt;   `/tmp/RtmpPba6CW/data/wetlands.geojson' using driver `GeoJSON'</span></span>
 <span><span class="co">#&gt; Writing 3 features with 3 fields and geometry type Polygon.</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -190,7 +190,7 @@ absolute one:</li>
 </ul>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">item</span><span class="op">$</span><span class="va">assets</span><span class="op">[[</span><span class="st">"source"</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">href</span></span>
-<span><span class="co">#&gt; [1] "/tmp/RtmpUz1ZcC/data/wetlands.geojson"</span></span>
+<span><span class="co">#&gt; [1] "/tmp/RtmpPba6CW/data/wetlands.geojson"</span></span>
 <span><span class="va">item</span><span class="op">$</span><span class="va">assets</span><span class="op">[[</span><span class="st">"source"</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">type</span></span>
 <span><span class="co">#&gt; [1] "application/geo+json"</span></span></code></pre></div>
 <ul>
@@ -318,7 +318,7 @@ end is <code>NULL</code>. How <code><a href="../reference/add_item.html">add_ite
 <span>  catalog_type <span class="op">=</span> <span class="st">"self-contained"</span>,</span>
 <span>  overwrite <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> STAC catalog written to <span style="color: #0000BB;">/tmp/RtmpUz1ZcC/catalog</span></span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> STAC catalog written to <span style="color: #0000BB;">/tmp/RtmpPba6CW/catalog</span></span></span></code></pre></div>
 <p>The resulting directory structure looks like:</p>
 <pre><code>catalog/
   catalog.json

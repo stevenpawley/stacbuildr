@@ -68,7 +68,7 @@ dir.create(data_dir, showWarnings = FALSE, recursive = TRUE)
 geojson_path <- file.path(data_dir, "wetlands.geojson")
 st_write(wetlands, geojson_path, delete_layer = TRUE)
 #> Writing layer `wetlands' to data source 
-#>   `/tmp/RtmpUz1ZcC/data/wetlands.geojson' using driver `GeoJSON'
+#>   `/tmp/RtmpPba6CW/data/wetlands.geojson' using driver `GeoJSON'
 #> Writing 3 features with 3 fields and geometry type Polygon.
 ```
 
@@ -135,7 +135,7 @@ sf::st_crs(item)$epsg
 ``` r
 
 item$assets[["source"]]$href
-#> [1] "/tmp/RtmpUz1ZcC/data/wetlands.geojson"
+#> [1] "/tmp/RtmpPba6CW/data/wetlands.geojson"
 item$assets[["source"]]$type
 #> [1] "application/geo+json"
 ```
@@ -275,7 +275,7 @@ write_stac(
   catalog_type = "self-contained",
   overwrite = TRUE
 )
-#> ✔ STAC catalog written to /tmp/RtmpUz1ZcC/catalog
+#> ✔ STAC catalog written to /tmp/RtmpPba6CW/catalog
 ```
 
 The resulting directory structure looks like:
