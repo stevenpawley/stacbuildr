@@ -72,8 +72,10 @@ r_json <- function(x) {
   toJSON(x, auto_unbox = TRUE, pretty = TRUE, null = "null", digits = I(15))
 }
 
-# JSON from PySTAC
-py_json <- function(x) py$to_json(x)
+# JSON from PySTAC, wrapped so it prints rendered (with real newlines) rather
+# than quoted with \n escapes
+py_json <- function(x) structure(py$to_json(x), class = "json_pretty")
+print.json_pretty <- function(x, ...) cat(x, "\n", sep = "")
 
 # Sort each "links" array by rel so ordering differences are not reported
 sort_links <- function(x) {
