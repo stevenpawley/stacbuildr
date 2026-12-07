@@ -1,15 +1,3 @@
-# Helper operator for NULL coalescing
-`%||%` <- function(a, b) {
-  return(
-    if (is.null(a)) {
-      b
-    } else {
-      a
-    }
-  )
-}
-
-
 #' @exportS3Method
 str.stac_object <- function(object, ...) {
   fields <- unclass(object)

@@ -87,6 +87,7 @@ export(worldview3_bands)
 export(write_catalog)
 export(write_item)
 export(write_stac)
+importFrom(rlang,"%||%")
 importFrom(sf,
   st_as_sf,
   st_bbox,

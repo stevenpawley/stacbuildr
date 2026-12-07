@@ -142,6 +142,7 @@
 #' @references
 #' STAC Specification: \url{https://stacspec.org}
 #'
+#' @importFrom rlang %||%
 #' @importFrom stats setNames
 #' @importFrom sf st_as_sf st_bbox st_crs st_geometry
 #' @importFrom utils modifyList tail
