@@ -44,8 +44,7 @@
 #'   Default is an empty list.
 #' @param stac_version (character, optional) The STAC version the Item
 #'   implements. Defaults to `"1.1.0"`.
-#' @param type (character, optional) Type of the GeoJSON Object. MUST be set
-#'   to "Feature". Defaults to `"Feature"`.
+
 #' @param stac_extensions (character vector, optional) A list of extension
 #'   identifiers (URIs) that the Item implements. Common extensions include EO
 #'   (Electro-Optical), SAR, projection, and view extensions. Each should be a
@@ -233,7 +232,6 @@ stac_item <- function(
   assets = list(),
   links = list(),
   stac_version = "1.1.0",
-  type = "Feature",
   stac_extensions = NULL,
   collection = NULL,
   start_datetime = NULL,
@@ -273,7 +271,7 @@ stac_item <- function(
 
   props <- normalize_common_arrays(props)
   object <- list(
-    type = type,
+    type = "Feature",
     stac_version = stac_version,
     id = id,
     geometry = as_stac_geometry(geometry),
@@ -285,7 +283,6 @@ stac_item <- function(
     collection = collection
   )
 
-  rlang::check_string(object$type, arg = "type", allow_empty = FALSE)
   rlang::check_string(
     object$stac_version,
     arg = "stac_version",
@@ -313,10 +310,6 @@ stac_item <- function(
     allow_null = TRUE,
     allow_empty = FALSE
   )
-  if (object$type != "Feature") {
-    cli::cli_abort("'type' must be 'Feature'")
-  }
-
   if (!is.null(object$geometry) && is.null(object$bbox)) {
     cli::cli_abort("'bbox' is required when 'geometry' is not NULL")
   }

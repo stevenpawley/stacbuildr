@@ -99,14 +99,7 @@ add_scientific_extension <- function(
     )
   }
   if (!is.null(doi)) {
-    if (!is.character(doi) || length(doi) != 1) {
-      cli::cli_abort("'doi' must be a single character string")
-    }
-    if (grepl("^https?://", doi)) {
-      cli::cli_abort(
-        "'doi' must be a DOI name (e.g. '10.1000/xyz123'), not a URL"
-      )
-    }
+    check_sci_doi(doi)
     item$properties[["sci:doi"]] <- doi
     doi_link <- stac_link(
       rel = "cite-as",
@@ -146,6 +139,21 @@ add_scientific_extension <- function(
 }
 
 
+# The DOI shape rule shared by add_scientific_extension() and
+# scientific_publication(); called only for a non-NULL doi.
+check_sci_doi <- function(doi) {
+  if (!is.character(doi) || length(doi) != 1L) {
+    cli::cli_abort("'doi' must be a single character string")
+  }
+  if (grepl("^https?://", doi)) {
+    cli::cli_abort(
+      "'doi' must be a DOI name (e.g. '10.1000/xyz123'), not a URL"
+    )
+  }
+  invisible(doi)
+}
+
+
 #' Create a Scientific Publication Object
 #'
 #' @description
@@ -178,14 +186,8 @@ add_scientific_extension <- function(
 #'
 #' @export
 scientific_publication <- function(doi = NULL, citation = NULL) {
-  if (!(is.null(doi) || is.character(doi))) {
-    cli::cli_abort("doi must be NULL or character.")
-  }
-  if (!is.null(doi) && length(doi) != 1L) {
-    cli::cli_abort("doi must be a single character string")
-  }
-  if (!is.null(doi) && grepl("^https?://", doi)) {
-    cli::cli_abort("doi must be a DOI name (e.g. '10.1000/abc456'), not a URL")
+  if (!is.null(doi)) {
+    check_sci_doi(doi)
   }
   if (!(is.null(citation) || is.character(citation))) {
     cli::cli_abort("citation must be NULL or character.")

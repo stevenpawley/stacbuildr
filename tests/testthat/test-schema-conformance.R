@@ -20,7 +20,8 @@ skip_if_no_schema_validation <- function() {
 
 expect_valid_stac <- function(object) {
   result <- validate_stac_schema(object)
-  expect_true( # nolint object_usage_linter
+  expect_true(
+    # nolint object_usage_linter
     result$valid,
     info = paste0(
       "schema errors: ",
@@ -33,7 +34,8 @@ expect_valid_stac <- function(object) {
 expect_invalid_stac_extension <- function(object, schema, path) {
   result <- validate_stac_schema(object)
   expect_false(result$valid) # nolint object_usage_linter
-  expect_match( # nolint object_usage_linter
+  expect_match(
+    # nolint object_usage_linter
     result$errors,
     paste0("[", schema, "] ", path, ":"),
     fixed = TRUE,
@@ -48,7 +50,8 @@ expect_valid_stac_file <- function(path) {
   parsed <- jsonlite::fromJSON(path, simplifyVector = FALSE)
   version <- parsed$stac_version %||% "1.1.0"
   base <- paste0("https://schemas.stacspec.org/v", version)
-  core <- switch(parsed$type,
+  core <- switch(
+    parsed$type,
     Feature = paste0(base, "/item-spec/json-schema/item.json"),
     Collection = paste0(base, "/collection-spec/json-schema/collection.json"),
     paste0(base, "/catalog-spec/json-schema/catalog.json")
@@ -60,7 +63,8 @@ expect_valid_stac_file <- function(path) {
     errors <- c(errors, run_schema_validation(json, uri))
   }
 
-  expect_true( # nolint object_usage_linter
+  expect_true(
+    # nolint object_usage_linter
     length(errors) == 0,
     info = paste0(basename(path), " errors: ", paste(errors, collapse = "; "))
   )

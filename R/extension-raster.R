@@ -236,24 +236,7 @@ raster_band <- function(
   rlang::check_string(data_type, arg = "data_type", allow_null = TRUE)
   data_type <- raster_scalar(data_type)
   if (!is.null(data_type)) {
-    valid_types <- c(
-      "int8",
-      "int16",
-      "int32",
-      "int64",
-      "uint8",
-      "uint16",
-      "uint32",
-      "uint64",
-      "float16",
-      "float32",
-      "float64",
-      "cint16",
-      "cint32",
-      "cfloat32",
-      "cfloat64",
-      "other"
-    )
+    valid_types <- stac_data_types
     if (!data_type %in% valid_types) {
       cli::cli_abort(c(
         "{.arg data_type} must be a Raster Extension data type.",
@@ -319,9 +302,9 @@ raster_band <- function(
   if (
     length(fields) > 0L &&
       (is.null(field_names) ||
-         anyNA(field_names) ||
-         any(!nzchar(field_names)) ||
-         anyDuplicated(field_names))
+        anyNA(field_names) ||
+        any(!nzchar(field_names)) ||
+        anyDuplicated(field_names))
   ) {
     cli::cli_abort("A raster band must have unique, non-empty field names.")
   }
@@ -333,7 +316,7 @@ normalize_raster_nodata <- function(x) {
     return(NULL)
   }
   if (length(x) == 1L && is.null(dim(x))) {
-    if (is.character(x) && x %in% c("nan", "inf", "-inf")) {
+    if (is.character(x) && x %in% stac_nodata_strings) {
       return(as.vector(x))
     }
     if (is.numeric(x)) {

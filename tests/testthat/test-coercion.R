@@ -1,5 +1,6 @@
 demo_item <- function(id = "s01", i = 1, cloud = 7.5, geometry = "polygon") {
-  geom <- switch(geometry,
+  geom <- switch(
+    geometry,
     polygon = list(
       type = "Polygon",
       coordinates = list(list(
@@ -160,6 +161,8 @@ test_that("as.data.frame() gives a zero-row frame for an empty catalog", {
 # st_as_sf ----------------------------------------------------------------
 
 test_that("st_as_sf() returns an sf object in EPSG:4326", {
+  skip_if_not_installed("sf")
+  skip_if_not_installed("geojsonsf")
   s <- sf::st_as_sf(demo_collection(3))
   expect_s3_class(s, "sf")
   expect_equal(nrow(s), 3L)
@@ -167,6 +170,8 @@ test_that("st_as_sf() returns an sf object in EPSG:4326", {
 })
 
 test_that("st_as_sf() reconstructs polygon footprints, not just points", {
+  skip_if_not_installed("sf")
+  skip_if_not_installed("geojsonsf")
   s <- sf::st_as_sf(demo_collection(2))
   expect_equal(as.character(unique(sf::st_geometry_type(s))), "POLYGON")
   # Five coordinates: the ring closes back on the first corner
@@ -174,12 +179,16 @@ test_that("st_as_sf() reconstructs polygon footprints, not just points", {
 })
 
 test_that("st_as_sf() carries the property columns through", {
+  skip_if_not_installed("sf")
+  skip_if_not_installed("geojsonsf")
   s <- sf::st_as_sf(demo_collection(3))
   expect_true(all(c("id", "datetime", "eo:cloud_cover") %in% names(s)))
   expect_equal(nrow(s[s$`eo:cloud_cover` < 20, ]), 2L)
 })
 
 test_that("st_as_sf() keeps an item with a null geometry", {
+  skip_if_not_installed("sf")
+  skip_if_not_installed("geojsonsf")
   coll <- add_item(demo_collection(1), demo_item("nogeom", geometry = "none"))
   s <- sf::st_as_sf(coll)
 
@@ -188,12 +197,16 @@ test_that("st_as_sf() keeps an item with a null geometry", {
 })
 
 test_that("st_as_sf() on a single item gives one row", {
+  skip_if_not_installed("sf")
+  skip_if_not_installed("geojsonsf")
   s <- sf::st_as_sf(demo_item("solo"))
   expect_s3_class(s, "sf")
   expect_equal(nrow(s), 1L)
 })
 
 test_that("st_as_sf() gives a zero-row sf for an empty catalog", {
+  skip_if_not_installed("sf")
+  skip_if_not_installed("geojsonsf")
   s <- sf::st_as_sf(stac_catalog(id = "c", description = "d"))
   expect_s3_class(s, "sf")
   expect_equal(nrow(s), 0L)
@@ -202,6 +215,8 @@ test_that("st_as_sf() gives a zero-row sf for an empty catalog", {
 # resolve -----------------------------------------------------------------
 
 test_that("resolve = TRUE reads items back from their links", {
+  skip_if_not_installed("sf")
+  skip_if_not_installed("geojsonsf")
   root <- add_child(
     stac_catalog(id = "root", description = "d"),
     demo_collection(2)
@@ -249,6 +264,8 @@ test_that("an empty catalog does not warn", {
 # sf accessors on an item -------------------------------------------------
 
 test_that("st_geometry() returns the item footprint", {
+  skip_if_not_installed("sf")
+  skip_if_not_installed("geojsonsf")
   g <- sf::st_geometry(demo_item())
   expect_s3_class(g, "sfc")
   expect_length(g, 1L)
@@ -256,6 +273,7 @@ test_that("st_geometry() returns the item footprint", {
 })
 
 test_that("st_crs() is always 4326, since STAC geometry is WGS84", {
+  skip_if_not_installed("sf")
   expect_equal(sf::st_crs(demo_item())$epsg, 4326L)
   # Even when the item records a projected native CRS
   projected <- add_projection_extension(demo_item(), code = "EPSG:32612")
@@ -263,6 +281,7 @@ test_that("st_crs() is always 4326, since STAC geometry is WGS84", {
 })
 
 test_that("st_bbox() uses the item's own bbox field", {
+  skip_if_not_installed("sf")
   bb <- sf::st_bbox(demo_item(i = 1))
   expect_s3_class(bb, "bbox")
   expect_equal(unname(bb[["xmin"]]), -113.9)
@@ -271,6 +290,7 @@ test_that("st_bbox() uses the item's own bbox field", {
 })
 
 test_that("st_bbox() drops the elevation pair from a 3D STAC bbox", {
+  skip_if_not_installed("sf")
   item <- stac_item(
     id = "cloud",
     geometry = list(type = "Point", coordinates = c(-114, 51)),
@@ -285,6 +305,7 @@ test_that("st_bbox() drops the elevation pair from a 3D STAC bbox", {
 })
 
 test_that("st_bbox() gives an empty bbox for a non-spatial item", {
+  skip_if_not_installed("sf")
   # stac_item() requires a bbox whenever there is a geometry, so the only way
   # to reach the geometry fallback is an item with neither.
   item <- stac_item(

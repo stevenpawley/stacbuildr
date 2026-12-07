@@ -73,7 +73,10 @@ test_that("Item properties need an exact eo:bands key on at least one asset", {
   )
   expect_identical(validate_stac(item)$errors, character())
 
-  item$assets$legacy <- stac_asset("legacy.tif", bands = list(list(name = "B1")))
+  item$assets$legacy <- stac_asset(
+    "legacy.tif",
+    bands = list(list(name = "B1"))
+  )
   expect_identical(validate_stac(item)$errors, placement)
 })
 

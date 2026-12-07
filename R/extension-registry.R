@@ -1,62 +1,30 @@
-# Registry of the STAC extensions bundled with stacbuildr --------------------
-#
-# One authoritative table mapping each extension's short name (the path
-# segment in its stac-extensions.github.io schema URI) to the schema version
-# this package targets. The add_*_extension() functions declare their schema
-# via add_stac_extension(), which reads this table, so a version bump is a
-# one-line change here instead of an edit in each extension file.
-#
-# @keywords internal
-stac_extension_registry <- list(
-  classification = list(version = "v2.0.0"),
-  datacube = list(version = "v2.3.0"),
-  eo = list(version = "v1.1.0"),
-  projection = list(version = "v2.1.0"),
-  raster = list(version = "v1.1.0"),
-  scientific = list(version = "v1.0.0"),
-  table = list(version = "v1.3.0")
+# Registry of the STAC extensions bundled with stacbuildr: each extension's
+# short name (the path segment in its stac-extensions.github.io schema URI)
+# mapped to the schema version this package targets. The add_*_extension()
+# functions declare their schema via add_stac_extension(), which reads this
+# table, so a version bump is a one-line change here.
+stac_extension_registry <- c(
+  classification = "v2.0.0",
+  datacube = "v2.3.0",
+  eo = "v1.1.0",
+  projection = "v2.1.0",
+  raster = "v1.1.0",
+  scientific = "v1.0.0",
+  table = "v1.3.0"
 )
 
 
-# Look up one registry entry, aborting on an unknown name so that a typo in
-# an add_*_extension() call fails loudly instead of writing a wrong URI.
-#
-# @keywords internal
-stac_extension_entry <- function(name) {
-  entry <- stac_extension_registry[[name]]
-  if (is.null(entry)) {
+# Schema URI for a bundled extension; `version` overrides the registry
+# default. An unknown name aborts so a typo fails loudly instead of writing
+# a wrong URI.
+extension_schema_uri <- function(name, version = NULL) {
+  if (!name %in% names(stac_extension_registry)) {
     cli::cli_abort(c(
       "Unknown stacbuildr extension: {.val {name}}.",
       i = "Known extensions: {.val {names(stac_extension_registry)}}."
     ))
   }
-  return(entry)
-}
-
-
-# Schema URI for a bundled extension. Precedence: an explicit `version`
-# argument, then the `stacbuildr.extension_versions` option (a named
-# character vector, e.g. c(table = "v1.4.0")), then the registry default.
-#
-# @keywords internal
-extension_schema_uri <- function(name, version = NULL) {
-  entry <- stac_extension_entry(name)
-
-  if (is.null(version)) {
-    overrides <- getOption(
-      "stacbuildr.extension_versions",
-      default = character()
-    )
-    if (is.list(overrides)) {
-      overrides <- unlist(overrides, use.names = TRUE)
-    }
-    hit <- overrides[name]
-    if (!is.null(hit) && length(hit) == 1L && !is.na(hit) && nzchar(hit)) {
-      version <- hit
-    }
-  }
-
-  version <- version %||% entry$version
+  version <- version %||% stac_extension_registry[[name]]
   return(paste0(
     "https://stac-extensions.github.io/",
     name,
@@ -69,16 +37,8 @@ extension_schema_uri <- function(name, version = NULL) {
 
 # Declare a bundled extension on a STAC object: appends its schema URI to
 # `stac_extensions` (at most once). Works on items and collections alike,
-# since both carry the field. This is the single replacement for the
-# per-file hardcoded URI blocks in every add_*_extension() function.
-#
-# @keywords internal
+# since both carry the field.
 add_stac_extension <- function(x, name, version = NULL) {
-  if (is.null(version) && name %in% c("eo", "raster")) {
-    # These writers emit v1.1 fields, so a session option must not change
-    # the schema they declare. Explicit URI lookup remains available.
-    version <- stac_extension_entry(name)$version
-  }
   return(declare_stac_extension_uri(
     x,
     name,

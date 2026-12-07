@@ -9,7 +9,6 @@ stac_catalog(
   description,
   title = NULL,
   stac_version = "1.1.0",
-  type = "Catalog",
   stac_extensions = NULL,
   conformsTo = NULL,
   links = list(),
@@ -33,10 +32,6 @@ Catalog. Recommended for human-readable identification.}
 \item{stac_version}{(character, required) The STAC version the Catalog
 implements. Defaults to \code{"1.1.0"}. This field is required by the STAC
 specification.}
-
-\item{type}{(character, optional) Must be set to \code{"Catalog"} for catalogs.
-Defaults to \code{"Catalog"}. For collections, this would be \code{"Collection"}.
-This field is required by the STAC specification.}
 
 \item{stac_extensions}{(character vector, optional) A list of extension
 URLs that the Catalog implements. Extensions listed here must

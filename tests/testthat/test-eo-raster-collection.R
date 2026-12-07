@@ -21,12 +21,6 @@ band_test_item <- function(id, stac_extensions = NULL) {
 }
 
 test_that("item assets declare the copied band extensions and preserve band order", {
-  withr::local_options(
-    stacbuildr.extension_versions = c(
-      eo = "v2.0.0",
-      raster = "v2.0.0"
-    )
-  )
   eo_uri <- extension_schema_uri("eo", "v1.1.0")
   raster_uri <- extension_schema_uri("raster", "v1.1.0")
   other_uri <- "https://example.com/other/v1.0.0/schema.json"
@@ -124,7 +118,6 @@ test_that("item assets use the first source's explicit schema for each key", {
 })
 
 test_that("only known asset fields get an inferred v1.1 declaration", {
-  withr::local_options(stacbuildr.extension_versions = c(eo = "v2.0.0"))
   inferred <- band_test_item("inferred") |>
     add_asset("data", href = "./data.tif", roles = "data", `eo:cloud_cover` = 5)
   collection <- band_test_collection() |>

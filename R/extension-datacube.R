@@ -101,7 +101,8 @@ add_datacube_extension <- function(
     )
   }
   if (!is.null(dimensions)) {
-    dimensions <- validate_extension_objects( # nolint object_usage_linter
+    dimensions <- validate_extension_objects(
+      # nolint object_usage_linter
       dimensions,
       cube_dimension,
       "dimensions",
@@ -110,7 +111,8 @@ add_datacube_extension <- function(
     )
   }
   if (!is.null(variables)) {
-    variables <- validate_extension_objects( # nolint object_usage_linter
+    variables <- validate_extension_objects(
+      # nolint object_usage_linter
       variables,
       cube_variable,
       "variables",

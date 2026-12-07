@@ -3,7 +3,7 @@ mk_result <- function(
   warnings = character(),
   valid = NULL
 ) {
-  stacbuildr:::new_stac_validation(
+  stacbuildr:::stac_validation(
     errors = errors,
     warnings = warnings,
     valid = valid

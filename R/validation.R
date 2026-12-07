@@ -62,7 +62,7 @@ validate_stac <- function(stac_object, strict = FALSE) {
     } else if (inherits(stac_object, "stac_catalog")) {
       validate_catalog(stac_object, strict)
     } else {
-      new_stac_validation(
+      stac_validation(
         errors = "Object must be a stac_catalog, stac_collection, or stac_item"
       )
     }
@@ -92,14 +92,6 @@ stac_validation <- function(
 #' @exportS3Method
 as.list.stac_validation <- function(x, ...) {
   return(list(valid = x$valid, errors = x$errors, warnings = x$warnings))
-}
-
-new_stac_validation <- function(
-  errors = character(),
-  warnings = character(),
-  valid = NULL
-) {
-  return(stac_validation(errors = errors, warnings = warnings, valid = valid))
 }
 
 
@@ -180,18 +172,13 @@ validate_stac_version_field <- function(stac_version) {
       warnings = character()
     ))
   }
-  if (
-    !is.character(stac_version) ||
-      length(stac_version) != 1L ||
-      is.na(stac_version) ||
-      !nzchar(stac_version)
-  ) {
+  if (!is_nonempty_string(stac_version)) {
     return(list(
       errors = "Field 'stac_version' must be a single non-empty string",
       warnings = character()
     ))
   }
-  if (!grepl("^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$", stac_version)) {
+  if (!grepl(stac_version_pattern, stac_version)) {
     return(list(
       errors = as.character(glue::glue(
         "Field 'stac_version' ('{stac_version}') is not a valid version ",
@@ -271,7 +258,7 @@ validate_catalog <- function(catalog, strict = FALSE) {
     }
   }
 
-  return(new_stac_validation(errors = errors, warnings = warnings))
+  return(stac_validation(errors = errors, warnings = warnings))
 }
 
 
@@ -374,7 +361,7 @@ validate_collection <- function(collection, strict = FALSE) {
     )
   }
 
-  return(new_stac_validation(errors = errors, warnings = warnings))
+  return(stac_validation(errors = errors, warnings = warnings))
 }
 
 
@@ -399,12 +386,7 @@ validate_item <- function(item) {
   errors <- c(errors, version$errors)
   warnings <- c(warnings, version$warnings)
 
-  if (
-    !is.character(item$id) ||
-      length(item$id) != 1L ||
-      is.na(item$id) ||
-      !nzchar(item$id)
-  ) {
+  if (!is_nonempty_string(item$id)) {
     errors <- c(errors, "Field 'id' is required and must be a non-empty string")
   }
 
@@ -484,7 +466,7 @@ validate_item <- function(item) {
     errors <- c(errors, asset_errors)
   }
 
-  return(new_stac_validation(errors = errors, warnings = warnings))
+  return(stac_validation(errors = errors, warnings = warnings))
 }
 
 
@@ -744,25 +726,7 @@ validate_core_band <- function(band, path) {
 
   if (has_validation_field(band, "data_type")) {
     value <- band[["data_type"]]
-    data_types <- c(
-      "int8",
-      "int16",
-      "int32",
-      "int64",
-      "uint8",
-      "uint16",
-      "uint32",
-      "uint64",
-      "float16",
-      "float32",
-      "float64",
-      "cint16",
-      "cint32",
-      "cfloat32",
-      "cfloat64",
-      "other"
-    )
-    if (!is_band_string(value) || !value %in% data_types) {
+    if (!is_band_string(value) || !value %in% stac_data_types) {
       errors <- c(errors, paste0(path, "$data_type must be a STAC data type"))
     }
   }
@@ -771,7 +735,7 @@ validate_core_band <- function(band, path) {
     value <- band[["nodata"]]
     if (
       !is_band_number(value) &&
-        !(is_band_string(value) && value %in% c("nan", "inf", "-inf"))
+        !(is_band_string(value) && value %in% stac_nodata_strings)
     ) {
       errors <- c(
         errors,
@@ -968,15 +932,7 @@ validate_geometry <- function(geometry) {
     return("Geometry must have a single string 'type' field")
   }
 
-  valid_types <- c(
-    "Point",
-    "LineString",
-    "Polygon",
-    "MultiPoint",
-    "MultiLineString",
-    "MultiPolygon",
-    "GeometryCollection"
-  )
+  valid_types <- geojson_geometry_types
 
   if (!geometry$type %in% valid_types) {
     return(glue::glue(
@@ -995,7 +951,8 @@ validate_geometry <- function(geometry) {
     ))
   }
 
-  return(switch(geometry$type,
+  return(switch(
+    geometry$type,
     Point = validate_point_coords(geometry$coordinates),
     LineString = validate_linestring_coords(geometry$coordinates),
     Polygon = validate_polygon_coords(geometry$coordinates),
@@ -1189,7 +1146,8 @@ validate_multipoint_coords <- function(coords) {
   return(errors)
 }
 
-validate_multilinestring_coords <- function(coords) { # nolint object_length_linter
+validate_multilinestring_coords <- function(coords) {
+  # nolint object_length_linter
   errors <- character()
   if (!is.list(coords)) {
     return(
@@ -1348,7 +1306,8 @@ geometry_positions <- function(geometry) {
     ))
   }
   coords <- geometry$coordinates
-  switch(type,
+  switch(
+    type,
     Point = list(coords),
     LineString = coords,
     MultiPoint = coords,
@@ -1394,8 +1353,8 @@ validate_bbox_covers_geometry <- function(bbox, geometry) {
     lat_ok <- ll[2] >= south && ll[2] <= north
     elev_ok <- !has_elevation ||
       (is.na(position_elevation(pos)) ||
-         (position_elevation(pos) >= bbox[3] &&
-            position_elevation(pos) <= bbox[6]))
+        (position_elevation(pos) >= bbox[3] &&
+          position_elevation(pos) <= bbox[6]))
     if (!lon_ok || !lat_ok || !elev_ok) {
       return(glue::glue(
         "Field 'bbox' does not contain the geometry: position ",
@@ -1499,7 +1458,7 @@ validate_stac_schema <- function(stac_object, validate_extensions = TRUE) {
       !inherits(stac_object, "stac_collection") &&
       !inherits(stac_object, "stac_catalog")
   ) {
-    return(new_stac_validation(
+    return(stac_validation(
       errors = "Object must be a stac_catalog, stac_collection, or stac_item"
     ))
   }
@@ -1511,9 +1470,9 @@ validate_stac_schema <- function(stac_object, validate_extensions = TRUE) {
     !is.character(stac_version) ||
       length(stac_version) != 1L ||
       is.na(stac_version) ||
-      !grepl("^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$", stac_version)
+      !grepl(stac_version_pattern, stac_version)
   ) {
-    return(new_stac_validation(
+    return(stac_validation(
       errors = as.character(glue::glue(
         "Field 'stac_version' is not a valid STAC version string ",
         "(got '{paste(stac_version, collapse = ', ')}'), ",
@@ -1536,7 +1495,7 @@ validate_stac_schema <- function(stac_object, validate_extensions = TRUE) {
     }
   }
   all_errors <- c(errors, ext_errors)
-  return(new_stac_validation(errors = all_errors))
+  return(stac_validation(errors = all_errors))
 }
 
 
@@ -1586,7 +1545,8 @@ stac_core_schema_url <- function(stac_object, stac_version) {
 # other constraint in the schema is unaffected.
 #
 # @keywords internal
-suppress_unknown_format_warnings <- function(expr) { # nolint object_length_linter
+suppress_unknown_format_warnings <- function(expr) {
+  # nolint object_length_linter
   return(withCallingHandlers(
     expr,
     warning = function(w) {

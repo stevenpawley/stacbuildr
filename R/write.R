@@ -332,7 +332,8 @@ preflight_stac_output <- function(catalog, path, overwrite) {
         # Resolve the existing ancestor even when the output directory is new.
         segment <- basename(dir)
         parent <- check_dir(parent)
-        resolved <- switch(segment,
+        resolved <- switch(
+          segment,
           "." = parent,
           ".." = dirname(parent),
           file.path(parent, segment)
@@ -675,9 +676,9 @@ update_catalog_links <- function(
     catalog$links <- Filter(
       function(x) {
         !(x$rel == "item" &&
-            (x$href %in%
-               attached_hrefs ||
-               sub("\\.json$", "", basename(x$href)) %in% other_ids))
+          (x$href %in%
+            attached_hrefs ||
+            sub("\\.json$", "", basename(x$href)) %in% other_ids))
       },
       catalog$links
     )
@@ -1100,7 +1101,8 @@ read_stac_node <- function(file, recursive, ancestors) {
     cli::cli_abort("Invalid STAC file: missing 'type' field")
   }
 
-  object <- switch(parsed$type,
+  object <- switch(
+    parsed$type,
     "Feature" = parse_stac_item(parsed),
     "Catalog" = parse_stac_catalog(parsed),
     "Collection" = parse_stac_collection(parsed),

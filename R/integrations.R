@@ -22,8 +22,7 @@
 #'   Default is c("data").
 #' @param add_raster_bands (logical, optional) If TRUE, adds raster extension with
 #'   band metadata. Default is TRUE.
-#' @param add_eo_bands (logical, optional) If TRUE and band information is available,
-#'   adds EO extension. Requires band metadata. Default is FALSE.
+
 #' @param calculate_statistics (logical, optional) If TRUE, calculates band
 #'   statistics (min, max, mean, stddev). Can be slow for large rasters. Default
 #'   is FALSE.
@@ -76,7 +75,6 @@ item_from_terra <- function(
   asset_key = "data",
   asset_roles = c("data"),
   add_raster_bands = TRUE,
-  add_eo_bands = FALSE,
   calculate_statistics = FALSE,
   reproject_to_wgs84 = TRUE,
   ...
@@ -177,12 +175,6 @@ item_from_terra <- function(
         asset_key = asset_key
       )
     }
-  }
-
-  if (add_eo_bands) {
-    cli::cli_warn(
-      "EO extension requires wavelength metadata not available in raster data"
-    )
   }
 
   # Add projection extension if CRS is not WGS84
@@ -543,7 +535,8 @@ get_media_type <- function(file) {
   # Drop any query string or fragment so signed URLs still yield an extension
   ext <- tolower(tools::file_ext(sub("[?#].*$", "", file)))
 
-  base_type <- switch(ext,
+  base_type <- switch(
+    ext,
     "tif" = "image/tiff; application=geotiff",
     "tiff" = "image/tiff; application=geotiff",
     "nc" = "application/x-netcdf",
@@ -838,7 +831,8 @@ bands_from_terra <- function(
 #'
 #' @noRd
 terra_dtype <- function(dt) {
-  return(switch(dt,
+  return(switch(
+    dt,
     "INT1U" = "uint8",
     "INT2U" = "uint16",
     "INT2S" = "int16",
@@ -922,7 +916,8 @@ gdal_nodata_value <- function(value) {
   }
   # GDAL encodes nonfinite values as strings; use the Raster v1.1 spellings.
   if (is.character(value)) {
-    return(switch(tolower(value),
+    return(switch(
+      tolower(value),
       nan = "nan",
       inf = "inf",
       infinity = "inf",

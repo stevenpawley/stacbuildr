@@ -83,6 +83,12 @@ item_sfc <- function(item) {
   if (is.null(item$geometry)) {
     return(sf::st_sfc(sf::st_geometrycollection(), crs = 4326))
   }
+  if (!requireNamespace("geojsonsf", quietly = TRUE)) {
+    cli::cli_abort(c(
+      "Package 'geojsonsf' is required.",
+      "i" = "Install with: install.packages('geojsonsf')"
+    ))
+  }
   return(geojsonsf::geojson_sfc(
     jsonlite::toJSON(
       stac_to_nested_list(item$geometry),
@@ -175,7 +181,8 @@ length.stac_catalog <- function(x) {
 #' @usage NULL
 #'
 #' @exportS3Method
-as.data.frame.stac_catalog <- function( # nolint object_name_linter
+as.data.frame.stac_catalog <- function(
+  # nolint object_name_linter
   x,
   row.names = NULL, # nolint object_name_linter
   optional = FALSE,
@@ -200,7 +207,8 @@ as.data.frame.stac_catalog <- function( # nolint object_name_linter
 #' @usage NULL
 #'
 #' @exportS3Method
-as.data.frame.stac_item <- function( # nolint object_name_linter
+as.data.frame.stac_item <- function(
+  # nolint object_name_linter
   x,
   row.names = NULL, # nolint object_name_linter
   optional = FALSE,
@@ -236,7 +244,7 @@ as.data.frame.stac_item <- function( # nolint object_name_linter
 #'
 #' @return An `sf` object with one row per Item, in EPSG:4326.
 #'
-#' @examplesIf requireNamespace("sf", quietly = TRUE)
+#' @examplesIf requireNamespace("sf", quietly = TRUE) && requireNamespace("geojsonsf", quietly = TRUE)
 #' item <- stac_item(
 #'   id = "scene-1",
 #'   geometry = list(
@@ -256,7 +264,7 @@ as.data.frame.stac_item <- function( # nolint object_name_linter
 #' @name st_as_sf.stac_catalog
 #' @usage NULL
 #'
-#' @exportS3Method
+#' @exportS3Method sf::st_as_sf
 st_as_sf.stac_catalog <- function(
   x,
   ...,
@@ -282,7 +290,7 @@ st_as_sf.stac_catalog <- function(
 #' @rdname st_as_sf.stac_catalog
 #' @usage NULL
 #'
-#' @exportS3Method
+#' @exportS3Method sf::st_as_sf
 st_as_sf.stac_item <- function(x, ...) {
   return(sf::st_sf(rows_to_df(list(item_row(x))), geometry = item_sfc(x)))
 }
@@ -307,7 +315,7 @@ st_as_sf.stac_item <- function(x, ...) {
 #'
 #' @return `st_geometry()` an `sfc`; `st_bbox()` a `bbox`; `st_crs()` a `crs`.
 #'
-#' @examplesIf requireNamespace("sf", quietly = TRUE)
+#' @examplesIf requireNamespace("sf", quietly = TRUE) && requireNamespace("geojsonsf", quietly = TRUE)
 #' item <- stac_item(
 #'   id = "scene-1",
 #'   geometry = list(type = "Point", coordinates = c(-114, 51)),
@@ -326,7 +334,7 @@ NULL
 #' @rdname stac_item_sf_accessors
 #' @usage NULL
 #'
-#' @exportS3Method
+#' @exportS3Method sf::st_geometry
 st_geometry.stac_item <- function(obj, ...) {
   return(item_sfc(obj))
 }
@@ -334,7 +342,7 @@ st_geometry.stac_item <- function(obj, ...) {
 #' @rdname stac_item_sf_accessors
 #' @usage NULL
 #'
-#' @exportS3Method
+#' @exportS3Method sf::st_bbox
 st_bbox.stac_item <- function(obj, ...) {
   if (!is.null(obj$bbox) && length(obj$bbox) >= 4) {
     # A 3D STAC bbox is (xmin, ymin, zmin, xmax, ymax, zmax); sf's bbox is 2D,
@@ -354,7 +362,7 @@ st_bbox.stac_item <- function(obj, ...) {
 #' @rdname stac_item_sf_accessors
 #' @usage NULL
 #'
-#' @exportS3Method
+#' @exportS3Method sf::st_crs
 st_crs.stac_item <- function(x, ...) {
   return(sf::st_crs(4326))
 }

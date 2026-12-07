@@ -11,7 +11,6 @@ stac_collection(
   extent,
   title = NULL,
   stac_version = "1.1.0",
-  type = "Collection",
   stac_extensions = NULL,
   keywords = NULL,
   providers = NULL,
@@ -63,9 +62,6 @@ Collection. Recommended for human-readable identification.}
 
 \item{stac_version}{(character, optional) The STAC version the Collection
 implements. Defaults to \code{"1.1.0"}.}
-
-\item{type}{(character, optional) Must be set to \code{"Collection"}. Defaults to
-\code{"Collection"}.}
 
 \item{stac_extensions}{(character vector, optional) A list of extension
 identifiers (URIs) that the Collection implements. Common extensions include

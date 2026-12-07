@@ -24,11 +24,11 @@ S3method(print,stac_item)
 S3method(print,stac_provider)
 S3method(print,stac_summaries)
 S3method(print,stac_validation)
-S3method(st_as_sf,stac_catalog)
-S3method(st_as_sf,stac_item)
-S3method(st_bbox,stac_item)
-S3method(st_crs,stac_item)
-S3method(st_geometry,stac_item)
+S3method(sf::st_as_sf,stac_catalog)
+S3method(sf::st_as_sf,stac_item)
+S3method(sf::st_bbox,stac_item)
+S3method(sf::st_crs,stac_item)
+S3method(sf::st_geometry,stac_item)
 S3method(str,stac_object)
 export(add_asset)
 export(add_child)
@@ -88,12 +88,6 @@ export(write_catalog)
 export(write_item)
 export(write_stac)
 importFrom(rlang,"%||%")
-importFrom(sf,
-  st_as_sf,
-  st_bbox,
-  st_crs,
-  st_geometry
-)
 importFrom(stats,setNames)
 importFrom(utils,
   modifyList,

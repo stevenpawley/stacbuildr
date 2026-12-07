@@ -34,7 +34,7 @@ An Item with a null geometry, which STAC allows for non-spatial data, gets an
 empty geometry rather than being dropped.
 }
 \examples{
-\dontshow{if (requireNamespace("sf", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+\dontshow{if (requireNamespace("sf", quietly = TRUE) && requireNamespace("geojsonsf", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 item <- stac_item(
   id = "scene-1",
   geometry = list(

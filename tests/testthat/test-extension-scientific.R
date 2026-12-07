@@ -57,7 +57,7 @@ test_that("scientific_publication errors when doi is not a single string", {
   )
   expect_error(
     scientific_publication(doi = 123),
-    "NULL.*character"
+    "single character string"
   )
 })
 

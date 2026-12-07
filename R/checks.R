@@ -18,6 +18,46 @@ warn_unsupported_stac_version <- function(stac_version) {
 }
 
 
+# Rules shared by the constructors and the offline validator, so each rule
+# is stated once.
+
+stac_version_pattern <- "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$"
+
+# GeoJSON geometry types (RFC 7946).
+geojson_geometry_types <- c(
+  "Point",
+  "LineString",
+  "Polygon",
+  "MultiPoint",
+  "MultiLineString",
+  "MultiPolygon",
+  "GeometryCollection"
+)
+
+# STAC data types (core bands.json).
+stac_data_types <- c(
+  "int8",
+  "int16",
+  "int32",
+  "int64",
+  "uint8",
+  "uint16",
+  "uint32",
+  "uint64",
+  "float16",
+  "float32",
+  "float64",
+  "cint16",
+  "cint32",
+  "cfloat32",
+  "cfloat64",
+  "other"
+)
+
+# Raster v1.1 spellings for nonfinite nodata values.
+stac_nodata_strings <- c("nan", "inf", "-inf")
+
+
 check_character_vector <- function(
   x,
   arg,
@@ -259,13 +299,6 @@ as_stac_datetime <- function(x, arg = "datetime") {
   )
 }
 
-# as_stac_datetime() but NULL passes through as NULL (for open interval ends).
-as_stac_datetime_or_null <- function(x, arg = "datetime") {
-  if (is.null(x)) {
-    return(NULL)
-  }
-  return(as_stac_datetime(x, arg))
-}
 
 # Format non-NA POSIXct values as RFC 3339 UTC strings, keeping up to
 # microsecond precision (trailing zeros trimmed) only when present.

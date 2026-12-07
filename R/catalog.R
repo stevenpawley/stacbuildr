@@ -20,9 +20,7 @@
 #' @param stac_version (character, required) The STAC version the Catalog
 #'   implements. Defaults to `"1.1.0"`. This field is required by the STAC
 #'   specification.
-#' @param type (character, optional) Must be set to `"Catalog"` for catalogs.
-#'   Defaults to `"Catalog"`. For collections, this would be `"Collection"`.
-#'   This field is required by the STAC specification.
+
 #' @param stac_extensions (character vector, optional) A list of extension
 #'   URLs that the Catalog implements. Extensions listed here must
 #'   only contain extensions that extend the Catalog specification itself, not
@@ -144,7 +142,6 @@ stac_catalog <- function(
   description,
   title = NULL,
   stac_version = "1.1.0",
-  type = "Catalog",
   stac_extensions = NULL,
   conformsTo = NULL, # nolint object_name_linter
   links = list(),
@@ -152,7 +149,7 @@ stac_catalog <- function(
 ) {
   # Create list object as precursor to catalog
   object <- list(
-    type = type,
+    type = "Catalog",
     stac_version = stac_version,
     id = id,
     description = description,
@@ -177,20 +174,12 @@ stac_catalog <- function(
     allow_empty = FALSE
   )
   warn_unsupported_stac_version(object$stac_version)
-  rlang::check_string(object$type, arg = "type", allow_empty = FALSE)
   check_character_vector(
     object$stac_extensions,
     "stac_extensions",
     allow_null = TRUE
   )
   check_character_vector(object$conformsTo, "conformsTo", allow_null = TRUE)
-
-  # Type
-  if (!object$type %in% c("Catalog", "Collection")) {
-    cli::cli_abort(glue::glue(
-      "'type' must be 'Catalog' or 'Collection', got '{object$type}'"
-    ))
-  }
 
   # Assign class
   class(object) <- c("stac_catalog", "stac_object")

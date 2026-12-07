@@ -28,7 +28,8 @@ round_trip <- function(item) {
 write_again <- function(x, path) {
   path2 <- tempfile(fileext = ".json")
   write_item(x, path2)
-  expect_identical( # nolint object_usage_linter
+  expect_identical(
+    # nolint object_usage_linter
     readLines(path, warn = FALSE),
     readLines(path2, warn = FALSE)
   )

@@ -6,6 +6,9 @@
   `thumbnail_from_terra()` instead.
 * The `.onLoad()` package hook has been removed; the package no longer runs
   load-time initialisation.
+* The `stacbuildr.extension_versions` option is no longer supported; the bundled extension schema versions live in a single internal table.
+* `item_from_terra()` no longer accepts `add_eo_bands`, which only ever emitted a warning; add EO metadata with `add_eo_extension()` instead.
+* `stac_catalog()`, `stac_collection()`, and `stac_item()` no longer accept a `type` argument; the required STAC `type` value is always set for you.
 
 * Nested extension constructors such as `eo_band()`, `raster_band()`, and `table_column()` now return plain lists rather than S3 objects; replace class-based dispatch or `inherits()` checks with list-based handling.
 
@@ -20,7 +23,7 @@
   existing documents still works: bands are stored as plain lists, so fields
   round-trip under whatever spelling a file uses.
 * `add_eo_extension()` requires an asset with EO bands before adding an Item-level band summary. EO common names and Raster band, statistics, and histogram inputs are validated against the v1.1 schemas.
-* `add_eo_extension()` and `add_raster_extension()` reject conflicting extension versions rather than mixing declarations; legacy fields and declarations must be migrated together. Their schema version is pinned to v1.1.0 even when the extension version option specifies another version.
+* `add_eo_extension()` and `add_raster_extension()` reject conflicting extension versions rather than mixing declarations; legacy fields and declarations must be migrated together. Their schema version is pinned to v1.1.0.
 * `add_raster_extension()` now requires `asset_key`: under the Raster
   extension, `raster:bands` is defined on assets, not item properties.
   `item_from_terra()` warns and skips the bands when no `href` was given.
@@ -48,6 +51,7 @@
 
 ## Improvements
 
+* `sf` and `geojsonsf` moved from Imports to Suggests: building and writing catalogs no longer requires the GDAL/PROJ/GEOS stack. The spatial helpers (`item_from_sf()`, `item_from_terra()`, the `sf` coercion methods, and the thumbnail functions) ask you to install them when needed.
 * `read_stac()` keeps extension sub-objects as plain lists rather than inferring their constructors from JSON.
 
 * `validate_stac()` now validates much more thoroughly, offline:
@@ -86,6 +90,7 @@
 
 ## Bug fixes
 
+* `stac_collection()` no longer warns twice about an unsupported `stac_version`.
 * `write_stac()` checks for conflicting output paths before writing, preventing one tree object from overwriting another.
 * `extent_from_items()` orders fractional-second timestamps by their actual values when calculating temporal extents.
 * Plain-list extension inputs now serialize validated array fields correctly, reject partial field-name matches, and preserve omitted defaults and extra fields.

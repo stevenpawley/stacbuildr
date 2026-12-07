@@ -115,6 +115,12 @@ thumbnail_from_sf <- function(
   title = NULL,
   ...
 ) {
+  if (!requireNamespace("sf", quietly = TRUE)) {
+    cli::cli_abort(c(
+      "Package 'sf' is required.",
+      "i" = "Install with: install.packages('sf')"
+    ))
+  }
   if (!inherits(sf_obj, "sf")) {
     cli::cli_abort("'sf_obj' must be an sf object")
   }

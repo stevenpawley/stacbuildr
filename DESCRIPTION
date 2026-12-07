@@ -22,10 +22,10 @@ Imports:
     glue,
     jsonlite,
     rlang (>= 1.2.0),
-    sf,
-    geojsonsf,
     stats
 Suggests:
+    sf,
+    geojsonsf,
     terra,
     testthat (>= 3.2.3),
     curl,

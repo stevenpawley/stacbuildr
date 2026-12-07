@@ -268,11 +268,7 @@ classification_class <-
       allow_empty = FALSE
     )
 
-    if (!is.null(name) && !grepl("^[A-Za-z0-9_-]+$", name)) {
-      cli::cli_abort(
-        "{.arg name} must consist only of letters, numbers, hyphens, and underscores."
-      )
-    }
+    check_classification_name(name)
 
     rlang::check_string(title, arg = "title", allow_null = TRUE)
     rlang::check_string(description, arg = "description", allow_null = TRUE)
@@ -306,6 +302,17 @@ classification_class <-
     )
     return(class_cls)
   }
+
+
+# Class and bitfield names share the same machine-readable format rule.
+check_classification_name <- function(name) {
+  if (!is.null(name) && !grepl("^[A-Za-z0-9_-]+$", name)) {
+    cli::cli_abort(
+      "{.arg name} must consist only of letters, numbers, hyphens, and underscores."
+    )
+  }
+  invisible(name)
+}
 
 
 #' Create a Classification Bitfield Object
@@ -406,11 +413,7 @@ classification_bitfield <- function(
     allow_null = TRUE,
     allow_empty = FALSE
   )
-  if (!is.null(name) && !grepl("^[A-Za-z0-9_-]+$", name)) {
-    cli::cli_abort(
-      "{.arg name} must consist only of letters, numbers, hyphens, and underscores."
-    )
-  }
+  check_classification_name(name)
   rlang::check_string(description, arg = "description", allow_null = TRUE)
   check_character_vector(roles, "roles", allow_null = TRUE)
 

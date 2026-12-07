@@ -29,7 +29,7 @@ when recorded, is in the \code{proj:code} property.
 }
 }
 \examples{
-\dontshow{if (requireNamespace("sf", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+\dontshow{if (requireNamespace("sf", quietly = TRUE) && requireNamespace("geojsonsf", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 item <- stac_item(
   id = "scene-1",
   geometry = list(type = "Point", coordinates = c(-114, 51)),

@@ -13,7 +13,6 @@ stac_item(
   assets = list(),
   links = list(),
   stac_version = "1.1.0",
-  type = "Feature",
   stac_extensions = NULL,
   collection = NULL,
   start_datetime = NULL,
@@ -65,9 +64,6 @@ Default is an empty list.}
 
 \item{stac_version}{(character, optional) The STAC version the Item
 implements. Defaults to \code{"1.1.0"}.}
-
-\item{type}{(character, optional) Type of the GeoJSON Object. MUST be set
-to "Feature". Defaults to \code{"Feature"}.}
 
 \item{stac_extensions}{(character vector, optional) A list of extension
 identifiers (URIs) that the Item implements. Common extensions include EO

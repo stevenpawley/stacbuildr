@@ -19,8 +19,8 @@ test_that("registry covers the bundled extensions with well-formed entries", {
   )
 
   for (name in names(stac_extension_registry)) {
-    entry <- stac_extension_registry[[name]]
-    expect_match(entry$version, "^v[0-9]+\\.[0-9]+\\.[0-9]+$")
+    version <- stac_extension_registry[[name]]
+    expect_match(version, "^v[0-9]+\\.[0-9]+\\.[0-9]+$")
 
     uri <- extension_schema_uri(name)
     expect_equal(
@@ -29,7 +29,7 @@ test_that("registry covers the bundled extensions with well-formed entries", {
         "https://stac-extensions.github.io/",
         name,
         "/",
-        entry$version,
+        version,
         "/schema.json"
       )
     )
@@ -37,12 +37,12 @@ test_that("registry covers the bundled extensions with well-formed entries", {
     # The print helpers parse URIs back into name + version; registry URIs
     # must round-trip through them
     expect_equal(stac_extension_names(uri), name)
-    expect_equal(stac_extension_versions(uri), entry$version)
+    expect_equal(stac_extension_versions(uri), version)
   }
 })
 
 
-test_that("extension_schema_uri precedence: argument, then option, then registry", {
+test_that("extension_schema_uri precedence: argument, then registry", {
   expect_equal(
     extension_schema_uri("eo"),
     "https://stac-extensions.github.io/eo/v1.1.0/schema.json"
@@ -51,18 +51,7 @@ test_that("extension_schema_uri precedence: argument, then option, then registry
     extension_schema_uri("eo", version = "v9.9.9"),
     "https://stac-extensions.github.io/eo/v9.9.9/schema.json"
   )
-
-  withr::local_options(stacbuildr.extension_versions = c(eo = "v3.0.0"))
-  expect_equal(
-    extension_schema_uri("eo"),
-    "https://stac-extensions.github.io/eo/v3.0.0/schema.json"
-  )
-  # An explicit argument beats the option
-  expect_equal(
-    extension_schema_uri("eo", version = "v9.9.9"),
-    "https://stac-extensions.github.io/eo/v9.9.9/schema.json"
-  )
-  # The option is per-extension; other extensions keep their registry default
+  # An explicit version is per-call; other extensions keep their default
   expect_equal(
     extension_schema_uri("raster"),
     "https://stac-extensions.github.io/raster/v1.1.0/schema.json"
@@ -102,37 +91,6 @@ test_that("add_stac_extension declares the URI once, on items and collections", 
   )
   collection <- add_stac_extension(collection, "scientific")
   expect_equal(collection$stac_extensions, extension_schema_uri("scientific"))
-})
-
-
-test_that("EO and Raster writers pin v1.1 without changing other overrides", {
-  withr::local_options(
-    stacbuildr.extension_versions = c(
-      eo = "v2.0.0",
-      raster = "v2.0.0",
-      scientific = "v9.9.9"
-    )
-  )
-
-  item <- stac_item(
-    id = "i1",
-    geometry = list(type = "Point", coordinates = c(0, 0)),
-    bbox = c(0, 0, 0, 0),
-    datetime = "2020-01-01T00:00:00Z"
-  ) |>
-    add_asset("data", href = "./data.tif") |>
-    add_eo_extension(cloud_cover = 5) |>
-    add_raster_extension(list(raster_band(data_type = "uint16")), "data") |>
-    add_scientific_extension(citation = "Example citation")
-
-  expect_identical(
-    item$stac_extensions,
-    c(
-      "https://stac-extensions.github.io/eo/v1.1.0/schema.json",
-      "https://stac-extensions.github.io/raster/v1.1.0/schema.json",
-      "https://stac-extensions.github.io/scientific/v9.9.9/schema.json"
-    )
-  )
 })
 
 

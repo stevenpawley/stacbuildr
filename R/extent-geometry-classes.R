@@ -1,19 +1,5 @@
-# Extent class combining spatial and temporal. Built only through stac_extent(),
-# which validates both halves, so the constructor only guards against misuse.
-Extent <- function(spatial = NULL, temporal = NULL) { # nolint object_name_linter
-  object <- list(spatial = spatial, temporal = temporal)
-  if (!is.list(object[["spatial"]]) || is.null(object[["spatial"]][["bbox"]])) {
-    cli::cli_abort("spatial must be a list with a 'bbox' element.")
-  }
-  if (
-    !is.list(object[["temporal"]]) ||
-      is.null(object[["temporal"]][["interval"]])
-  ) {
-    cli::cli_abort("temporal must be a list with an 'interval' element.")
-  }
-  class(object) <- c("Extent", "stac_object")
-  return(object)
-}
+# The Extent class (spatial + temporal) is built only through stac_extent()
+# in collection.R; its methods live here.
 
 #' Create a GeoJSON Geometry
 #'
@@ -52,15 +38,7 @@ stac_geometry <- function(type, coordinates = NULL, geometries = list()) {
   if (!is.list(object[["geometries"]])) {
     cli::cli_abort("geometries must be list.")
   }
-  valid_types <- c(
-    "Point",
-    "LineString",
-    "Polygon",
-    "MultiPoint",
-    "MultiLineString",
-    "MultiPolygon",
-    "GeometryCollection"
-  )
+  valid_types <- geojson_geometry_types
   if (
     length(object$type) != 1L ||
       !(object$type %in% valid_types)

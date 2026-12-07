@@ -39,8 +39,7 @@
 #'   Collection. Recommended for human-readable identification.
 #' @param stac_version (character, optional) The STAC version the Collection
 #'   implements. Defaults to `"1.1.0"`.
-#' @param type (character, optional) Must be set to `"Collection"`. Defaults to
-#'   `"Collection"`.
+
 #' @param stac_extensions (character vector, optional) A list of extension
 #'   identifiers (URIs) that the Collection implements. Common extensions include
 #'   Item Assets, Version, Scientific Citation, and more. Each should be a full
@@ -223,7 +222,6 @@ stac_collection <- function(
   extent,
   title = NULL,
   stac_version = "1.1.0",
-  type = "Collection",
   stac_extensions = NULL,
   keywords = NULL,
   providers = NULL,
@@ -274,7 +272,6 @@ stac_collection <- function(
       description = description,
       title = title,
       stac_version = stac_version,
-      type = type,
       stac_extensions = stac_extensions,
       conformsTo = conformsTo,
       links = links,
@@ -300,13 +297,11 @@ stac_collection <- function(
     )
   )
 
-  # Validation
+  # stac_catalog() has already checked stac_version, stac_extensions and
+  # conformsTo
+  object$type <- "Collection"
   rlang::check_string(object$license, arg = "license", allow_empty = FALSE)
-  warn_unsupported_stac_version(object$stac_version)
   check_character_vector(object$keywords, "keywords", allow_null = TRUE)
-  if (object$type != "Collection") {
-    cli::cli_abort("'type' must be 'Collection'")
-  }
 
   # Assign class
   class(object) <- c("stac_collection", "stac_catalog", "stac_object")
@@ -601,8 +596,8 @@ stac_extent <- function(spatial_bbox, temporal_interval) {
       ))
     }
     # Accept R date/time objects too; store everything as RFC 3339 UTC strings
-    start_val <- as_stac_datetime_or_null(iv[[1]], "interval start")
-    end_val <- as_stac_datetime_or_null(iv[[2]], "interval end")
+    start_val <- as_stac_datetime(iv[[1]], "interval start")
+    end_val <- as_stac_datetime(iv[[2]], "interval end")
     object$temporal$interval[[i]] <- list(start_val, end_val)
     # compare as instants, not strings, so fractional seconds order correctly
     if (
@@ -958,7 +953,8 @@ add_item_assets <- function(collection) {
       for (name in c("eo", "raster")) {
         uri <- item_asset_extension_uri(item, item_asset, key, name)
         if (!is.null(uri)) {
-          collection <- declare_stac_extension_uri( # nolint object_usage_linter
+          collection <- declare_stac_extension_uri(
+            # nolint object_usage_linter
             collection,
             name,
             uri
@@ -1007,8 +1003,9 @@ item_asset_extension_uri <- function(item, item_asset, key, name) {
 
   # Respect an explicit source version. Only infer v1.1 for its known asset
   # fields; v2 moves band extension fields into the asset or core `bands`.
-  v1_uri <- extension_schema_uri(name, stac_extension_entry(name)$version)
-  v1_fields <- switch(name,
+  v1_uri <- extension_schema_uri(name)
+  v1_fields <- switch(
+    name,
     eo = c("eo:bands", "eo:cloud_cover", "eo:snow_cover"),
     raster = "raster:bands"
   )
