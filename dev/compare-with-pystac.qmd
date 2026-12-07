@@ -27,9 +27,19 @@ with `pystac` installed.
 
 Two conventions to keep in mind when reading the difference tables:
 
-- A blank cell means that library omitted the field entirely.
-- `links` arrays are sorted by `rel` before comparison, so link *ordering* is
-  never reported as a difference.
+- A blank cell means that library omitted the field entirely. An omitted field
+  and a field emitted empty are reported as a difference, not smoothed over.
+- Comparison is insensitive to presentation: `links` arrays are sorted by
+  `rel`, rows are sorted by path, and numbers are compared numerically, so key
+  ordering and `-105` versus `-105.0` are never reported as differences.
+
+One PySTAC artefact therefore shows up as a difference in most sections: it
+always emits `stac_extensions`, so an Item or Catalog with no extensions gets
+`"stac_extensions": []` where stacbuildr omits the field. The field is optional
+in the STAC schemas, so both outputs are valid.
+
+Only the *tables* are normalised; the JSON printed above each table is each
+library's output verbatim.
 
 One PySTAC behaviour shows up in several sections: a Catalog or Item only
 resolves the `href` of its links when the catalog is saved or
@@ -74,7 +84,10 @@ r_json <- function(x) {
 
 # JSON from PySTAC, wrapped so it prints rendered (with real newlines) rather
 # than quoted with \n escapes
-py_json <- function(x) structure(py$to_json(x), class = "json_pretty")
+py_json <- function(x) {
+  py$to_json(x) |>
+    structure(class = "json_pretty")
+}
 print.json_pretty <- function(x, ...) cat(x, "\n", sep = "")
 
 # Sort each "links" array by rel so ordering differences are not reported
@@ -91,24 +104,42 @@ sort_links <- function(x) {
 
 # Flatten parsed JSON to a named character vector: "a.b.1.c" -> value
 flatten <- function(x, path = "") {
+  if (is.null(x)) {
+    # fromJSON() represents JSON null as R NULL
+    return(stats::setNames("null", path))
+  }
   if (!is.list(x)) {
-    return(stats::setNames(
-      as.character(toJSON(x, auto_unbox = TRUE, null = "null")), path
-    ))
+    # Numbers are canonicalised numerically, so -105.0 from PySTAC and -105
+    # from stacbuildr compare equal
+    value <- if (is.numeric(x)) {
+      as.character(as.numeric(x))
+    } else {
+      as.character(toJSON(x, auto_unbox = TRUE, null = "null"))
+    }
+    return(stats::setNames(value, path))
   }
   if (length(x) == 0) {
     # An empty object serialises as {} and an empty array as []
     return(stats::setNames(if (is.null(names(x))) "[]" else "{}", path))
   }
   idx <- if (is.null(names(x))) seq_along(x) else names(x)
-  unlist(lapply(idx, function(i) flatten(x[[i]], paste(path, i, sep = "."))),
-         recursive = FALSE)
+  lapply(idx, function(i) flatten(x[[i]], paste(path, i, sep = "."))) |>
+    unlist(recursive = FALSE)
 }
 
 json_diff <- function(r, py) {
-  r <- flatten(sort_links(fromJSON(r, simplifyVector = FALSE)))
-  py <- flatten(sort_links(fromJSON(py, simplifyVector = FALSE)))
-  paths <- union(names(r), names(py))
+  r <- r |>
+    fromJSON(simplifyVector = FALSE) |>
+    sort_links() |>
+    flatten()
+  py <- py |>
+    fromJSON(simplifyVector = FALSE) |>
+    sort_links() |>
+    flatten()
+  # Sort paths so rows are ordered the same way regardless of each library's
+  # key order in the JSON
+  paths <- union(names(r), names(py)) |>
+    sort()
   out <- data.frame(
     path = paths,
     stacbuildr = unname(r[paths]),
@@ -122,7 +153,9 @@ json_diff <- function(r, py) {
 
 # Print both JSON representations, then the fields that differ
 compare <- function(r_obj, py_obj) {
-  rj <- as.character(r_json(r_obj))
+  rj <- r_obj |>
+    r_json() |>
+    as.character()
   pj <- py_json(py_obj)
 
   cat("stacbuildr:\n")
@@ -225,12 +258,13 @@ asset_r <- stac_asset(
   roles = c("data", "reflectance")
 )
 
-item_r <- add_asset(stac_item(
+item_r <- stac_item(
   id = "observation-001",
   geometry = list(type = "Point", coordinates = c(-105.0, 40.0)),
   bbox = c(-105.0, 40.0, -105.0, 40.0),
   datetime = "2023-06-15T10:30:00Z"
-), key = "B4", asset = asset_r)
+) |>
+  add_asset(key = "B4", asset = asset_r)
 
 asset_py <- pystac$Asset(
   href = "https://example.com/LC08_B4.tif",
@@ -265,16 +299,16 @@ link_r <- stac_link(
   title = "Additional metadata"
 )
 
-catalog_r <- stac_catalog(id = "my-catalog", description = "Example catalog")
-catalog_r <- add_self_link(catalog_r, "https://example.com/catalog.json")
-catalog_r <- add_root_link(catalog_r, "https://example.com/catalog.json")
-catalog_r <- add_link(
-  catalog_r,
-  rel = "related",
-  href = "https://example.com/metadata.html",
-  type = "text/html",
-  title = "Additional metadata"
-)
+catalog_r <- 
+  stac_catalog(id = "my-catalog", description = "Example catalog") |>
+  add_self_link("https://example.com/catalog.json") |>
+  add_root_link("https://example.com/catalog.json") |>
+  add_link(
+    rel = "related",
+    href = "https://example.com/metadata.html",
+    type = "text/html",
+    title = "Additional metadata"
+  )
 
 # set_self_href() is PySTAC's equivalent of add_self_link(); the root link is
 # then derived from it
@@ -287,10 +321,12 @@ link_py <- pystac$Link(
 catalog_py <- pystac$Catalog(
   id = "my-catalog",
   description = "Example catalog",
-  catalog_type = pystac$CatalogType$SELF_CONTAINED
+  catalog_type = pystac$CatalogType$ABSOLUTE_PUBLISHED
 )
+
 catalog_py$set_self_href("https://example.com/catalog.json")
 catalog_py$add_link(link_py)
+catalog_py$normalize_hrefs("https://example.com")
 
 compare(link_r, link_py)
 compare(catalog_r, catalog_py)
@@ -301,21 +337,27 @@ compare(catalog_r, catalog_py)
 A catalog containing a child catalog.
 
 ```{r}
-child_r <- stac_catalog(id = "landsat", description = "Landsat imagery")
-parent_r <- stac_catalog(id = "parent", description = "Parent catalog")
-parent_r <- add_child(parent_r, child_r)
+# Parent with child catalog in R
+child_r <-
+  stac_catalog(id = "landsat", description = "Landsat imagery")
 
+parent_r <- 
+  stac_catalog(id = "parent", description = "Parent catalog") |>
+  add_child(child_r)
+
+# Parent with child catalog in Python
 child_py <- pystac$Catalog(
   id = "landsat",
   description = "Landsat imagery",
   catalog_type = pystac$CatalogType$SELF_CONTAINED
 )
+
 parent_py <- pystac$Catalog(
   id = "parent",
   description = "Parent catalog",
   catalog_type = pystac$CatalogType$SELF_CONTAINED
 )
-invisible(parent_py$add_child(child_py))
+parent_py$add_child(child_py)
 
 compare(parent_r, parent_py)
 ```
@@ -334,8 +376,8 @@ item_r <- stac_item(
   bbox = c(-105.0, 40.0, -105.0, 40.0),
   datetime = "2023-06-15T10:30:00Z"
 )
-catalog_r <- stac_catalog(id = "my-catalog", description = "Example catalog")
-catalog_r <- add_item(catalog_r, item_r, add_parent_links = TRUE)
+catalog_r <- stac_catalog(id = "my-catalog", description = "Example catalog") |>
+  add_item(item_r, add_parent_links = TRUE)
 
 item_py <- pystac$Item(
   id = "observation-001",
@@ -431,20 +473,18 @@ item_r <- stac_item(
   geometry = list(type = "Point", coordinates = c(-105.0, 40.0)),
   bbox = c(-105.0, 40.0, -105.0, 40.0),
   datetime = "2023-06-15T10:30:00Z"
-)
-item_r <- add_asset(
-  item_r,
-  key = "visual",
-  href = "https://example.com/visual.tif",
-  type = "image/tiff; application=geotiff",
-  roles = c("data")
-)
-item_r <- add_eo_extension(
-  item_r,
-  bands = list(eo_band(name = "B4", common_name = "red")),
-  asset_key = "visual"
-)
-item_r <- add_eo_extension(item_r, cloud_cover = 5.2)
+) |>
+  add_asset(
+    key = "visual",
+    href = "https://example.com/visual.tif",
+    type = "image/tiff; application=geotiff",
+    roles = c("data")
+  ) |>
+  add_eo_extension(
+    bands = list(eo_band(name = "B4", common_name = "red")),
+    asset_key = "visual"
+  ) |>
+  add_eo_extension(cloud_cover = 5.2)
 
 asset_py <- pystac$Asset(
   href = "https://example.com/visual.tif",

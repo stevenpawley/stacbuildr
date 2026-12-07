@@ -610,31 +610,29 @@ update_catalog_links <- function(
     )
   }
 
+  # Href of every link write_stac() is about to regenerate, used to report
+  # leftover links that point at files it will not write
+  rebuilt_hrefs <- character()
+  attached_ids <- character()
+
   stored_children <- attr(catalog, "stac_children")
   if (!is.null(stored_children) && length(stored_children) > 0) {
-    attached_ids <- names(stored_children)
-    loaded_hrefs <- attr(catalog, "stac_loaded_child_hrefs") %||% character()
-    attached_hrefs <- unname(loaded_hrefs[intersect(
-      attached_ids,
-      names(loaded_hrefs)
-    )])
-    other_ids <- setdiff(attached_ids, names(loaded_hrefs))
-    # Only remove child links for attached children; links to resources that
-    # were never attached (e.g. read back from disk) are kept as-is.
+    child_ids <- names(stored_children)
+    owned_hrefs <- owned_child_item_hrefs(
+      catalog,
+      child_ids,
+      "stac_child_hrefs",
+      "stac_loaded_child_hrefs"
+    )
+
+    # Replace only the links this catalog owns. Links to resources that were
+    # never attached (e.g. an already-published catalog) are left alone.
     catalog$links <- Filter(
-      function(x) {
-        !(x$rel == "child" &&
-          (x$href %in%
-            attached_hrefs ||
-            strsplit(sub("^[.]/", "", x$href), "/", fixed = TRUE)[[1]][[
-              1
-            ]] %in%
-              other_ids))
-      },
+      function(x) !(x$rel == "child" && x$href %in% owned_hrefs),
       catalog$links
     )
 
-    for (child_id in names(stored_children)) {
+    for (child_id in child_ids) {
       child <- stored_children[[child_id]]
       child_file <- stac_catalog_filename(child)
 
@@ -644,6 +642,7 @@ update_catalog_links <- function(
         child_href <- paste0("./", child_id, "/", child_file)
       }
 
+      rebuilt_hrefs <- c(rebuilt_hrefs, child_href)
       catalog <- add_link(
         catalog,
         rel = "child",
@@ -652,34 +651,28 @@ update_catalog_links <- function(
         title = child$title
       )
     }
+    attached_ids <- c(attached_ids, child_ids)
   }
 
   stored_items <- attr(catalog, "stac_items")
 
   if (!is.null(stored_items) && length(stored_items) > 0) {
-    attached_ids <- vapply(
+    item_ids <- vapply(
       stored_items,
       function(x) {
         x$id
       },
       character(1)
     )
-    loaded_hrefs <- attr(catalog, "stac_loaded_item_hrefs") %||% character()
-    attached_hrefs <- unname(loaded_hrefs[intersect(
-      attached_ids,
-      names(loaded_hrefs)
-    )])
-    other_ids <- setdiff(attached_ids, names(loaded_hrefs))
+    owned_hrefs <- owned_child_item_hrefs(
+      catalog,
+      item_ids,
+      "stac_item_hrefs",
+      "stac_loaded_item_hrefs"
+    )
 
-    # Only remove item links for attached items; links to resources that were
-    # never attached (e.g. read back from disk) are kept as-is.
     catalog$links <- Filter(
-      function(x) {
-        !(x$rel == "item" &&
-          (x$href %in%
-            attached_hrefs ||
-            sub("\\.json$", "", basename(x$href)) %in% other_ids))
-      },
+      function(x) !(x$rel == "item" && x$href %in% owned_hrefs),
       catalog$links
     )
 
@@ -690,6 +683,7 @@ update_catalog_links <- function(
       } else {
         item_href <- paste0("./", item$id, "/", item_file)
       }
+      rebuilt_hrefs <- c(rebuilt_hrefs, item_href)
       catalog <- add_link(
         catalog,
         rel = "item",
@@ -698,8 +692,66 @@ update_catalog_links <- function(
         title = item$properties[["title"]]
       )
     }
+    attached_ids <- c(attached_ids, item_ids)
   }
+
+  # Ownership is recorded at add time, so a link that was hand-edited afterwards
+  # is no longer recognized and survives the rebuild. Flag it rather than
+  # silently emitting a link to a file that will never be written.
+  orphans <- Filter(
+    function(x) {
+      x$rel %in% c("child", "item") &&
+        !x$href %in% rebuilt_hrefs &&
+        strsplit(sub("^[.]/", "", x$href), "/", fixed = TRUE)[[1]][[1]] %in%
+          attached_ids
+    },
+    catalog$links
+  )
+  if (length(orphans) > 0) {
+    cli::cli_warn(c(
+      "{length(orphans)} {.val {orphans[[1]]$rel}} link{?s} point{?es} at",
+      "{.val {orphans[[1]]$href}}, which is not the location",
+      "write_stac() writes this {.val {orphans[[1]]$rel}} to.",
+      i = "The link was left in place but the file is not written."
+    ))
+  }
+
   catalog
+}
+
+
+#' Href of the Child or Item Links a Catalog Owns
+#'
+#' @description
+#' Internal function collecting the hrefs of the `child` or `item` links that
+#' write_stac() should replace: the ones [add_child()] or [add_item()] created,
+#' and the ones [read_stac()] loaded from disk. Both are recorded exactly when
+#' the link is made, keyed by child or item id.
+#'
+#' @param catalog A STAC Catalog or Collection object.
+#' @param attached_ids (character, required) Ids of the stored children or items.
+#' @param recorded_attr (character, required) Name of the attribute holding hrefs
+#'   recorded at add time.
+#' @param loaded_attr (character, required) Name of the attribute holding hrefs
+#'   recorded at read time.
+#'
+#' @return A character vector of hrefs owned by the catalog.
+#'
+#' @noRd
+owned_child_item_hrefs <- function(
+  catalog,
+  attached_ids,
+  recorded_attr,
+  loaded_attr
+) {
+  empty <- stats::setNames(character(), character())
+  recorded <- attr(catalog, recorded_attr) %||% empty
+  loaded <- attr(catalog, loaded_attr) %||% empty
+
+  unique(c(
+    unname(recorded[intersect(attached_ids, names(recorded))]),
+    unname(loaded[intersect(attached_ids, names(loaded))])
+  ))
 }
 
 

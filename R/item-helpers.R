@@ -186,6 +186,25 @@ add_item <- function(
 
   stored_items <- c(stored_items, updated_items)
   attr(catalog, "stac_items") <- stored_items
+
+  # Remember the href each of these items was linked at, so write_stac() can
+  # identify the links it owns instead of matching href text against item ids.
+  item_hrefs <- attr(catalog, "stac_item_hrefs") %||%
+    stats::setNames(character(), character())
+  attr(catalog, "stac_item_hrefs") <- c(
+    item_hrefs,
+    stats::setNames(
+      href,
+      vapply(
+        items_list,
+        function(it) {
+          it$id
+        },
+        character(1)
+      )
+    )
+  )
+
   return(catalog)
 }
 
@@ -269,6 +288,11 @@ remove_item <- function(catalog, item_id = NULL, href = NULL, all = FALSE) {
     return(drop_stored_items(catalog, keep = character(0)))
   }
   loaded_hrefs <- attr(catalog, "stac_loaded_item_hrefs") %||% character()
+  # add_item() records the href it linked each item at. That is the only exact
+  # way to match an item given a custom href, since neither the id nor the
+  # filename can be recovered from it.
+  recorded_hrefs <- attr(catalog, "stac_item_hrefs") %||%
+    stats::setNames(character(), character())
   should_keep <- function(link) {
     if (link$rel != "item") {
       return(TRUE)
@@ -278,13 +302,13 @@ remove_item <- function(catalog, item_id = NULL, href = NULL, all = FALSE) {
     }
     if (!is.null(item_id)) {
       extracted_id <- sub("\\.json$", "", basename(link$href))
-      mapped_hrefs <- unname(loaded_hrefs[intersect(
-        item_id,
-        names(loaded_hrefs)
-      )])
+      owned_hrefs <- unname(c(
+        loaded_hrefs[intersect(item_id, names(loaded_hrefs))],
+        recorded_hrefs[intersect(item_id, names(recorded_hrefs))]
+      ))
       if (
         link$href %in%
-          mapped_hrefs ||
+          owned_hrefs ||
           (!link$href %in% loaded_hrefs && extracted_id %in% item_id)
       ) {
         return(FALSE)
@@ -294,15 +318,20 @@ remove_item <- function(catalog, item_id = NULL, href = NULL, all = FALSE) {
   }
   removed_links <- Filter(function(l) !should_keep(l), catalog$links)
   removed_hrefs <- vapply(removed_links, function(l) l$href, character(1))
-  unmapped <- Filter(function(link) !link$href %in% loaded_hrefs, removed_links)
-  removed <- c(
-    vapply(
-      unmapped,
-      function(l) sub("\\.json$", "", basename(l$href)),
-      character(1)
-    ),
-    names(loaded_hrefs)[loaded_hrefs %in% removed_hrefs]
-  )
+  # Map each removed href back to the item id that owns it. Only links that were
+  # never recorded fall back to guessing the id from the filename.
+  id_for_href <- function(h) {
+    owned <- c(
+      names(loaded_hrefs)[loaded_hrefs == h],
+      names(recorded_hrefs)[recorded_hrefs == h]
+    )
+    if (length(owned) > 0) {
+      owned[[1]]
+    } else {
+      sub("\\.json$", "", basename(h))
+    }
+  }
+  removed <- unique(vapply(removed_hrefs, id_for_href, character(1)))
   catalog$links <- Filter(should_keep, catalog$links)
   stored <- attr(catalog, "stac_items") %||% list()
   keep <- setdiff(
@@ -345,6 +374,11 @@ drop_stored_items <- function(catalog, keep) {
     attr(catalog, "stac_loaded_item_hrefs") <- loaded_hrefs[
       names(loaded_hrefs) %in% keep
     ]
+  }
+  # The recorded hrefs describe links that no longer exist once the item is gone
+  item_hrefs <- attr(catalog, "stac_item_hrefs")
+  if (!is.null(item_hrefs)) {
+    attr(catalog, "stac_item_hrefs") <- item_hrefs[names(item_hrefs) %in% keep]
   }
   return(catalog)
 }

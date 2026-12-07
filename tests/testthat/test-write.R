@@ -700,7 +700,7 @@ test_that("write_stac preserves child/item links that are not attached objects",
   )
 })
 
-test_that("write_stac regenerates attached hrefs but preserves unattributable ones", {
+test_that("write_stac regenerates owned hrefs but preserves unowned ones", {
   item <- stac_item(
     id = "it1",
     geometry = NULL,
@@ -709,16 +709,16 @@ test_that("write_stac regenerates attached hrefs but preserves unattributable on
   )
   catalog <- stac_catalog(id = "root", description = "d")
   catalog <- add_item(catalog, item)
-  # A stale href in the canonical layout (e.g. from a previous write with a
-  # different catalog_type) is attributed to the attached item and regenerated
+  # A second link at the href add_item() recorded is owned by it1 and collapsed
+  # into the regenerated link rather than kept alongside it
   catalog <- add_link(
     catalog,
     "item",
     "./it1/it1.json",
     type = "application/geo+json"
   )
-  # A hand-made href whose filename is not the item id cannot be attributed to
-  # any attached item, so it is preserved rather than silently dropped
+  # A link add_item() never created is not owned by any attached item, so it is
+  # preserved rather than silently dropped
   catalog <- add_link(
     catalog,
     "item",
@@ -738,4 +738,107 @@ test_that("write_stac regenerates attached hrefs but preserves unattributable on
   expect_length(item_links, 2)
   expect_true("./it1/it1.json" %in% hrefs)
   expect_true("./archive/some-other-item.json" %in% hrefs)
+})
+
+test_that("write_stac replaces a custom child href instead of duplicating it", {
+  # write_stac() derives the child's location from its id, so a custom href can
+  # never be honored. add_child() records the href it created, so the link is
+  # replaced by the canonical one rather than kept next to it.
+  catalog <- add_child(
+    stac_catalog(id = "root", description = "d"),
+    stac_catalog(id = "landsat", description = "d"),
+    href = "./subdir/landsat.json"
+  )
+
+  path <- withr::local_tempdir()
+  write_stac(catalog, path, overwrite = TRUE)
+
+  out <- jsonlite::fromJSON(
+    file.path(path, "catalog.json"),
+    simplifyVector = FALSE
+  )
+  child_links <- Filter(function(l) l$rel == "child", out$links)
+  expect_length(child_links, 1L)
+  expect_equal(child_links[[1]]$href, "./landsat/catalog.json")
+  expect_true(file.exists(file.path(path, "landsat", "catalog.json")))
+})
+
+test_that("write_stac replaces a custom item href instead of duplicating it", {
+  item <- stac_item(
+    id = "obs-1",
+    geometry = NULL,
+    bbox = NULL,
+    datetime = "2020-01-01T00:00:00Z"
+  )
+  catalog <- add_item(
+    stac_catalog(id = "root", description = "d"),
+    item,
+    href = "./data/item.geojson"
+  )
+
+  path <- withr::local_tempdir()
+  write_stac(catalog, path, overwrite = TRUE)
+
+  out <- jsonlite::fromJSON(
+    file.path(path, "catalog.json"),
+    simplifyVector = FALSE
+  )
+  item_links <- Filter(function(l) l$rel == "item", out$links)
+  expect_length(item_links, 1L)
+  expect_equal(item_links[[1]]$href, "./obs-1/obs-1.json")
+  expect_true(file.exists(file.path(path, "obs-1", "obs-1.json")))
+})
+
+test_that("write_stac warns about a child href edited after add_child()", {
+  # Ownership is recorded when the link is created, so hand-editing the href
+  # afterwards leaves a link that points at a file write_stac() never writes.
+  catalog <- add_child(
+    stac_catalog(id = "root", description = "d"),
+    stac_catalog(id = "landsat", description = "d")
+  )
+  child_i <- which(vapply(
+    catalog$links,
+    function(l) l$rel == "child",
+    logical(1)
+  ))
+  catalog$links[[child_i]]$href <- "./landsat/renamed.json"
+
+  path <- withr::local_tempdir()
+  expect_warning(
+    write_stac(catalog, path, overwrite = TRUE),
+    "renamed.json"
+  )
+
+  out <- jsonlite::fromJSON(
+    file.path(path, "catalog.json"),
+    simplifyVector = FALSE
+  )
+  hrefs <- vapply(out$links, function(l) l$href, "")
+  expect_true("./landsat/renamed.json" %in% hrefs)
+  expect_true("./landsat/catalog.json" %in% hrefs)
+})
+
+test_that("remove_item() drops the href recorded by add_item()", {
+  item <- stac_item(
+    id = "obs-1",
+    geometry = NULL,
+    bbox = NULL,
+    datetime = "2020-01-01T00:00:00Z"
+  )
+  catalog <- add_item(
+    stac_catalog(id = "root", description = "d"),
+    item,
+    href = "./data/item.geojson"
+  )
+  catalog <- remove_item(catalog, item_id = "obs-1")
+
+  path <- withr::local_tempdir()
+  write_stac(catalog, path, overwrite = TRUE)
+
+  out <- jsonlite::fromJSON(
+    file.path(path, "catalog.json"),
+    simplifyVector = FALSE
+  )
+  expect_false(any(vapply(out$links, function(l) l$rel == "item", logical(1))))
+  expect_equal(list.files(path), "catalog.json")
 })

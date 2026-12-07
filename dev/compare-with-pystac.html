@@ -2235,9 +2235,11 @@ vertical-align: -.125em;
 <p>or open the file and click Render. Requirements: the package dependencies (<code>pkgload</code> loads the source checkout), and a conda environment named <code>pystac</code> with <code>pystac</code> installed.</p>
 <p>Two conventions to keep in mind when reading the difference tables:</p>
 <ul>
-<li>A blank cell means that library omitted the field entirely.</li>
-<li><code>links</code> arrays are sorted by <code>rel</code> before comparison, so link <em>ordering</em> is never reported as a difference.</li>
+<li>A blank cell means that library omitted the field entirely. An omitted field and a field emitted empty are reported as a difference, not smoothed over.</li>
+<li>Comparison is insensitive to presentation: <code>links</code> arrays are sorted by <code>rel</code>, rows are sorted by path, and numbers are compared numerically, so key ordering and <code>-105</code> versus <code>-105.0</code> are never reported as differences.</li>
 </ul>
+<p>One PySTAC artefact therefore shows up as a difference in most sections: it always emits <code>stac_extensions</code>, so an Item or Catalog with no extensions gets <code>&quot;stac_extensions&quot;: []</code> where stacbuildr omits the field. The field is optional in the STAC schemas, so both outputs are valid.</p>
+<p>Only the <em>tables</em> are normalised; the JSON printed above each table is each library’s output verbatim.</p>
 <p>One PySTAC behaviour shows up in several sections: a Catalog or Item only resolves the <code>href</code> of its links when the catalog is saved or <code>normalize_hrefs()</code> is called, so before that point child and item links serialise with <code>&quot;href&quot;: null</code>. PySTAC also always emits <code>root</code> and <code>self</code> links for a catalog, which stacbuildr only adds when you call <code>add_self_link()</code> and <code>add_root_link()</code>.</p>
 </section>
 <section id="setup" class="level2">
@@ -2271,70 +2273,95 @@ vertical-align: -.125em;
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">toJSON</span>(x, <span class="at">auto_unbox =</span> <span class="cn">TRUE</span>, <span class="at">pretty =</span> <span class="cn">TRUE</span>, <span class="at">null =</span> <span class="st">&quot;null&quot;</span>, <span class="at">digits =</span> <span class="fu">I</span>(<span class="dv">15</span>))</span>
 <span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>}</span>
 <span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="co"># JSON from PySTAC</span></span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>py_json <span class="ot">&lt;-</span> <span class="cf">function</span>(x) py<span class="sc">$</span><span class="fu">to_json</span>(x)</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Sort each &quot;links&quot; array by rel so ordering differences are not reported</span></span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>sort_links <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
-<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">length</span>(x) <span class="sc">&amp;&amp;</span> <span class="sc">!</span><span class="fu">is.null</span>(<span class="fu">names</span>(x))) {</span>
-<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    x <span class="ot">&lt;-</span> <span class="fu">lapply</span>(x, sort_links)</span>
-<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">length</span>(x[[<span class="st">&quot;links&quot;</span>]])) {</span>
-<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>      rel <span class="ot">&lt;-</span> <span class="fu">vapply</span>(x[[<span class="st">&quot;links&quot;</span>]], <span class="cf">function</span>(l) l[[<span class="st">&quot;rel&quot;</span>]] <span class="sc">%||%</span> <span class="st">&quot;&quot;</span>, <span class="fu">character</span>(<span class="dv">1</span>))</span>
-<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>      x[[<span class="st">&quot;links&quot;</span>]] <span class="ot">&lt;-</span> x[[<span class="st">&quot;links&quot;</span>]][<span class="fu">order</span>(rel)]</span>
-<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>  }</span>
-<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>  x</span>
-<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a><span class="co"># Flatten parsed JSON to a named character vector: &quot;a.b.1.c&quot; -&gt; value</span></span>
-<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>flatten <span class="ot">&lt;-</span> <span class="cf">function</span>(x, <span class="at">path =</span> <span class="st">&quot;&quot;</span>) {</span>
-<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.list</span>(x)) {</span>
-<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>    <span class="fu">return</span>(stats<span class="sc">::</span><span class="fu">setNames</span>(</span>
-<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>      <span class="fu">as.character</span>(<span class="fu">toJSON</span>(x, <span class="at">auto_unbox =</span> <span class="cn">TRUE</span>, <span class="at">null =</span> <span class="st">&quot;null&quot;</span>)), path</span>
-<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>    ))</span>
-<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>  }</span>
-<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">length</span>(x) <span class="sc">==</span> <span class="dv">0</span>) {</span>
-<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a>    <span class="co"># An empty object serialises as {} and an empty array as []</span></span>
-<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a>    <span class="fu">return</span>(stats<span class="sc">::</span><span class="fu">setNames</span>(<span class="cf">if</span> (<span class="fu">is.null</span>(<span class="fu">names</span>(x))) <span class="st">&quot;[]&quot;</span> <span class="cf">else</span> <span class="st">&quot;{}&quot;</span>, path))</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="co"># JSON from PySTAC, wrapped so it prints rendered (with real newlines) rather</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="co"># than quoted with \n escapes</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>py_json <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>  py<span class="sc">$</span><span class="fu">to_json</span>(x) <span class="sc">|&gt;</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">structure</span>(<span class="at">class =</span> <span class="st">&quot;json_pretty&quot;</span>)</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>print.json_pretty <span class="ot">&lt;-</span> <span class="cf">function</span>(x, ...) <span class="fu">cat</span>(x, <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>, <span class="at">sep =</span> <span class="st">&quot;&quot;</span>)</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a><span class="co"># Sort each &quot;links&quot; array by rel so ordering differences are not reported</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>sort_links <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">length</span>(x) <span class="sc">&amp;&amp;</span> <span class="sc">!</span><span class="fu">is.null</span>(<span class="fu">names</span>(x))) {</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>    x <span class="ot">&lt;-</span> <span class="fu">lapply</span>(x, sort_links)</span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">length</span>(x[[<span class="st">&quot;links&quot;</span>]])) {</span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>      rel <span class="ot">&lt;-</span> <span class="fu">vapply</span>(x[[<span class="st">&quot;links&quot;</span>]], <span class="cf">function</span>(l) l[[<span class="st">&quot;rel&quot;</span>]] <span class="sc">%||%</span> <span class="st">&quot;&quot;</span>, <span class="fu">character</span>(<span class="dv">1</span>))</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>      x[[<span class="st">&quot;links&quot;</span>]] <span class="ot">&lt;-</span> x[[<span class="st">&quot;links&quot;</span>]][<span class="fu">order</span>(rel)]</span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>  x</span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a><span class="co"># Flatten parsed JSON to a named character vector: &quot;a.b.1.c&quot; -&gt; value</span></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>flatten <span class="ot">&lt;-</span> <span class="cf">function</span>(x, <span class="at">path =</span> <span class="st">&quot;&quot;</span>) {</span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">is.null</span>(x)) {</span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a>    <span class="co"># fromJSON() represents JSON null as R NULL</span></span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a>    <span class="fu">return</span>(stats<span class="sc">::</span><span class="fu">setNames</span>(<span class="st">&quot;null&quot;</span>, path))</span>
 <span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a>  }</span>
-<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a>  idx <span class="ot">&lt;-</span> <span class="cf">if</span> (<span class="fu">is.null</span>(<span class="fu">names</span>(x))) <span class="fu">seq_along</span>(x) <span class="cf">else</span> <span class="fu">names</span>(x)</span>
-<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unlist</span>(<span class="fu">lapply</span>(idx, <span class="cf">function</span>(i) <span class="fu">flatten</span>(x[[i]], <span class="fu">paste</span>(path, i, <span class="at">sep =</span> <span class="st">&quot;.&quot;</span>))),</span>
-<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a>         <span class="at">recursive =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a>json_diff <span class="ot">&lt;-</span> <span class="cf">function</span>(r, py) {</span>
-<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a>  r <span class="ot">&lt;-</span> <span class="fu">flatten</span>(<span class="fu">sort_links</span>(<span class="fu">fromJSON</span>(r, <span class="at">simplifyVector =</span> <span class="cn">FALSE</span>)))</span>
-<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a>  py <span class="ot">&lt;-</span> <span class="fu">flatten</span>(<span class="fu">sort_links</span>(<span class="fu">fromJSON</span>(py, <span class="at">simplifyVector =</span> <span class="cn">FALSE</span>)))</span>
-<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a>  paths <span class="ot">&lt;-</span> <span class="fu">union</span>(<span class="fu">names</span>(r), <span class="fu">names</span>(py))</span>
-<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a>  out <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a>    <span class="at">path =</span> paths,</span>
-<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a>    <span class="at">stacbuildr =</span> <span class="fu">unname</span>(r[paths]),</span>
-<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a>    <span class="at">pystac =</span> <span class="fu">unname</span>(py[paths]),</span>
-<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a>    <span class="at">row.names =</span> <span class="cn">NULL</span></span>
-<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a>  out[<span class="fu">is.na</span>(out<span class="sc">$</span>stacbuildr), <span class="st">&quot;stacbuildr&quot;</span>] <span class="ot">&lt;-</span> <span class="st">&quot;&quot;</span></span>
-<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a>  out[<span class="fu">is.na</span>(out<span class="sc">$</span>pystac), <span class="st">&quot;pystac&quot;</span>] <span class="ot">&lt;-</span> <span class="st">&quot;&quot;</span></span>
-<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a>  out[out<span class="sc">$</span>stacbuildr <span class="sc">!=</span> out<span class="sc">$</span>pystac, , drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
-<span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1"></a><span class="co"># Print both JSON representations, then the fields that differ</span></span>
-<span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a>compare <span class="ot">&lt;-</span> <span class="cf">function</span>(r_obj, py_obj) {</span>
-<span id="cb3-55"><a href="#cb3-55" aria-hidden="true" tabindex="-1"></a>  rj <span class="ot">&lt;-</span> <span class="fu">as.character</span>(<span class="fu">r_json</span>(r_obj))</span>
-<span id="cb3-56"><a href="#cb3-56" aria-hidden="true" tabindex="-1"></a>  pj <span class="ot">&lt;-</span> <span class="fu">py_json</span>(py_obj)</span>
-<span id="cb3-57"><a href="#cb3-57" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-58"><a href="#cb3-58" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">&quot;stacbuildr:</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
-<span id="cb3-59"><a href="#cb3-59" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(rj, <span class="st">&quot;</span><span class="sc">\n\n</span><span class="st">&quot;</span>)</span>
-<span id="cb3-60"><a href="#cb3-60" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">&quot;PySTAC:</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
-<span id="cb3-61"><a href="#cb3-61" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(pj, <span class="st">&quot;</span><span class="sc">\n\n</span><span class="st">&quot;</span>)</span>
-<span id="cb3-62"><a href="#cb3-62" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-63"><a href="#cb3-63" aria-hidden="true" tabindex="-1"></a>  diffs <span class="ot">&lt;-</span> <span class="fu">json_diff</span>(rj, pj)</span>
-<span id="cb3-64"><a href="#cb3-64" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">nrow</span>(diffs) <span class="sc">==</span> <span class="dv">0</span>) {</span>
-<span id="cb3-65"><a href="#cb3-65" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cat</span>(<span class="st">&quot;Identical.</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
-<span id="cb3-66"><a href="#cb3-66" aria-hidden="true" tabindex="-1"></a>  } <span class="cf">else</span> {</span>
-<span id="cb3-67"><a href="#cb3-67" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cat</span>(<span class="st">&quot;Fields that differ:</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
-<span id="cb3-68"><a href="#cb3-68" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span>(diffs, <span class="at">right =</span> <span class="cn">FALSE</span>, <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb3-69"><a href="#cb3-69" aria-hidden="true" tabindex="-1"></a>  }</span>
-<span id="cb3-70"><a href="#cb3-70" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.list</span>(x)) {</span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Numbers are canonicalised numerically, so -105.0 from PySTAC and -105</span></span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a>    <span class="co"># from stacbuildr compare equal</span></span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a>    value <span class="ot">&lt;-</span> <span class="cf">if</span> (<span class="fu">is.numeric</span>(x)) {</span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a>      <span class="fu">as.character</span>(<span class="fu">as.numeric</span>(x))</span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a>    } <span class="cf">else</span> {</span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a>      <span class="fu">as.character</span>(<span class="fu">toJSON</span>(x, <span class="at">auto_unbox =</span> <span class="cn">TRUE</span>, <span class="at">null =</span> <span class="st">&quot;null&quot;</span>))</span>
+<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a>    <span class="fu">return</span>(stats<span class="sc">::</span><span class="fu">setNames</span>(value, path))</span>
+<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">length</span>(x) <span class="sc">==</span> <span class="dv">0</span>) {</span>
+<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a>    <span class="co"># An empty object serialises as {} and an empty array as []</span></span>
+<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a>    <span class="fu">return</span>(stats<span class="sc">::</span><span class="fu">setNames</span>(<span class="cf">if</span> (<span class="fu">is.null</span>(<span class="fu">names</span>(x))) <span class="st">&quot;[]&quot;</span> <span class="cf">else</span> <span class="st">&quot;{}&quot;</span>, path))</span>
+<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a>  idx <span class="ot">&lt;-</span> <span class="cf">if</span> (<span class="fu">is.null</span>(<span class="fu">names</span>(x))) <span class="fu">seq_along</span>(x) <span class="cf">else</span> <span class="fu">names</span>(x)</span>
+<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a>  <span class="fu">lapply</span>(idx, <span class="cf">function</span>(i) <span class="fu">flatten</span>(x[[i]], <span class="fu">paste</span>(path, i, <span class="at">sep =</span> <span class="st">&quot;.&quot;</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a>    <span class="fu">unlist</span>(<span class="at">recursive =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1"></a>json_diff <span class="ot">&lt;-</span> <span class="cf">function</span>(r, py) {</span>
+<span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1"></a>  r <span class="ot">&lt;-</span> r <span class="sc">|&gt;</span></span>
+<span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a>    <span class="fu">fromJSON</span>(<span class="at">simplifyVector =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb3-55"><a href="#cb3-55" aria-hidden="true" tabindex="-1"></a>    <span class="fu">sort_links</span>() <span class="sc">|&gt;</span></span>
+<span id="cb3-56"><a href="#cb3-56" aria-hidden="true" tabindex="-1"></a>    <span class="fu">flatten</span>()</span>
+<span id="cb3-57"><a href="#cb3-57" aria-hidden="true" tabindex="-1"></a>  py <span class="ot">&lt;-</span> py <span class="sc">|&gt;</span></span>
+<span id="cb3-58"><a href="#cb3-58" aria-hidden="true" tabindex="-1"></a>    <span class="fu">fromJSON</span>(<span class="at">simplifyVector =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb3-59"><a href="#cb3-59" aria-hidden="true" tabindex="-1"></a>    <span class="fu">sort_links</span>() <span class="sc">|&gt;</span></span>
+<span id="cb3-60"><a href="#cb3-60" aria-hidden="true" tabindex="-1"></a>    <span class="fu">flatten</span>()</span>
+<span id="cb3-61"><a href="#cb3-61" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Sort paths so rows are ordered the same way regardless of each library&#39;s</span></span>
+<span id="cb3-62"><a href="#cb3-62" aria-hidden="true" tabindex="-1"></a>  <span class="co"># key order in the JSON</span></span>
+<span id="cb3-63"><a href="#cb3-63" aria-hidden="true" tabindex="-1"></a>  paths <span class="ot">&lt;-</span> <span class="fu">union</span>(<span class="fu">names</span>(r), <span class="fu">names</span>(py)) <span class="sc">|&gt;</span></span>
+<span id="cb3-64"><a href="#cb3-64" aria-hidden="true" tabindex="-1"></a>    <span class="fu">sort</span>()</span>
+<span id="cb3-65"><a href="#cb3-65" aria-hidden="true" tabindex="-1"></a>  out <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb3-66"><a href="#cb3-66" aria-hidden="true" tabindex="-1"></a>    <span class="at">path =</span> paths,</span>
+<span id="cb3-67"><a href="#cb3-67" aria-hidden="true" tabindex="-1"></a>    <span class="at">stacbuildr =</span> <span class="fu">unname</span>(r[paths]),</span>
+<span id="cb3-68"><a href="#cb3-68" aria-hidden="true" tabindex="-1"></a>    <span class="at">pystac =</span> <span class="fu">unname</span>(py[paths]),</span>
+<span id="cb3-69"><a href="#cb3-69" aria-hidden="true" tabindex="-1"></a>    <span class="at">row.names =</span> <span class="cn">NULL</span></span>
+<span id="cb3-70"><a href="#cb3-70" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb3-71"><a href="#cb3-71" aria-hidden="true" tabindex="-1"></a>  out[<span class="fu">is.na</span>(out<span class="sc">$</span>stacbuildr), <span class="st">&quot;stacbuildr&quot;</span>] <span class="ot">&lt;-</span> <span class="st">&quot;&quot;</span></span>
+<span id="cb3-72"><a href="#cb3-72" aria-hidden="true" tabindex="-1"></a>  out[<span class="fu">is.na</span>(out<span class="sc">$</span>pystac), <span class="st">&quot;pystac&quot;</span>] <span class="ot">&lt;-</span> <span class="st">&quot;&quot;</span></span>
+<span id="cb3-73"><a href="#cb3-73" aria-hidden="true" tabindex="-1"></a>  out[out<span class="sc">$</span>stacbuildr <span class="sc">!=</span> out<span class="sc">$</span>pystac, , drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
+<span id="cb3-74"><a href="#cb3-74" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb3-75"><a href="#cb3-75" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-76"><a href="#cb3-76" aria-hidden="true" tabindex="-1"></a><span class="co"># Print both JSON representations, then the fields that differ</span></span>
+<span id="cb3-77"><a href="#cb3-77" aria-hidden="true" tabindex="-1"></a>compare <span class="ot">&lt;-</span> <span class="cf">function</span>(r_obj, py_obj) {</span>
+<span id="cb3-78"><a href="#cb3-78" aria-hidden="true" tabindex="-1"></a>  rj <span class="ot">&lt;-</span> r_obj <span class="sc">|&gt;</span></span>
+<span id="cb3-79"><a href="#cb3-79" aria-hidden="true" tabindex="-1"></a>    <span class="fu">r_json</span>() <span class="sc">|&gt;</span></span>
+<span id="cb3-80"><a href="#cb3-80" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as.character</span>()</span>
+<span id="cb3-81"><a href="#cb3-81" aria-hidden="true" tabindex="-1"></a>  pj <span class="ot">&lt;-</span> <span class="fu">py_json</span>(py_obj)</span>
+<span id="cb3-82"><a href="#cb3-82" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-83"><a href="#cb3-83" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">&quot;stacbuildr:</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb3-84"><a href="#cb3-84" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(rj, <span class="st">&quot;</span><span class="sc">\n\n</span><span class="st">&quot;</span>)</span>
+<span id="cb3-85"><a href="#cb3-85" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">&quot;PySTAC:</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb3-86"><a href="#cb3-86" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(pj, <span class="st">&quot;</span><span class="sc">\n\n</span><span class="st">&quot;</span>)</span>
+<span id="cb3-87"><a href="#cb3-87" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-88"><a href="#cb3-88" aria-hidden="true" tabindex="-1"></a>  diffs <span class="ot">&lt;-</span> <span class="fu">json_diff</span>(rj, pj)</span>
+<span id="cb3-89"><a href="#cb3-89" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">nrow</span>(diffs) <span class="sc">==</span> <span class="dv">0</span>) {</span>
+<span id="cb3-90"><a href="#cb3-90" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cat</span>(<span class="st">&quot;Identical.</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb3-91"><a href="#cb3-91" aria-hidden="true" tabindex="-1"></a>  } <span class="cf">else</span> {</span>
+<span id="cb3-92"><a href="#cb3-92" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cat</span>(<span class="st">&quot;Fields that differ:</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb3-93"><a href="#cb3-93" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span>(diffs, <span class="at">right =</span> <span class="cn">FALSE</span>, <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb3-94"><a href="#cb3-94" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb3-95"><a href="#cb3-95" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="stac_catalog" class="level2">
@@ -2549,31 +2576,32 @@ Identical.</code></pre>
 <span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">roles =</span> <span class="fu">c</span>(<span class="st">&quot;data&quot;</span>, <span class="st">&quot;reflectance&quot;</span>)</span>
 <span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>item_r <span class="ot">&lt;-</span> <span class="fu">add_asset</span>(<span class="fu">stac_item</span>(</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>item_r <span class="ot">&lt;-</span> <span class="fu">stac_item</span>(</span>
 <span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">id =</span> <span class="st">&quot;observation-001&quot;</span>,</span>
 <span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">geometry =</span> <span class="fu">list</span>(<span class="at">type =</span> <span class="st">&quot;Point&quot;</span>, <span class="at">coordinates =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="fl">105.0</span>, <span class="fl">40.0</span>)),</span>
 <span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">bbox =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="fl">105.0</span>, <span class="fl">40.0</span>, <span class="sc">-</span><span class="fl">105.0</span>, <span class="fl">40.0</span>),</span>
 <span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">datetime =</span> <span class="st">&quot;2023-06-15T10:30:00Z&quot;</span></span>
-<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>), <span class="at">key =</span> <span class="st">&quot;B4&quot;</span>, <span class="at">asset =</span> asset_r)</span>
-<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>asset_py <span class="ot">&lt;-</span> pystac<span class="sc">$</span><span class="fu">Asset</span>(</span>
-<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>  <span class="at">href =</span> <span class="st">&quot;https://example.com/LC08_B4.tif&quot;</span>,</span>
-<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>  <span class="at">title =</span> <span class="st">&quot;Band 4 - Red&quot;</span>,</span>
-<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>  <span class="at">description =</span> <span class="st">&quot;Red band reflectance&quot;</span>,</span>
-<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>  <span class="at">media_type =</span> <span class="st">&quot;image/tiff; application=geotiff&quot;</span>,</span>
-<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>  <span class="at">roles =</span> <span class="fu">list</span>(<span class="st">&quot;data&quot;</span>, <span class="st">&quot;reflectance&quot;</span>)</span>
-<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>item_py <span class="ot">&lt;-</span> pystac<span class="sc">$</span><span class="fu">Item</span>(</span>
-<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a>  <span class="at">id =</span> <span class="st">&quot;observation-001&quot;</span>,</span>
-<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a>  <span class="at">geometry =</span> <span class="fu">dict</span>(<span class="at">type =</span> <span class="st">&quot;Point&quot;</span>, <span class="at">coordinates =</span> <span class="fu">list</span>(<span class="sc">-</span><span class="fl">105.0</span>, <span class="fl">40.0</span>)),</span>
-<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a>  <span class="at">bbox =</span> <span class="fu">list</span>(<span class="sc">-</span><span class="fl">105.0</span>, <span class="fl">40.0</span>, <span class="sc">-</span><span class="fl">105.0</span>, <span class="fl">40.0</span>),</span>
-<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a>  <span class="at">datetime =</span> dt<span class="sc">$</span>datetime<span class="sc">$</span><span class="fu">fromisoformat</span>(<span class="st">&quot;2023-06-15T10:30:00+00:00&quot;</span>),</span>
-<span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a>  <span class="at">properties =</span> <span class="fu">dict</span>(),</span>
-<span id="cb10-30"><a href="#cb10-30" aria-hidden="true" tabindex="-1"></a>  <span class="at">assets =</span> <span class="fu">dict</span>(<span class="at">B4 =</span> asset_py)</span>
-<span id="cb10-31"><a href="#cb10-31" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb10-32"><a href="#cb10-32" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-33"><a href="#cb10-33" aria-hidden="true" tabindex="-1"></a><span class="fu">compare</span>(item_r, item_py)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">add_asset</span>(<span class="at">key =</span> <span class="st">&quot;B4&quot;</span>, <span class="at">asset =</span> asset_r)</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>asset_py <span class="ot">&lt;-</span> pystac<span class="sc">$</span><span class="fu">Asset</span>(</span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>  <span class="at">href =</span> <span class="st">&quot;https://example.com/LC08_B4.tif&quot;</span>,</span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>  <span class="at">title =</span> <span class="st">&quot;Band 4 - Red&quot;</span>,</span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>  <span class="at">description =</span> <span class="st">&quot;Red band reflectance&quot;</span>,</span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>  <span class="at">media_type =</span> <span class="st">&quot;image/tiff; application=geotiff&quot;</span>,</span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>  <span class="at">roles =</span> <span class="fu">list</span>(<span class="st">&quot;data&quot;</span>, <span class="st">&quot;reflectance&quot;</span>)</span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a>item_py <span class="ot">&lt;-</span> pystac<span class="sc">$</span><span class="fu">Item</span>(</span>
+<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a>  <span class="at">id =</span> <span class="st">&quot;observation-001&quot;</span>,</span>
+<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a>  <span class="at">geometry =</span> <span class="fu">dict</span>(<span class="at">type =</span> <span class="st">&quot;Point&quot;</span>, <span class="at">coordinates =</span> <span class="fu">list</span>(<span class="sc">-</span><span class="fl">105.0</span>, <span class="fl">40.0</span>)),</span>
+<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a>  <span class="at">bbox =</span> <span class="fu">list</span>(<span class="sc">-</span><span class="fl">105.0</span>, <span class="fl">40.0</span>, <span class="sc">-</span><span class="fl">105.0</span>, <span class="fl">40.0</span>),</span>
+<span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a>  <span class="at">datetime =</span> dt<span class="sc">$</span>datetime<span class="sc">$</span><span class="fu">fromisoformat</span>(<span class="st">&quot;2023-06-15T10:30:00+00:00&quot;</span>),</span>
+<span id="cb10-30"><a href="#cb10-30" aria-hidden="true" tabindex="-1"></a>  <span class="at">properties =</span> <span class="fu">dict</span>(),</span>
+<span id="cb10-31"><a href="#cb10-31" aria-hidden="true" tabindex="-1"></a>  <span class="at">assets =</span> <span class="fu">dict</span>(<span class="at">B4 =</span> asset_py)</span>
+<span id="cb10-32"><a href="#cb10-32" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb10-33"><a href="#cb10-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-34"><a href="#cb10-34" aria-hidden="true" tabindex="-1"></a><span class="fu">compare</span>(item_r, item_py)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>stacbuildr:
 {
@@ -2657,34 +2685,33 @@ Fields that differ:
 <span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">title =</span> <span class="st">&quot;Additional metadata&quot;</span></span>
 <span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>catalog_r <span class="ot">&lt;-</span> <span class="fu">stac_catalog</span>(<span class="at">id =</span> <span class="st">&quot;my-catalog&quot;</span>, <span class="at">description =</span> <span class="st">&quot;Example catalog&quot;</span>)</span>
-<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>catalog_r <span class="ot">&lt;-</span> <span class="fu">add_self_link</span>(catalog_r, <span class="st">&quot;https://example.com/catalog.json&quot;</span>)</span>
-<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>catalog_r <span class="ot">&lt;-</span> <span class="fu">add_root_link</span>(catalog_r, <span class="st">&quot;https://example.com/catalog.json&quot;</span>)</span>
-<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>catalog_r <span class="ot">&lt;-</span> <span class="fu">add_link</span>(</span>
-<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>  catalog_r,</span>
-<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">rel =</span> <span class="st">&quot;related&quot;</span>,</span>
-<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">href =</span> <span class="st">&quot;https://example.com/metadata.html&quot;</span>,</span>
-<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">type =</span> <span class="st">&quot;text/html&quot;</span>,</span>
-<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">title =</span> <span class="st">&quot;Additional metadata&quot;</span></span>
-<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a><span class="co"># set_self_href() is PySTAC&#39;s equivalent of add_self_link(); the root link is</span></span>
-<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a><span class="co"># then derived from it</span></span>
-<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a>link_py <span class="ot">&lt;-</span> pystac<span class="sc">$</span><span class="fu">Link</span>(</span>
-<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a>  <span class="at">rel =</span> <span class="st">&quot;related&quot;</span>,</span>
-<span id="cb12-23"><a href="#cb12-23" aria-hidden="true" tabindex="-1"></a>  <span class="at">target =</span> <span class="st">&quot;https://example.com/metadata.html&quot;</span>,</span>
-<span id="cb12-24"><a href="#cb12-24" aria-hidden="true" tabindex="-1"></a>  <span class="at">media_type =</span> <span class="st">&quot;text/html&quot;</span>,</span>
-<span id="cb12-25"><a href="#cb12-25" aria-hidden="true" tabindex="-1"></a>  <span class="at">title =</span> <span class="st">&quot;Additional metadata&quot;</span></span>
-<span id="cb12-26"><a href="#cb12-26" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb12-27"><a href="#cb12-27" aria-hidden="true" tabindex="-1"></a>catalog_py <span class="ot">&lt;-</span> pystac<span class="sc">$</span><span class="fu">Catalog</span>(</span>
-<span id="cb12-28"><a href="#cb12-28" aria-hidden="true" tabindex="-1"></a>  <span class="at">id =</span> <span class="st">&quot;my-catalog&quot;</span>,</span>
-<span id="cb12-29"><a href="#cb12-29" aria-hidden="true" tabindex="-1"></a>  <span class="at">description =</span> <span class="st">&quot;Example catalog&quot;</span>,</span>
-<span id="cb12-30"><a href="#cb12-30" aria-hidden="true" tabindex="-1"></a>  <span class="at">catalog_type =</span> pystac<span class="sc">$</span>CatalogType<span class="sc">$</span>SELF_CONTAINED</span>
-<span id="cb12-31"><a href="#cb12-31" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb12-32"><a href="#cb12-32" aria-hidden="true" tabindex="-1"></a>catalog_py<span class="sc">$</span><span class="fu">set_self_href</span>(<span class="st">&quot;https://example.com/catalog.json&quot;</span>)</span>
-<span id="cb12-33"><a href="#cb12-33" aria-hidden="true" tabindex="-1"></a>catalog_py<span class="sc">$</span><span class="fu">add_link</span>(link_py)</span>
-<span id="cb12-34"><a href="#cb12-34" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb12-35"><a href="#cb12-35" aria-hidden="true" tabindex="-1"></a><span class="fu">compare</span>(link_r, link_py)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>catalog_r <span class="ot">&lt;-</span> <span class="fu">stac_catalog</span>(<span class="at">id =</span> <span class="st">&quot;my-catalog&quot;</span>, <span class="at">description =</span> <span class="st">&quot;Example catalog&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">add_self_link</span>(<span class="st">&quot;https://example.com/catalog.json&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">add_root_link</span>(<span class="st">&quot;https://example.com/catalog.json&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">add_link</span>(</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">rel =</span> <span class="st">&quot;related&quot;</span>,</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">href =</span> <span class="st">&quot;https://example.com/metadata.html&quot;</span>,</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">type =</span> <span class="st">&quot;text/html&quot;</span>,</span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">&quot;Additional metadata&quot;</span></span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a><span class="co"># set_self_href() is PySTAC&#39;s equivalent of add_self_link(); the root link is</span></span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a><span class="co"># then derived from it</span></span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a>link_py <span class="ot">&lt;-</span> pystac<span class="sc">$</span><span class="fu">Link</span>(</span>
+<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a>  <span class="at">rel =</span> <span class="st">&quot;related&quot;</span>,</span>
+<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a>  <span class="at">target =</span> <span class="st">&quot;https://example.com/metadata.html&quot;</span>,</span>
+<span id="cb12-23"><a href="#cb12-23" aria-hidden="true" tabindex="-1"></a>  <span class="at">media_type =</span> <span class="st">&quot;text/html&quot;</span>,</span>
+<span id="cb12-24"><a href="#cb12-24" aria-hidden="true" tabindex="-1"></a>  <span class="at">title =</span> <span class="st">&quot;Additional metadata&quot;</span></span>
+<span id="cb12-25"><a href="#cb12-25" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb12-26"><a href="#cb12-26" aria-hidden="true" tabindex="-1"></a>catalog_py <span class="ot">&lt;-</span> pystac<span class="sc">$</span><span class="fu">Catalog</span>(</span>
+<span id="cb12-27"><a href="#cb12-27" aria-hidden="true" tabindex="-1"></a>  <span class="at">id =</span> <span class="st">&quot;my-catalog&quot;</span>,</span>
+<span id="cb12-28"><a href="#cb12-28" aria-hidden="true" tabindex="-1"></a>  <span class="at">description =</span> <span class="st">&quot;Example catalog&quot;</span>,</span>
+<span id="cb12-29"><a href="#cb12-29" aria-hidden="true" tabindex="-1"></a>  <span class="at">catalog_type =</span> pystac<span class="sc">$</span>CatalogType<span class="sc">$</span>SELF_CONTAINED</span>
+<span id="cb12-30"><a href="#cb12-30" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb12-31"><a href="#cb12-31" aria-hidden="true" tabindex="-1"></a>catalog_py<span class="sc">$</span><span class="fu">set_self_href</span>(<span class="st">&quot;https://example.com/catalog.json&quot;</span>)</span>
+<span id="cb12-32"><a href="#cb12-32" aria-hidden="true" tabindex="-1"></a>catalog_py<span class="sc">$</span><span class="fu">add_link</span>(link_py)</span>
+<span id="cb12-33"><a href="#cb12-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-34"><a href="#cb12-34" aria-hidden="true" tabindex="-1"></a><span class="fu">compare</span>(link_r, link_py)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>stacbuildr:
 {
@@ -2769,8 +2796,8 @@ Fields that differ:
 <p>A catalog containing a child catalog.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>child_r <span class="ot">&lt;-</span> <span class="fu">stac_catalog</span>(<span class="at">id =</span> <span class="st">&quot;landsat&quot;</span>, <span class="at">description =</span> <span class="st">&quot;Landsat imagery&quot;</span>)</span>
-<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>parent_r <span class="ot">&lt;-</span> <span class="fu">stac_catalog</span>(<span class="at">id =</span> <span class="st">&quot;parent&quot;</span>, <span class="at">description =</span> <span class="st">&quot;Parent catalog&quot;</span>)</span>
-<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>parent_r <span class="ot">&lt;-</span> <span class="fu">add_child</span>(parent_r, child_r)</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>parent_r <span class="ot">&lt;-</span> <span class="fu">stac_catalog</span>(<span class="at">id =</span> <span class="st">&quot;parent&quot;</span>, <span class="at">description =</span> <span class="st">&quot;Parent catalog&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">add_child</span>(child_r)</span>
 <span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>child_py <span class="ot">&lt;-</span> pystac<span class="sc">$</span><span class="fu">Catalog</span>(</span>
 <span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">id =</span> <span class="st">&quot;landsat&quot;</span>,</span>
@@ -2832,8 +2859,8 @@ Fields that differ:
 <span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">bbox =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="fl">105.0</span>, <span class="fl">40.0</span>, <span class="sc">-</span><span class="fl">105.0</span>, <span class="fl">40.0</span>),</span>
 <span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">datetime =</span> <span class="st">&quot;2023-06-15T10:30:00Z&quot;</span></span>
 <span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>catalog_r <span class="ot">&lt;-</span> <span class="fu">stac_catalog</span>(<span class="at">id =</span> <span class="st">&quot;my-catalog&quot;</span>, <span class="at">description =</span> <span class="st">&quot;Example catalog&quot;</span>)</span>
-<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>catalog_r <span class="ot">&lt;-</span> <span class="fu">add_item</span>(catalog_r, item_r, <span class="at">add_parent_links =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>catalog_r <span class="ot">&lt;-</span> <span class="fu">stac_catalog</span>(<span class="at">id =</span> <span class="st">&quot;my-catalog&quot;</span>, <span class="at">description =</span> <span class="st">&quot;Example catalog&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">add_item</span>(item_r, <span class="at">add_parent_links =</span> <span class="cn">TRUE</span>)</span>
 <span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>item_py <span class="ot">&lt;-</span> pystac<span class="sc">$</span><span class="fu">Item</span>(</span>
 <span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">id =</span> <span class="st">&quot;observation-001&quot;</span>,</span>
@@ -3184,41 +3211,39 @@ Identical.</code></pre>
 <span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">geometry =</span> <span class="fu">list</span>(<span class="at">type =</span> <span class="st">&quot;Point&quot;</span>, <span class="at">coordinates =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="fl">105.0</span>, <span class="fl">40.0</span>)),</span>
 <span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">bbox =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="fl">105.0</span>, <span class="fl">40.0</span>, <span class="sc">-</span><span class="fl">105.0</span>, <span class="fl">40.0</span>),</span>
 <span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">datetime =</span> <span class="st">&quot;2023-06-15T10:30:00Z&quot;</span></span>
-<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>item_r <span class="ot">&lt;-</span> <span class="fu">add_asset</span>(</span>
-<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>  item_r,</span>
-<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">key =</span> <span class="st">&quot;visual&quot;</span>,</span>
-<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">href =</span> <span class="st">&quot;https://example.com/visual.tif&quot;</span>,</span>
-<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">type =</span> <span class="st">&quot;image/tiff; application=geotiff&quot;</span>,</span>
-<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">roles =</span> <span class="fu">c</span>(<span class="st">&quot;data&quot;</span>)</span>
-<span id="cb26-13"><a href="#cb26-13" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb26-14"><a href="#cb26-14" aria-hidden="true" tabindex="-1"></a>item_r <span class="ot">&lt;-</span> <span class="fu">add_eo_extension</span>(</span>
-<span id="cb26-15"><a href="#cb26-15" aria-hidden="true" tabindex="-1"></a>  item_r,</span>
-<span id="cb26-16"><a href="#cb26-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">bands =</span> <span class="fu">list</span>(<span class="fu">eo_band</span>(<span class="at">name =</span> <span class="st">&quot;B4&quot;</span>, <span class="at">common_name =</span> <span class="st">&quot;red&quot;</span>)),</span>
-<span id="cb26-17"><a href="#cb26-17" aria-hidden="true" tabindex="-1"></a>  <span class="at">asset_key =</span> <span class="st">&quot;visual&quot;</span></span>
-<span id="cb26-18"><a href="#cb26-18" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb26-19"><a href="#cb26-19" aria-hidden="true" tabindex="-1"></a>item_r <span class="ot">&lt;-</span> <span class="fu">add_eo_extension</span>(item_r, <span class="at">cloud_cover =</span> <span class="fl">5.2</span>)</span>
-<span id="cb26-20"><a href="#cb26-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-21"><a href="#cb26-21" aria-hidden="true" tabindex="-1"></a>asset_py <span class="ot">&lt;-</span> pystac<span class="sc">$</span><span class="fu">Asset</span>(</span>
-<span id="cb26-22"><a href="#cb26-22" aria-hidden="true" tabindex="-1"></a>  <span class="at">href =</span> <span class="st">&quot;https://example.com/visual.tif&quot;</span>,</span>
-<span id="cb26-23"><a href="#cb26-23" aria-hidden="true" tabindex="-1"></a>  <span class="at">media_type =</span> <span class="st">&quot;image/tiff; application=geotiff&quot;</span>,</span>
-<span id="cb26-24"><a href="#cb26-24" aria-hidden="true" tabindex="-1"></a>  <span class="at">roles =</span> <span class="fu">list</span>(<span class="st">&quot;data&quot;</span>),</span>
-<span id="cb26-25"><a href="#cb26-25" aria-hidden="true" tabindex="-1"></a>  <span class="at">extra_fields =</span> <span class="fu">dict</span>(</span>
-<span id="cb26-26"><a href="#cb26-26" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">eo:bands</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">list</span>(<span class="fu">dict</span>(<span class="at">name =</span> <span class="st">&quot;B4&quot;</span>, <span class="at">common_name =</span> <span class="st">&quot;red&quot;</span>))</span>
-<span id="cb26-27"><a href="#cb26-27" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb26-28"><a href="#cb26-28" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb26-29"><a href="#cb26-29" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-30"><a href="#cb26-30" aria-hidden="true" tabindex="-1"></a>item_py <span class="ot">&lt;-</span> pystac<span class="sc">$</span><span class="fu">Item</span>(</span>
-<span id="cb26-31"><a href="#cb26-31" aria-hidden="true" tabindex="-1"></a>  <span class="at">id =</span> <span class="st">&quot;observation-001&quot;</span>,</span>
-<span id="cb26-32"><a href="#cb26-32" aria-hidden="true" tabindex="-1"></a>  <span class="at">geometry =</span> <span class="fu">dict</span>(<span class="at">type =</span> <span class="st">&quot;Point&quot;</span>, <span class="at">coordinates =</span> <span class="fu">list</span>(<span class="sc">-</span><span class="fl">105.0</span>, <span class="fl">40.0</span>)),</span>
-<span id="cb26-33"><a href="#cb26-33" aria-hidden="true" tabindex="-1"></a>  <span class="at">bbox =</span> <span class="fu">list</span>(<span class="sc">-</span><span class="fl">105.0</span>, <span class="fl">40.0</span>, <span class="sc">-</span><span class="fl">105.0</span>, <span class="fl">40.0</span>),</span>
-<span id="cb26-34"><a href="#cb26-34" aria-hidden="true" tabindex="-1"></a>  <span class="at">datetime =</span> dt<span class="sc">$</span>datetime<span class="sc">$</span><span class="fu">fromisoformat</span>(<span class="st">&quot;2023-06-15T10:30:00+00:00&quot;</span>),</span>
-<span id="cb26-35"><a href="#cb26-35" aria-hidden="true" tabindex="-1"></a>  <span class="at">stac_extensions =</span> <span class="fu">list</span>(<span class="st">&quot;https://stac-extensions.github.io/eo/v1.1.0/schema.json&quot;</span>),</span>
-<span id="cb26-36"><a href="#cb26-36" aria-hidden="true" tabindex="-1"></a>  <span class="at">properties =</span> <span class="fu">dict</span>(<span class="st">`</span><span class="at">eo:cloud_cover</span><span class="st">`</span> <span class="ot">=</span> <span class="fl">5.2</span>),</span>
-<span id="cb26-37"><a href="#cb26-37" aria-hidden="true" tabindex="-1"></a>  <span class="at">assets =</span> <span class="fu">dict</span>(<span class="at">visual =</span> asset_py)</span>
-<span id="cb26-38"><a href="#cb26-38" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb26-39"><a href="#cb26-39" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-40"><a href="#cb26-40" aria-hidden="true" tabindex="-1"></a><span class="fu">compare</span>(item_r, item_py)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">add_asset</span>(</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">key =</span> <span class="st">&quot;visual&quot;</span>,</span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">href =</span> <span class="st">&quot;https://example.com/visual.tif&quot;</span>,</span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">type =</span> <span class="st">&quot;image/tiff; application=geotiff&quot;</span>,</span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">roles =</span> <span class="fu">c</span>(<span class="st">&quot;data&quot;</span>)</span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb26-13"><a href="#cb26-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">add_eo_extension</span>(</span>
+<span id="cb26-14"><a href="#cb26-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">bands =</span> <span class="fu">list</span>(<span class="fu">eo_band</span>(<span class="at">name =</span> <span class="st">&quot;B4&quot;</span>, <span class="at">common_name =</span> <span class="st">&quot;red&quot;</span>)),</span>
+<span id="cb26-15"><a href="#cb26-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">asset_key =</span> <span class="st">&quot;visual&quot;</span></span>
+<span id="cb26-16"><a href="#cb26-16" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb26-17"><a href="#cb26-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">add_eo_extension</span>(<span class="at">cloud_cover =</span> <span class="fl">5.2</span>)</span>
+<span id="cb26-18"><a href="#cb26-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-19"><a href="#cb26-19" aria-hidden="true" tabindex="-1"></a>asset_py <span class="ot">&lt;-</span> pystac<span class="sc">$</span><span class="fu">Asset</span>(</span>
+<span id="cb26-20"><a href="#cb26-20" aria-hidden="true" tabindex="-1"></a>  <span class="at">href =</span> <span class="st">&quot;https://example.com/visual.tif&quot;</span>,</span>
+<span id="cb26-21"><a href="#cb26-21" aria-hidden="true" tabindex="-1"></a>  <span class="at">media_type =</span> <span class="st">&quot;image/tiff; application=geotiff&quot;</span>,</span>
+<span id="cb26-22"><a href="#cb26-22" aria-hidden="true" tabindex="-1"></a>  <span class="at">roles =</span> <span class="fu">list</span>(<span class="st">&quot;data&quot;</span>),</span>
+<span id="cb26-23"><a href="#cb26-23" aria-hidden="true" tabindex="-1"></a>  <span class="at">extra_fields =</span> <span class="fu">dict</span>(</span>
+<span id="cb26-24"><a href="#cb26-24" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">eo:bands</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">list</span>(<span class="fu">dict</span>(<span class="at">name =</span> <span class="st">&quot;B4&quot;</span>, <span class="at">common_name =</span> <span class="st">&quot;red&quot;</span>))</span>
+<span id="cb26-25"><a href="#cb26-25" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb26-26"><a href="#cb26-26" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb26-27"><a href="#cb26-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-28"><a href="#cb26-28" aria-hidden="true" tabindex="-1"></a>item_py <span class="ot">&lt;-</span> pystac<span class="sc">$</span><span class="fu">Item</span>(</span>
+<span id="cb26-29"><a href="#cb26-29" aria-hidden="true" tabindex="-1"></a>  <span class="at">id =</span> <span class="st">&quot;observation-001&quot;</span>,</span>
+<span id="cb26-30"><a href="#cb26-30" aria-hidden="true" tabindex="-1"></a>  <span class="at">geometry =</span> <span class="fu">dict</span>(<span class="at">type =</span> <span class="st">&quot;Point&quot;</span>, <span class="at">coordinates =</span> <span class="fu">list</span>(<span class="sc">-</span><span class="fl">105.0</span>, <span class="fl">40.0</span>)),</span>
+<span id="cb26-31"><a href="#cb26-31" aria-hidden="true" tabindex="-1"></a>  <span class="at">bbox =</span> <span class="fu">list</span>(<span class="sc">-</span><span class="fl">105.0</span>, <span class="fl">40.0</span>, <span class="sc">-</span><span class="fl">105.0</span>, <span class="fl">40.0</span>),</span>
+<span id="cb26-32"><a href="#cb26-32" aria-hidden="true" tabindex="-1"></a>  <span class="at">datetime =</span> dt<span class="sc">$</span>datetime<span class="sc">$</span><span class="fu">fromisoformat</span>(<span class="st">&quot;2023-06-15T10:30:00+00:00&quot;</span>),</span>
+<span id="cb26-33"><a href="#cb26-33" aria-hidden="true" tabindex="-1"></a>  <span class="at">stac_extensions =</span> <span class="fu">list</span>(<span class="st">&quot;https://stac-extensions.github.io/eo/v1.1.0/schema.json&quot;</span>),</span>
+<span id="cb26-34"><a href="#cb26-34" aria-hidden="true" tabindex="-1"></a>  <span class="at">properties =</span> <span class="fu">dict</span>(<span class="st">`</span><span class="at">eo:cloud_cover</span><span class="st">`</span> <span class="ot">=</span> <span class="fl">5.2</span>),</span>
+<span id="cb26-35"><a href="#cb26-35" aria-hidden="true" tabindex="-1"></a>  <span class="at">assets =</span> <span class="fu">dict</span>(<span class="at">visual =</span> asset_py)</span>
+<span id="cb26-36"><a href="#cb26-36" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb26-37"><a href="#cb26-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-38"><a href="#cb26-38" aria-hidden="true" tabindex="-1"></a><span class="fu">compare</span>(item_r, item_py)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>stacbuildr:
 {

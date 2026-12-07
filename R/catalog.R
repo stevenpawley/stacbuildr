@@ -605,6 +605,18 @@ add_child <- function(catalog, child, href = NULL, title = NULL) {
   }
   stored_children[[child$id]] <- child
   attr(catalog, "stac_children") <- stored_children
+
+  # Remember the href this call created. write_stac() regenerates child links
+  # from the output layout, so it needs to know which existing link belongs to
+  # this child; recording the href is exact where matching href text against a
+  # child id is not (a custom href can point anywhere).
+  child_hrefs <- attr(catalog, "stac_child_hrefs") %||%
+    stats::setNames(character(), character())
+  attr(catalog, "stac_child_hrefs") <- c(
+    child_hrefs,
+    stats::setNames(href, child$id)
+  )
+
   return(catalog)
 }
 
