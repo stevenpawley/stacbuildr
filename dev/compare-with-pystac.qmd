@@ -1,0 +1,546 @@
+---
+title: "Comparing stacbuildr with PySTAC"
+format:
+  html:
+    # Single self-contained file: styles and any output are inlined
+    embed-resources: true
+execute:
+  warning: false
+  message: false
+---
+
+## About this document
+
+Each section builds one small STAC object with `stacbuildr` and again with the
+Python [PySTAC](https://pystac.readthedocs.io/) library, prints both JSON
+representations, and lists the fields whose values differ.
+
+Run it from the package root:
+
+```bash
+quarto render dev/compare-with-pystac.qmd
+```
+
+or open the file and click Render. Requirements: the package dependencies
+(`pkgload` loads the source checkout), and a conda environment named `pystac`
+with `pystac` installed.
+
+Two conventions to keep in mind when reading the difference tables:
+
+- A blank cell means that library omitted the field entirely.
+- `links` arrays are sorted by `rel` before comparison, so link *ordering* is
+  never reported as a difference.
+
+One PySTAC behaviour shows up in several sections: a Catalog or Item only
+resolves the `href` of its links when the catalog is saved or
+`normalize_hrefs()` is called, so before that point child and item links
+serialise with `"href": null`. PySTAC also always emits `root` and `self` links
+for a catalog, which stacbuildr only adds when you call `add_self_link()` and
+`add_root_link()`.
+
+## Setup
+
+```{r}
+#| label: setup
+# Quarto may run chunks from the package root or from dev/, depending on how
+# the document is rendered
+if (!file.exists("DESCRIPTION")) setwd("..")
+
+pkgload::load_all(".", quiet = TRUE)
+library(jsonlite)
+library(reticulate)
+
+use_condaenv("pystac", required = TRUE)
+pystac <- import("pystac")
+dt <- import("datetime")
+
+# Serialise a PySTAC object to JSON inside Python, so no values are converted
+# back and forth through R
+py_run_string("
+import json
+
+def to_json(obj):
+    return json.dumps(obj.to_dict(), indent=2)
+")
+```
+
+```{r}
+#| label: helpers
+# JSON from stacbuildr, using the package's own serialisation policy
+r_json <- function(x) {
+  if (inherits(x, "stac_object")) x <- as.list(x)
+  toJSON(x, auto_unbox = TRUE, pretty = TRUE, null = "null", digits = I(15))
+}
+
+# JSON from PySTAC
+py_json <- function(x) py$to_json(x)
+
+# Sort each "links" array by rel so ordering differences are not reported
+sort_links <- function(x) {
+  if (length(x) && !is.null(names(x))) {
+    x <- lapply(x, sort_links)
+    if (length(x[["links"]])) {
+      rel <- vapply(x[["links"]], function(l) l[["rel"]] %||% "", character(1))
+      x[["links"]] <- x[["links"]][order(rel)]
+    }
+  }
+  x
+}
+
+# Flatten parsed JSON to a named character vector: "a.b.1.c" -> value
+flatten <- function(x, path = "") {
+  if (!is.list(x)) {
+    return(stats::setNames(
+      as.character(toJSON(x, auto_unbox = TRUE, null = "null")), path
+    ))
+  }
+  if (length(x) == 0) {
+    # An empty object serialises as {} and an empty array as []
+    return(stats::setNames(if (is.null(names(x))) "[]" else "{}", path))
+  }
+  idx <- if (is.null(names(x))) seq_along(x) else names(x)
+  unlist(lapply(idx, function(i) flatten(x[[i]], paste(path, i, sep = "."))),
+         recursive = FALSE)
+}
+
+json_diff <- function(r, py) {
+  r <- flatten(sort_links(fromJSON(r, simplifyVector = FALSE)))
+  py <- flatten(sort_links(fromJSON(py, simplifyVector = FALSE)))
+  paths <- union(names(r), names(py))
+  out <- data.frame(
+    path = paths,
+    stacbuildr = unname(r[paths]),
+    pystac = unname(py[paths]),
+    row.names = NULL
+  )
+  out[is.na(out$stacbuildr), "stacbuildr"] <- ""
+  out[is.na(out$pystac), "pystac"] <- ""
+  out[out$stacbuildr != out$pystac, , drop = FALSE]
+}
+
+# Print both JSON representations, then the fields that differ
+compare <- function(r_obj, py_obj) {
+  rj <- as.character(r_json(r_obj))
+  pj <- py_json(py_obj)
+
+  cat("stacbuildr:\n")
+  cat(rj, "\n\n")
+  cat("PySTAC:\n")
+  cat(pj, "\n\n")
+
+  diffs <- json_diff(rj, pj)
+  if (nrow(diffs) == 0) {
+    cat("Identical.\n")
+  } else {
+    cat("Fields that differ:\n")
+    print(diffs, right = FALSE, row.names = FALSE)
+  }
+}
+```
+
+## stac_catalog()
+
+```{r}
+catalog_r <- stac_catalog(
+  id = "my-catalog",
+  description = "A catalog of satellite imagery"
+)
+
+catalog_py <- pystac$Catalog(
+  id = "my-catalog",
+  description = "A catalog of satellite imagery",
+  catalog_type = pystac$CatalogType$SELF_CONTAINED
+)
+
+compare(catalog_r, catalog_py)
+```
+
+## stac_item()
+
+A point Item with properties.
+
+```{r}
+item_r <- stac_item(
+  id = "observation-001",
+  geometry = list(type = "Point", coordinates = c(-105.0, 40.0)),
+  bbox = c(-105.0, 40.0, -105.0, 40.0),
+  datetime = "2023-06-15T10:30:00Z",
+  properties = list(title = "First observation")
+)
+
+item_py <- pystac$Item(
+  id = "observation-001",
+  geometry = dict(type = "Point", coordinates = list(-105.0, 40.0)),
+  bbox = list(-105.0, 40.0, -105.0, 40.0),
+  datetime = dt$datetime$fromisoformat("2023-06-15T10:30:00+00:00"),
+  properties = dict(title = "First observation")
+)
+
+compare(item_r, item_py)
+```
+
+## stac_item() with a datetime range
+
+`start_datetime` / `end_datetime` instead of a single `datetime`, plus a
+`collection` reference and an extension.
+
+```{r}
+item_r <- stac_item(
+  id = "composite-2023-q2",
+  geometry = list(type = "Point", coordinates = c(-105.0, 40.0)),
+  bbox = c(-105.0, 40.0, -105.0, 40.0),
+  datetime = NULL,
+  start_datetime = "2023-04-01T00:00:00Z",
+  end_datetime = "2023-06-30T23:59:59Z",
+  collection = "sentinel-2-l2a",
+  stac_extensions = c("https://stac-extensions.github.io/eo/v2.0.0/schema.json"),
+  properties = list(title = "Q2 2023 composite")
+)
+
+item_py <- pystac$Item(
+  id = "composite-2023-q2",
+  geometry = dict(type = "Point", coordinates = list(-105.0, 40.0)),
+  bbox = list(-105.0, 40.0, -105.0, 40.0),
+  datetime = NULL,
+  start_datetime = dt$datetime$fromisoformat("2023-04-01T00:00:00+00:00"),
+  end_datetime = dt$datetime$fromisoformat("2023-06-30T23:59:59+00:00"),
+  collection = "sentinel-2-l2a",
+  stac_extensions = list("https://stac-extensions.github.io/eo/v2.0.0/schema.json"),
+  properties = dict(title = "Q2 2023 composite")
+)
+
+compare(item_r, item_py)
+```
+
+## stac_asset() and add_asset()
+
+```{r}
+asset_r <- stac_asset(
+  href = "https://example.com/LC08_B4.tif",
+  title = "Band 4 - Red",
+  description = "Red band reflectance",
+  type = "image/tiff; application=geotiff",
+  roles = c("data", "reflectance")
+)
+
+item_r <- add_asset(stac_item(
+  id = "observation-001",
+  geometry = list(type = "Point", coordinates = c(-105.0, 40.0)),
+  bbox = c(-105.0, 40.0, -105.0, 40.0),
+  datetime = "2023-06-15T10:30:00Z"
+), key = "B4", asset = asset_r)
+
+asset_py <- pystac$Asset(
+  href = "https://example.com/LC08_B4.tif",
+  title = "Band 4 - Red",
+  description = "Red band reflectance",
+  media_type = "image/tiff; application=geotiff",
+  roles = list("data", "reflectance")
+)
+
+item_py <- pystac$Item(
+  id = "observation-001",
+  geometry = dict(type = "Point", coordinates = list(-105.0, 40.0)),
+  bbox = list(-105.0, 40.0, -105.0, 40.0),
+  datetime = dt$datetime$fromisoformat("2023-06-15T10:30:00+00:00"),
+  properties = dict(),
+  assets = dict(B4 = asset_py)
+)
+
+compare(item_r, item_py)
+```
+
+## stac_link(), add_link(), add_self_link(), add_root_link()
+
+`stacbuildr`'s link uses `href`/`type`, PySTAC's uses `target`/`media_type`.
+PySTAC's `Link` has no `method` or `body` field, so those are left out here.
+
+```{r}
+link_r <- stac_link(
+  rel = "related",
+  href = "https://example.com/metadata.html",
+  type = "text/html",
+  title = "Additional metadata"
+)
+
+catalog_r <- stac_catalog(id = "my-catalog", description = "Example catalog")
+catalog_r <- add_self_link(catalog_r, "https://example.com/catalog.json")
+catalog_r <- add_root_link(catalog_r, "https://example.com/catalog.json")
+catalog_r <- add_link(
+  catalog_r,
+  rel = "related",
+  href = "https://example.com/metadata.html",
+  type = "text/html",
+  title = "Additional metadata"
+)
+
+# set_self_href() is PySTAC's equivalent of add_self_link(); the root link is
+# then derived from it
+link_py <- pystac$Link(
+  rel = "related",
+  target = "https://example.com/metadata.html",
+  media_type = "text/html",
+  title = "Additional metadata"
+)
+catalog_py <- pystac$Catalog(
+  id = "my-catalog",
+  description = "Example catalog",
+  catalog_type = pystac$CatalogType$SELF_CONTAINED
+)
+catalog_py$set_self_href("https://example.com/catalog.json")
+catalog_py$add_link(link_py)
+
+compare(link_r, link_py)
+compare(catalog_r, catalog_py)
+```
+
+## add_child()
+
+A catalog containing a child catalog.
+
+```{r}
+child_r <- stac_catalog(id = "landsat", description = "Landsat imagery")
+parent_r <- stac_catalog(id = "parent", description = "Parent catalog")
+parent_r <- add_child(parent_r, child_r)
+
+child_py <- pystac$Catalog(
+  id = "landsat",
+  description = "Landsat imagery",
+  catalog_type = pystac$CatalogType$SELF_CONTAINED
+)
+parent_py <- pystac$Catalog(
+  id = "parent",
+  description = "Parent catalog",
+  catalog_type = pystac$CatalogType$SELF_CONTAINED
+)
+invisible(parent_py$add_child(child_py))
+
+compare(parent_r, parent_py)
+```
+
+## add_item()
+
+A catalog containing an Item. PySTAC attaches `parent`/`root` back-links to the
+Item; stacbuildr does the same when `add_parent_links = TRUE`. Neither library
+fills in the link `href`s until the catalog is written, so the PySTAC hrefs
+below are `null`.
+
+```{r}
+item_r <- stac_item(
+  id = "observation-001",
+  geometry = list(type = "Point", coordinates = c(-105.0, 40.0)),
+  bbox = c(-105.0, 40.0, -105.0, 40.0),
+  datetime = "2023-06-15T10:30:00Z"
+)
+catalog_r <- stac_catalog(id = "my-catalog", description = "Example catalog")
+catalog_r <- add_item(catalog_r, item_r, add_parent_links = TRUE)
+
+item_py <- pystac$Item(
+  id = "observation-001",
+  geometry = dict(type = "Point", coordinates = list(-105.0, 40.0)),
+  bbox = list(-105.0, 40.0, -105.0, 40.0),
+  datetime = dt$datetime$fromisoformat("2023-06-15T10:30:00+00:00"),
+  properties = dict()
+)
+catalog_py <- pystac$Catalog(
+  id = "my-catalog",
+  description = "Example catalog",
+  catalog_type = pystac$CatalogType$SELF_CONTAINED
+)
+invisible(catalog_py$add_item(item_py))
+
+compare(catalog_r, catalog_py)
+
+# The Item as stacbuildr stores it inside the catalog, i.e. with its
+# parent/root links
+compare(get_items(catalog_r)[[1]], item_py)
+```
+
+## stac_collection()
+
+Extent, providers and summaries.
+
+```{r}
+extent_r <- stac_extent(
+  spatial_bbox = list(c(-180, -90, 180, 90)),
+  temporal_interval = list(list("2020-01-01T00:00:00Z", NULL))
+)
+
+collection_r <- stac_collection(
+  id = "sentinel-2-l2a",
+  title = "Sentinel-2 Level-2A",
+  description = "Sentinel-2 Level-2A BOA reflectance products.",
+  license = "CC-BY-4.0",
+  extent = extent_r,
+  keywords = c("sentinel", "esa", "msi"),
+  providers = list(stac_provider(
+    name = "ESA",
+    description = "European Space Agency",
+    roles = c("producer", "licensor"),
+    url = "https://earth.esa.int/web/guest/home"
+  )),
+  summaries = stac_summaries(
+    platform = c("sentinel-2a", "sentinel-2b"),
+    gsd = list(minimum = 10, maximum = 60)
+  )
+)
+
+extent_py <- pystac$Extent(
+  pystac$SpatialExtent(list(list(-180, -90, 180, 90))),
+  pystac$TemporalExtent(list(list(
+    dt$datetime$fromisoformat("2020-01-01T00:00:00+00:00"),
+    NULL
+  )))
+)
+
+collection_py <- pystac$Collection(
+  id = "sentinel-2-l2a",
+  title = "Sentinel-2 Level-2A",
+  description = "Sentinel-2 Level-2A BOA reflectance products.",
+  license = "CC-BY-4.0",
+  extent = extent_py,
+  keywords = list("sentinel", "esa", "msi"),
+  providers = list(pystac$Provider(
+    name = "ESA",
+    description = "European Space Agency",
+    roles = list("producer", "licensor"),
+    url = "https://earth.esa.int/web/guest/home"
+  )),
+  summaries = pystac$Summaries(dict(
+    platform = list("sentinel-2a", "sentinel-2b"),
+    gsd = dict(minimum = 10, maximum = 60)
+  ))
+)
+
+compare(extent_r, extent_py)
+compare(collection_r, collection_py)
+```
+
+## add_eo_extension()
+
+Cloud cover on the Item, and band descriptions on an asset. EO v1.1 requires an
+asset to carry `eo:bands` before the Item may describe bands, so the asset is
+given the bands first. `add_eo_extension()` declares the EO schema URI itself,
+so no `stac_extensions` argument is needed on the R side.
+
+```{r}
+item_r <- stac_item(
+  id = "observation-001",
+  geometry = list(type = "Point", coordinates = c(-105.0, 40.0)),
+  bbox = c(-105.0, 40.0, -105.0, 40.0),
+  datetime = "2023-06-15T10:30:00Z"
+)
+item_r <- add_asset(
+  item_r,
+  key = "visual",
+  href = "https://example.com/visual.tif",
+  type = "image/tiff; application=geotiff",
+  roles = c("data")
+)
+item_r <- add_eo_extension(
+  item_r,
+  bands = list(eo_band(name = "B4", common_name = "red")),
+  asset_key = "visual"
+)
+item_r <- add_eo_extension(item_r, cloud_cover = 5.2)
+
+asset_py <- pystac$Asset(
+  href = "https://example.com/visual.tif",
+  media_type = "image/tiff; application=geotiff",
+  roles = list("data"),
+  extra_fields = dict(
+    `eo:bands` = list(dict(name = "B4", common_name = "red"))
+  )
+)
+
+item_py <- pystac$Item(
+  id = "observation-001",
+  geometry = dict(type = "Point", coordinates = list(-105.0, 40.0)),
+  bbox = list(-105.0, 40.0, -105.0, 40.0),
+  datetime = dt$datetime$fromisoformat("2023-06-15T10:30:00+00:00"),
+  stac_extensions = list("https://stac-extensions.github.io/eo/v1.1.0/schema.json"),
+  properties = dict(`eo:cloud_cover` = 5.2),
+  assets = dict(visual = asset_py)
+)
+
+compare(item_r, item_py)
+```
+
+## extent_from_items()
+
+Deriving a collection extent from a list of Items, including one non-spatial
+Item with no geometry or bbox.
+
+```{r}
+items_r <- list(
+  stac_item(
+    id = "i1",
+    geometry = list(type = "Point", coordinates = c(-105.0, 40.0)),
+    bbox = c(-105.0, 40.0, -105.0, 40.0),
+    datetime = "2023-06-01T00:00:00Z"
+  ),
+  stac_item(
+    id = "i2",
+    geometry = list(type = "Point", coordinates = c(-100.0, 45.0)),
+    bbox = c(-100.0, 45.0, -100.0, 45.0),
+    datetime = "2023-07-01T00:00:00Z"
+  ),
+  stac_item(
+    id = "i3",
+    geometry = NULL,
+    bbox = NULL,
+    datetime = "2023-08-01T00:00:00Z"
+  )
+)
+
+extent_r <- extent_from_items(items_r)
+
+# PySTAC has no equivalent of extent_from_items(), so the aggregation is
+# written out here: union of the Item bboxes, and the earliest/latest datetimes
+py_run_string("
+import pystac
+
+
+def extent_from_items_py(items):
+    boxes = [item.bbox for item in items if item.bbox]
+    # bbox is [west, south, east, north]
+    bbox = (
+        [min(b[i] for b in boxes) for i in (0, 1)]
+        + [max(b[i] for b in boxes) for i in (2, 3)]
+    )
+    times = [item.datetime for item in items if item.datetime]
+    interval = [[min(times), max(times)]]
+    return pystac.Extent(
+        pystac.SpatialExtent([bbox]),
+        pystac.TemporalExtent(interval)
+    )
+")
+
+items_py <- list(
+  pystac$Item(
+    id = "i1",
+    geometry = dict(type = "Point", coordinates = list(-105.0, 40.0)),
+    bbox = list(-105.0, 40.0, -105.0, 40.0),
+    datetime = dt$datetime$fromisoformat("2023-06-01T00:00:00+00:00"),
+    properties = dict()
+  ),
+  pystac$Item(
+    id = "i2",
+    geometry = dict(type = "Point", coordinates = list(-100.0, 45.0)),
+    bbox = list(-100.0, 45.0, -100.0, 45.0),
+    datetime = dt$datetime$fromisoformat("2023-07-01T00:00:00+00:00"),
+    properties = dict()
+  ),
+  pystac$Item(
+    id = "i3",
+    geometry = NULL,
+    bbox = NULL,
+    datetime = dt$datetime$fromisoformat("2023-08-01T00:00:00+00:00"),
+    properties = dict()
+  )
+)
+
+extent_py <- py$extent_from_items_py(items_py)
+
+compare(extent_r, extent_py)
+```
