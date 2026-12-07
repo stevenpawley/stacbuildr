@@ -215,6 +215,7 @@ with `add_parent_links = TRUE` to properly establish this relationship.
 
 STAC Item Specification:
 <https://github.com/radiantearth/stac-spec/blob/v1.1.0/item-spec/item-spec.md>
+\# nolint
 
 ## See also
 
@@ -326,7 +327,11 @@ item <- stac_item(
 )
 
 # Convert to JSON
-item_json <- jsonlite::toJSON(as.list(item), auto_unbox = TRUE, pretty = TRUE)
+item_json <- jsonlite::toJSON(
+  as.list(item),
+  auto_unbox = TRUE,
+  pretty = TRUE
+)
 cat(item_json)
 #> {
 #>   "type": "Feature",

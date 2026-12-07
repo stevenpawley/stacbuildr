@@ -41,6 +41,16 @@ JSON schemas:
   published 1.1 schema, whose condition differs from the wording in the
   STAC asset documentation.
 
+- Item `properties$eo:bands` is allowed only if an Item asset has the
+  exact `eo:bands` key, mirroring the EO v1.1.0 if/then. Like the core
+  rule, this tests key presence rather than validity, so it is looser
+  than
+  [`add_eo_extension()`](https://stevenpawley.github.io/stacbuildr/reference/add_eo_extension.md),
+  which also requires the asset's bands to validate. EO band objects
+  themselves are not shape-checked here; use
+  [`validate_stac_schema()`](https://stevenpawley.github.io/stacbuildr/reference/validate_stac_schema.md)
+  for that.
+
 For authoritative validation against the exact JSON Schemas that define
 the specification, use
 [`validate_stac_schema()`](https://stevenpawley.github.io/stacbuildr/reference/validate_stac_schema.md)

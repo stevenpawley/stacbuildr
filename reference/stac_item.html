@@ -84,20 +84,19 @@ recommended to use the data provider's existing identification scheme.</p></dd>
 
 
 <dt id="arg-geometry">geometry<a class="anchor" aria-label="anchor" href="#arg-geometry"></a></dt>
-<dd><p>(stac_geometry or list, required) Defines the full footprint of the asset
-represented by this Item, formatted according to RFC 7946, section 3.1 (for
-geometry) or section 3.2 (if no geometry). Must be a valid GeoJSON
-geometry object (e.g., Point, Polygon, MultiPolygon) or <code>NULL</code> for non-spatial
-items. Coordinates should be in WGS 84 (EPSG:4326) as (longitude, latitude)
-or (longitude, latitude, elevation).</p></dd>
+<dd><p>(stac_geometry or list, required) Defines the full
+footprint of the asset represented by this Item, formatted according to
+RFC 7946, section 3.1 (for geometry) or section 3.2 (if no geometry). Must
+be a valid GeoJSON geometry object (e.g., Point, Polygon, MultiPolygon) or
+<code>NULL</code> for non-spatial items. Coordinates should be in WGS 84 (EPSG:4326)
+as (longitude, latitude) or (longitude, latitude, elevation).</p></dd>
 
 
 <dt id="arg-bbox">bbox<a class="anchor" aria-label="anchor" href="#arg-bbox"></a></dt>
 <dd><p>(numeric vector, required if geometry is not NULL) Bounding Box
-of the asset represented by this Item, formatted according to RFC 7946, section 5.
-Must be a numeric vector of either 4 values <code>c(west, south, east, north)</code>
-for 2D or 6 values <code>c(west, south, min_elev, east, north, max_elev)</code> for 3D.
-Required when geometry is not NULL, prohibited when geometry is NULL.</p></dd>
+of the asset represented by this Item, formatted according to RFC 7946,
+section 5. Must be a numeric vector of either 4 values <code>c(west, south, east, north)</code> for 2D or 6 values <code>c(west, south, min_elev, east, north, max_elev)</code> for 3D. Required when geometry is not NULL, prohibited when
+geometry is NULL.</p></dd>
 
 
 <dt id="arg-datetime">datetime<a class="anchor" aria-label="anchor" href="#arg-datetime"></a></dt>
@@ -134,8 +133,8 @@ Default is an empty list.</p></dd>
 
 
 <dt id="arg-stac-version">stac_version<a class="anchor" aria-label="anchor" href="#arg-stac-version"></a></dt>
-<dd><p>(character, optional) The STAC version the Item implements.
-Defaults to <code>"1.1.0"</code>.</p></dd>
+<dd><p>(character, optional) The STAC version the Item
+implements. Defaults to <code>"1.1.0"</code>.</p></dd>
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
@@ -154,7 +153,8 @@ full URI to the extension's JSON schema. Default is <code>NULL</code>.</p></dd>
 <dd><p>(character, optional) The ID of the STAC Collection this
 Item references to with the collection relation type in the links array.
 This field is required when a <code>collection</code> link is present. Usually set
-automatically by <code><a href="add_item.html">add_item()</a></code> when adding to a Collection. Default is <code>NULL</code>.</p></dd>
+automatically by <code><a href="add_item.html">add_item()</a></code> when adding to a Collection. Default is
+<code>NULL</code>.</p></dd>
 
 
 <dt id="arg-start-datetime">start_datetime<a class="anchor" aria-label="anchor" href="#arg-start-datetime"></a></dt>
@@ -193,7 +193,8 @@ serialization with <code><a href="https://rspatial.github.io/terra/reference/as.
 <li><p><code>id</code>: Unique identifier within the collection</p></li>
 <li><p><code>geometry</code>: GeoJSON geometry or NULL</p></li>
 <li><p><code>bbox</code>: Bounding box (required if geometry is not NULL)</p></li>
-<li><p><code>properties</code>: Metadata object (must contain <code>datetime</code> or <code>start_datetime</code>/<code>end_datetime</code>)</p></li>
+<li><p><code>properties</code>: Metadata object (must contain <code>datetime</code> or
+<code>start_datetime</code>/<code>end_datetime</code>)</p></li>
 <li><p><code>links</code>: Array of link objects (can be empty)</p></li>
 <li><p><code>assets</code>: Dictionary of assets (can be empty)</p></li>
 </ul></div>
@@ -225,7 +226,8 @@ representing a time range rather than a single point in time.</p>
 <div class="section">
 <h3 id="geometry-and-bbox">Geometry and Bbox<a class="anchor" aria-label="anchor" href="#geometry-and-bbox"></a></h3>
 
-<ul><li><p>Geometry can be any GeoJSON geometry type (Point, LineString, Polygon, etc.)</p></li>
+<ul><li><p>Geometry can be any GeoJSON geometry type (Point, LineString, Polygon,
+etc.)</p></li>
 <li><p>Coordinates must be in WGS 84 (longitude, latitude order)</p></li>
 <li><p>Bbox enables quick spatial indexing and searching</p></li>
 <li><p>Both geometry and bbox can be NULL for non-spatial items (rare)</p></li>
@@ -245,7 +247,7 @@ Items to link back to the Collection. Use <code><a href="add_item.html">add_item
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>STAC Item Specification:
-<a href="https://github.com/radiantearth/stac-spec/blob/v1.1.0/item-spec/item-spec.md" class="external-link">https://github.com/radiantearth/stac-spec/blob/v1.1.0/item-spec/item-spec.md</a></p>
+<a href="https://github.com/radiantearth/stac-spec/blob/v1.1.0/item-spec/item-spec.md" class="external-link">https://github.com/radiantearth/stac-spec/blob/v1.1.0/item-spec/item-spec.md</a> # nolint</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -352,7 +354,11 @@ Items to link back to the Collection. Use <code><a href="add_item.html">add_item
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Convert to JSON</span></span></span>
-<span class="r-in"><span><span class="va">item_json</span> <span class="op">&lt;-</span> <span class="fu">jsonlite</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/jsonlite/man/fromJSON.html" class="external-link">toJSON</a></span><span class="op">(</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/as.list.html" class="external-link">as.list</a></span><span class="op">(</span><span class="va">item</span><span class="op">)</span>, auto_unbox <span class="op">=</span> <span class="cn">TRUE</span>, pretty <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">item_json</span> <span class="op">&lt;-</span> <span class="fu">jsonlite</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/jsonlite/man/fromJSON.html" class="external-link">toJSON</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rspatial.github.io/terra/reference/as.list.html" class="external-link">as.list</a></span><span class="op">(</span><span class="va">item</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  auto_unbox <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
+<span class="r-in"><span>  pretty <span class="op">=</span> <span class="cn">TRUE</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="va">item_json</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> {</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "type": "Feature",</span>

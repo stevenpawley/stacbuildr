@@ -64,18 +64,19 @@ directory tree of STAC JSON files.</p>
 
 
 <dl><dt id="arg-catalog">catalog<a class="anchor" aria-label="anchor" href="#arg-catalog"></a></dt>
-<dd><p>A STAC Catalog or Collection object created with <code><a href="stac_catalog.html">stac_catalog()</a></code>
-or <code><a href="stac_collection.html">stac_collection()</a></code>.</p></dd>
+<dd><p>A STAC Catalog or Collection object created with
+<code><a href="stac_catalog.html">stac_catalog()</a></code> or <code><a href="stac_collection.html">stac_collection()</a></code>.</p></dd>
 
 
 <dt id="arg-path">path<a class="anchor" aria-label="anchor" href="#arg-path"></a></dt>
-<dd><p>(character, required) Root directory path where the catalog should
-be written. Will be created if it doesn't exist.</p></dd>
+<dd><p>(character, required) Root directory path where the catalog
+should be written. Will be created if it doesn't exist.</p></dd>
 
 
 <dt id="arg-catalog-type">catalog_type<a class="anchor" aria-label="anchor" href="#arg-catalog-type"></a></dt>
-<dd><p>(character, optional) Link layout:</p><ul><li><p><code>"self-contained"</code> uses relative links without <code>self</code> links. This makes the
-catalog portable because <code>self</code> has to refer to an absolute file path;</p></li>
+<dd><p>(character, optional) Link layout:</p><ul><li><p><code>"self-contained"</code> uses relative links without <code>self</code> links. This makes
+the catalog portable because <code>self</code> has to refer to an absolute file
+path;</p></li>
 <li><p><code>"relative"</code>  adds an absolute <code>self</code> link to the root. Identical to
 <code>"self-contained"</code> except the root catalog gets one absolute <code>self</code> link
 built from the <code>base_url</code>;</p></li>
@@ -117,18 +118,18 @@ the objects themselves. Complete objects attached by <code><a href="add_child.ht
 <code><a href="add_item.html">add_item()</a></code> are retained internally and written recursively. Structural
 links are regenerated for <code>catalog_type</code> and the output layout, so custom
 child or Item hrefs already in the catalog are not preserved.</p>
-<p><code>write_stac()</code> writes JSON only; it does not copy or move asset files. Relative
-asset hrefs are interpreted relative to the new Item location and may no
-longer point to the original assets when a loaded tree is rewritten. Adjust
-the hrefs or arrange the asset files for the new layout before writing. See
-<code><a href="../articles/stac-catalog.html">vignette("stac-catalog")</a></code> for the complete writing model, directory layout,
-asset handling, and catalog-type comparison.</p>
+<p><code>write_stac()</code> writes JSON only; it does not copy or move asset files.
+Relative asset hrefs are interpreted relative to the new Item location and
+may no longer point to the original assets when a loaded tree is rewritten.
+Adjust the hrefs or arrange the asset files for the new layout before
+writing. See <code><a href="../articles/stac-catalog.html">vignette("stac-catalog")</a></code> for the complete writing model,
+directory layout, asset handling, and catalog-type comparison.</p>
 </div>
 
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>STAC best practices, <a href="https://github.com/radiantearth/stac-spec/blob/v1.1.0/best-practices.md#use-of-links" class="external-link">Use of links</a>,
+    <p>STAC best practices, <a href="https://github.com/radiantearth/stac-spec/blob/v1.1.0/best-practices.md#use-of-links" class="external-link">Use of links</a>, # nolint
 which defines the self-contained, relative published and absolute published
 layouts. See <a href="https://stacspec.org/" class="external-link">https://stacspec.org/</a> for the specification as a whole.</p>
     </div>
