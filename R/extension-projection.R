@@ -17,7 +17,7 @@
 #' * **`proj:transform`**: The affine transform from pixel to CRS coordinates.
 #' * **`proj:centroid`**: Centroid as WGS84 latitude and longitude.
 #'
-#' [item_from_terra()] and [item_from_lidr()] call this function for you.
+#' [item_from_terra()] calls this function for you.
 #' Use it directly when building an Item by hand, or when attaching projection
 #' metadata to an Item created with [item_from_sf()].
 #'
@@ -70,8 +70,8 @@
 #'
 #' @return The modified STAC Item with projection metadata attached.
 #'
-#' @seealso [item_from_terra()] and [item_from_lidr()], which add these fields
-#'   automatically from a raster or point cloud.
+#' @seealso [item_from_terra()], which adds these fields automatically from
+#'   a raster.
 #'
 #' @examples
 #' item <- stac_item(

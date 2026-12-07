@@ -31,8 +31,6 @@ objects backed by named lists. Use \code{$} to read or modify declared fields:\t
    \code{\link[=eo_band]{eo_band()}} \tab \code{eo_band} \tab \code{band$common_name} \cr
    \code{\link[=scientific_publication]{scientific_publication()}} \tab \code{scientific_publication} \tab \code{publication$doi} \cr
    \code{\link[=table_column]{table_column()}} \tab \code{table_column} \tab \code{column$name} \cr
-   \code{\link[=pc_schema]{pc_schema()}} \tab \code{pc_schema} \tab \code{schema$size} \cr
-   \code{\link[=pc_statistic]{pc_statistic()}} \tab \code{pc_statistic} \tab \code{statistic$minimum} \cr
    \code{\link[=cube_dimension]{cube_dimension()}} \tab \code{cube_dimension} \tab \code{dimension$axis} \cr
    \code{\link[=cube_variable]{cube_variable()}} \tab \code{cube_variable} \tab \code{variable$dimensions} \cr
    \code{\link[=classification_class]{classification_class()}} \tab \code{classification_class} \tab \code{class$value} \cr

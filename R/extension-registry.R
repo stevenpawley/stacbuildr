@@ -11,12 +11,10 @@ stac_extension_registry <- list(
   classification = list(version = "v2.0.0"),
   datacube = list(version = "v2.3.0"),
   eo = list(version = "v1.1.0"),
-  pointcloud = list(version = "v2.0.0"),
   projection = list(version = "v2.1.0"),
   raster = list(version = "v1.1.0"),
   scientific = list(version = "v1.0.0"),
-  table = list(version = "v1.3.0"),
-  vector = list(version = "v0.1.0")
+  table = list(version = "v1.3.0")
 )
 
 
@@ -38,7 +36,7 @@ stac_extension_entry <- function(name) {
 
 # Schema URI for a bundled extension. Precedence: an explicit `version`
 # argument, then the `stacbuildr.extension_versions` option (a named
-# character vector, e.g. c(vector = "v0.2.0")), then the registry default.
+# character vector, e.g. c(table = "v1.4.0")), then the registry default.
 #
 # @keywords internal
 extension_schema_uri <- function(name, version = NULL) {

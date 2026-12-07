@@ -79,7 +79,7 @@ window without opening the file:
 \item \strong{\code{proj:centroid}}: Centroid as WGS84 latitude and longitude.
 }
 
-\code{\link[=item_from_terra]{item_from_terra()}} and \code{\link[=item_from_lidr]{item_from_lidr()}} call this function for you.
+\code{\link[=item_from_terra]{item_from_terra()}} calls this function for you.
 Use it directly when building an Item by hand, or when attaching projection
 metadata to an Item created with \code{\link[=item_from_sf]{item_from_sf()}}.
 }
@@ -140,6 +140,6 @@ item <- add_projection_extension(
 
 }
 \seealso{
-\code{\link[=item_from_terra]{item_from_terra()}} and \code{\link[=item_from_lidr]{item_from_lidr()}}, which add these fields
-automatically from a raster or point cloud.
+\code{\link[=item_from_terra]{item_from_terra()}}, which adds these fields automatically from
+a raster.
 }

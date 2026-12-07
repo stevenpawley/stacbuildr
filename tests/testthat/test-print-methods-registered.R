@@ -57,9 +57,7 @@ test_that("extension constructors return plain lists, not S3 objects", {
       extent = list(0, 1)
     ),
     cube_variable = cube_variable(dimensions = c("x", "y"), type = "data"),
-    table_column = table_column(name = "geom", type = "geometry"),
-    pc_schema = pc_schema("X", size = 8, type = "floating"),
-    pc_statistic = pc_statistic("X", minimum = 0, maximum = 1)
+    table_column = table_column(name = "geom", type = "geometry")
   )
 
   for (cls in names(cases)) {

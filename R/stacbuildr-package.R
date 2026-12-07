@@ -30,8 +30,6 @@
 #' | [eo_band()] | `eo_band` | `band$common_name` |
 #' | [scientific_publication()] | `scientific_publication` | `publication$doi` |
 #' | [table_column()] | `table_column` | `column$name` |
-#' | [pc_schema()] | `pc_schema` | `schema$size` |
-#' | [pc_statistic()] | `pc_statistic` | `statistic$minimum` |
 #' | [cube_dimension()] | `cube_dimension` | `dimension$axis` |
 #' | [cube_variable()] | `cube_variable` | `variable$dimensions` |
 #' | [classification_class()] | `classification_class` | `class$value` |

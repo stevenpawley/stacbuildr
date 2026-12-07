@@ -8,11 +8,10 @@ Description: Builds geospatial metadata catalogs that conform to the
     standard for describing geospatial assets so that they can be indexed,
     searched and shared <https://stacspec.org/>. Catalogs, Collections and
     Items are represented as validated 'S3' classes and serialised to 'STAC' JSON, with
-    support for the electro-optical, raster, projection, classification, point
-    cloud, datacube, table, vector and scientific citation extensions.
-    Items can be created directly from 'terra' rasters, 'sf' vector data and
-    'lidR' point clouds, and catalogs can be validated against the published
-    'STAC' JSON schemas.
+    support for the electro-optical, raster, projection, classification,
+    datacube, table and scientific citation extensions.
+    Items can be created directly from 'terra' rasters and 'sf' vector data,
+    and catalogs can be validated against the published 'STAC' JSON schemas.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
@@ -28,7 +27,6 @@ Imports:
     stats
 Suggests:
     terra,
-    lidR,
     testthat (>= 3.2.3),
     curl,
     withr,
@@ -37,7 +35,6 @@ Suggests:
     reticulate,
     jsonvalidate
 Config/testthat/edition: 3
-Additional_repositories: https://r-lidar.r-universe.dev
 Collate:
     'checks.R'
     'operators.R'
@@ -55,13 +52,10 @@ Collate:
     'extension-classification.R'
     'extension-scientific.R'
     'extension-table.R'
-    'extension-vector.R'
     'extension-datacube.R'
-    'extension-pointcloud.R'
     'extension-projection.R'
     'extension-objects.R'
     'integrations.R'
-    'integrations-lidr.R'
     'thumbnail.R'
     'validation.R'
     'write.R'

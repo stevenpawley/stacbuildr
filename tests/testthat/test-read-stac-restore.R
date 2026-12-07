@@ -1,7 +1,7 @@
 # Round-trip fidelity: what write_item()/write_stac() serialise is what
 # read_stac() hands back.
 #
-# Extension sub-objects (bands, table:columns, pc:schemas, ...) are
+# Extension sub-objects (bands, table:columns, ...) are
 # stored as the plain lists that serialise to their JSON form, so reading is a
 # parse and nothing more -- no class inference, no rebuild. These tests pin
 # that contract down: the read model equals the built model, unmodelled
@@ -423,15 +423,6 @@ test_that("writers still reject values their constructor refuses", {
     "not a valid table_column object"
   )
   expect_error(
-    add_pointcloud_extension(
-      make_item(),
-      count = 1,
-      type = "lidar",
-      schemas = list(list(size = 1))
-    ),
-    "not a valid Schema object"
-  )
-  expect_error(
     add_raster_extension(
       make_item() |> add_asset("B4", href = "./b4.tif"),
       bands = list(list(sampling = "bogus")),
@@ -475,14 +466,6 @@ test_that("every extension sub-object validates back from its stored form", {
       )
     ),
     list(
-      cls = "pc_schema",
-      x = pc_schema(name = "X", size = 8, type = "floating")
-    ),
-    list(
-      cls = "pc_statistic",
-      x = pc_statistic(name = "X", minimum = 1, maximum = 2)
-    ),
-    list(
       cls = "cube_dimension",
       x = cube_dimension(type = "spatial", axis = "x", extent = c(0, 1))
     ),
@@ -506,8 +489,6 @@ test_that("every extension sub-object validates back from its stored form", {
     table_column = table_column,
     classification_class = classification_class,
     classification_bitfield = classification_bitfield,
-    pc_schema = pc_schema,
-    pc_statistic = pc_statistic,
     cube_dimension = cube_dimension,
     cube_variable = cube_variable,
     scientific_publication = scientific_publication

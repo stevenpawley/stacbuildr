@@ -192,7 +192,7 @@ item <- item |>
   )
 ```
 
-`item_from_terra()` and `item_from_lidr()` add these fields for you; call this
+`item_from_terra()` adds these fields for you; call this
 directly when building an item by hand. Pass `asset_key` to place the fields on
 one asset, for items whose assets differ in resolution.
 
@@ -367,7 +367,7 @@ get_children(catalog)                            # named list of child catalogs
 | `sf` | Vector geometry handling |
 | `geojsonsf` | sf ↔ GeoJSON conversion |
 
-Optional: `terra` (raster integration — `item_from_terra`, `band_from_file`, `thumbnail_from_terra`), `lidR` (point-cloud integration — `item_from_lidr`, `items_from_lascatalog`), `jsonvalidate` (schema validation)
+Optional: `terra` (raster integration — `item_from_terra`, `band_from_file`, `thumbnail_from_terra`), `jsonvalidate` (schema validation)
 
 ## References
 

@@ -1,7 +1,6 @@
 test_that("constructors validate values before creating S3 objects", {
   expect_error(stac_asset(""), class = "rlang_error")
   expect_error(classification_class(value = 1.5), class = "rlang_error")
-  expect_error(pc_schema("X", size = 0, type = "floating"), "greater than 0")
   expect_error(raster_histogram(2, 0, 1, 1L), "must equal")
 })
 

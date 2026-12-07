@@ -19,7 +19,7 @@ from vector data. It covers:
 
 1. Creating an Item from an `sf` object — multiple features, a projected CRS,
    and the source file as an asset
-2. Describing the asset with the Table and Vector extensions
+2. Describing the asset with the Table extension
 3. Assembling the Item into a collection and catalog, and writing it to disk
 
 ## Setup
@@ -165,33 +165,6 @@ With one asset, the fields go on the item's properties, where the extension's
 README places them. If an item bundled several tables, `asset_key` would give
 each asset its own column list — `vignette("stac-extensions")` has that
 example.
-
-## Describe the geometry with the Vector extension
-
-The
-[Vector extension](https://github.com/stac-extensions/vector) records the
-cartographic properties the table cannot: which geometry types are present,
-the smallest polygon area represented (the minimum mapping unit), and the
-scale at which the data was digitized. A client reads these to decide whether
-the layer is fit for its purpose.
-
-```{r}
-item <- item |>
-  add_vector_extension(
-    geometry_types = "Polygon",
-    mmu = min(st_area(wetlands))[1],
-    reference_scale = 10000
-  )
-
-item$properties[["vector:mmu"]]
-```
-
-`mmu` is the area, in square meters, of the smallest polygon in the dataset,
-so it is computed from the data rather than guessed. `reference_scale` is the
-denominator of the original digitization scale (1:10,000 here); it is the one
-field that can only come from knowing how the data was made. Table and Vector
-are complementary — one describes the columns, the other the geometry — and
-commonly appear on the same Item.
 
 ## Assemble the collection and catalog
 

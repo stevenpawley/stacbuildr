@@ -97,14 +97,6 @@ test_that("single-valued common metadata arrays survive on items and assets", {
   expect_equal(as_json(asset)$roles, list("data"))
 })
 
-test_that("a single vector:geometry_types value serialises as an array", {
-  item <- add_vector_extension(single_item(), geometry_types = "Polygon")
-  expect_equal(
-    as_json(item)$properties$`vector:geometry_types`,
-    list("Polygon")
-  )
-})
-
 test_that("single-valued datacube fields serialise as arrays", {
   item <- add_datacube_extension(
     single_item(),

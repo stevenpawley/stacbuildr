@@ -39,7 +39,7 @@
 
 * Datetimes can now be given as R date/time objects anywhere a STAC datetime
   is accepted — `stac_item(datetime = ...)` (and `start_datetime` /
-  `end_datetime`), `item_from_terra()` / `item_from_sf()` / `item_from_lidr()`,
+  `end_datetime`), `item_from_terra()` / `item_from_sf()`,
   and `stac_extent(temporal_interval = ...)`. `POSIXct`/`POSIXlt` are converted
   to UTC honouring their timezone, `Date` means midnight UTC, and date-only
   strings (`"2018-01-01"`) are normalised to midnight UTC. Internally
@@ -140,14 +140,13 @@ is new, and breaking changes are still expected between commits.
 ## Extensions
 
 * `add_projection_extension()` is now exported. The Projection extension fields
-  were previously reachable only through `item_from_terra()` and
-  `item_from_lidr()`, so an Item built by hand had no way to record its CRS.
+  were previously reachable only through `item_from_terra()`, so an Item built
+  by hand had no way to record its CRS.
   It takes all eight v2.0.0 fields and, like the other extensions, an
   `asset_key` to place them on a single asset.
 
-* Added the Point Cloud, Datacube, Table and Vector extensions, with
-  their supporting constructors (`pc_schema()`, `pc_statistic()`,
-  `cube_dimension()`, `cube_variable()`, `table_column()`).
+* Added the Datacube and Table extensions, with their supporting
+  constructors (`cube_dimension()`, `cube_variable()`, `table_column()`).
 
 * Added the Classification and Scientific Citation extensions, with
   `classification_class()`, `classification_bitfield()` and
@@ -178,10 +177,6 @@ is new, and breaking changes are still expected between commits.
   `stac_item` directly, since an Item is a GeoJSON Feature.
 
 ## Integrations
-
-* `item_from_lidr()` and `items_from_lascatalog()` create Items from LAS/LAZ
-  point clouds, populating geometry, extent, projection and Point Cloud
-  extension fields from the public header block alone.
 
 * `item_from_terra()`, `band_from_file()` and `thumbnail_from_terra()` build
   Items from rasters, and `item_from_sf()`, `geometry_from_sf()` and

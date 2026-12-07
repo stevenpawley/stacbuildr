@@ -11,12 +11,10 @@ test_that("registry covers the bundled extensions with well-formed entries", {
       "classification",
       "datacube",
       "eo",
-      "pointcloud",
       "projection",
       "raster",
       "scientific",
-      "table",
-      "vector"
+      "table"
     )
   )
 
