@@ -11,7 +11,7 @@ information and statistics."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">stacbuildr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -79,7 +79,8 @@ information and statistics.</p>
 <dt id="arg-href">href<a class="anchor" aria-label="anchor" href="#arg-href"></a></dt>
 <dd><p>(character, optional) URI for the main raster asset. If provided,
 the raster is added as an asset and <code>id</code> is derived from the basename when
-not explicitly set. If NULL, no asset is added and <code>id</code> must be supplied.</p></dd>
+not explicitly set. If NULL, no asset is added, a warning is issued, and
+<code>id</code> must be supplied.</p></dd>
 
 
 <dt id="arg-id">id<a class="anchor" aria-label="anchor" href="#arg-id"></a></dt>
@@ -97,8 +98,10 @@ current time.</p></dd>
 
 
 <dt id="arg-assets">assets<a class="anchor" aria-label="anchor" href="#arg-assets"></a></dt>
-<dd><p>(list, optional) Additional assets beyond the main raster. The
-main raster is automatically added as an asset.</p></dd>
+<dd><p>(list, optional) Additional assets beyond the main raster, each
+a list with <code>href</code> and, optionally, <code>title</code>, <code>type</code>, and <code>roles</code>. The main
+raster is added as an asset only when <code>href</code> is supplied; when <code>href</code> is
+NULL, the item carries only the assets given here.</p></dd>
 
 
 <dt id="arg-asset-key">asset_key<a class="anchor" aria-label="anchor" href="#arg-asset-key"></a></dt>

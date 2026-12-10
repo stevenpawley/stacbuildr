@@ -33,8 +33,8 @@ item_from_terra(
 
   (character, optional) URI for the main raster asset. If provided, the
   raster is added as an asset and `id` is derived from the basename when
-  not explicitly set. If NULL, no asset is added and `id` must be
-  supplied.
+  not explicitly set. If NULL, no asset is added, a warning is issued,
+  and `id` must be supplied.
 
 - id:
 
@@ -52,8 +52,10 @@ item_from_terra(
 
 - assets:
 
-  (list, optional) Additional assets beyond the main raster. The main
-  raster is automatically added as an asset.
+  (list, optional) Additional assets beyond the main raster, each a list
+  with `href` and, optionally, `title`, `type`, and `roles`. The main
+  raster is added as an asset only when `href` is supplied; when `href`
+  is NULL, the item carries only the assets given here.
 
 - asset_key:
 

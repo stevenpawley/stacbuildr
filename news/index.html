@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">stacbuildr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,9 +40,9 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="0.1.0" id="stacbuildr-010">stacbuildr 0.1.0<a class="anchor" aria-label="anchor" href="#stacbuildr-010"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.2.0" id="stacbuildr-020">stacbuildr 0.2.0<a class="anchor" aria-label="anchor" href="#stacbuildr-020"></a></h2>
 <div class="section level3">
-<h3 id="breaking-changes-0-1-0">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-0-1-0"></a></h3>
+<h3 id="breaking-changes-0-2-0">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-0-2-0"></a></h3>
 <ul><li><p>The deprecated <code>preview_from_terra()</code> alias has been removed; use <code><a href="../reference/thumbnail_from_terra.html">thumbnail_from_terra()</a></code> instead.</p></li>
 <li><p>The <code>.onLoad()</code> package hook has been removed; the package no longer runs load-time initialisation.</p></li>
 <li><p>The <code>stacbuildr.extension_versions</code> option is no longer supported; the bundled extension schema versions live in a single internal table.</p></li>
@@ -58,12 +58,13 @@
 <li><p><code><a href="../reference/stac_summaries.html">stac_summaries()</a></code> no longer wraps its fields in <code>extra_fields</code>: summaries are stored directly on the object, so <code>summaries$platform</code> replaces <code>summaries$extra_fields$platform</code> (matching how <code>item$properties</code> works). The JSON output is unchanged. The unexported <code>SpatialExtent</code> and <code>TemporalExtent</code> classes are removed — <code><a href="../reference/stac_extent.html">stac_extent()</a></code> now validates the spatial and temporal halves itself, and <code>extent$spatial</code> and <code>extent$temporal</code> are plain lists. <code>Extent</code> objects no longer have separate print methods; they print through <code>print.Extent()</code> only.</p></li>
 </ul></div>
 <div class="section level3">
-<h3 id="new-features-0-1-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-1-0"></a></h3>
+<h3 id="new-features-0-2-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-2-0"></a></h3>
 <ul><li>Datetimes can now be given as R date/time objects anywhere a STAC datetime is accepted — <code>stac_item(datetime = ...)</code> (and <code>start_datetime</code> / <code>end_datetime</code>), <code><a href="../reference/item_from_terra.html">item_from_terra()</a></code> / <code><a href="../reference/item_from_sf.html">item_from_sf()</a></code>, and <code>stac_extent(temporal_interval = ...)</code>. <code>POSIXct</code>/<code>POSIXlt</code> are converted to UTC honouring their timezone, <code>Date</code> means midnight UTC, and date-only strings (<code>"2018-01-01"</code>) are normalised to midnight UTC. Internally everything is stored as an RFC 3339 UTC string (<code>"2023-01-01T00:00:00Z"</code>, fractional seconds preserved), so validation and JSON output are unchanged.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="improvements-0-1-0">Improvements<a class="anchor" aria-label="anchor" href="#improvements-0-1-0"></a></h3>
+<h3 id="improvements-0-2-0">Improvements<a class="anchor" aria-label="anchor" href="#improvements-0-2-0"></a></h3>
 <ul><li><p><code>sf</code> and <code>geojsonsf</code> moved from Imports to Suggests: building and writing catalogs no longer requires the GDAL/PROJ/GEOS stack. The spatial helpers (<code><a href="../reference/item_from_sf.html">item_from_sf()</a></code>, <code><a href="../reference/item_from_terra.html">item_from_terra()</a></code>, the <code>sf</code> coercion methods, and the thumbnail functions) ask you to install them when needed.</p></li>
+<li><p><code><a href="../reference/item_from_terra.html">item_from_terra()</a></code> warns when the raster cannot be added as an asset because no <code>href</code> was given, instead of only mentioning the bands that were skipped with it.</p></li>
 <li><p><code><a href="../reference/read_stac.html">read_stac()</a></code> keeps extension sub-objects as plain lists rather than inferring their constructors from JSON.</p></li>
 <li>
 <p><code><a href="../reference/validate_stac.html">validate_stac()</a></code> now validates much more thoroughly, offline:</p>
@@ -80,7 +81,7 @@
 <li><p>Message and label construction now uses {glue} interpolation instead of <code><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf()</a></code> format strings throughout the package, so a message template and its values are read together instead of matched positionally. <a href="https://glue.tidyverse.org/" class="external-link">glue</a> is a new dependency; rendered output and message text are unchanged.</p></li>
 </ul></div>
 <div class="section level3">
-<h3 id="bug-fixes-0-1-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-1-0"></a></h3>
+<h3 id="bug-fixes-0-2-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-2-0"></a></h3>
 <ul><li><p><code><a href="../reference/stac_collection.html">stac_collection()</a></code> no longer warns twice about an unsupported <code>stac_version</code>.</p></li>
 <li><p><code><a href="../reference/write_stac.html">write_stac()</a></code> checks for conflicting output paths before writing, preventing one tree object from overwriting another.</p></li>
 <li><p><code><a href="../reference/extent_from_items.html">extent_from_items()</a></code> orders fractional-second timestamps by their actual values when calculating temporal extents.</p></li>

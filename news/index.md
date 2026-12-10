@@ -1,6 +1,6 @@
 # Changelog
 
-## stacbuildr 0.1.0
+## stacbuildr 0.2.0
 
 ### Breaking changes
 
@@ -107,6 +107,11 @@
   [`item_from_terra()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_terra.md),
   the `sf` coercion methods, and the thumbnail functions) ask you to
   install them when needed.
+
+- [`item_from_terra()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_terra.md)
+  warns when the raster cannot be added as an asset because no `href`
+  was given, instead of only mentioning the bands that were skipped with
+  it.
 
 - [`read_stac()`](https://stevenpawley.github.io/stacbuildr/reference/read_stac.md)
   keeps extension sub-objects as plain lists rather than inferring their
