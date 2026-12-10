@@ -1,4 +1,4 @@
-# stacbuildr 0.1.0
+# stacbuildr 0.2.0
 
 ## Breaking changes
 
@@ -52,6 +52,7 @@
 ## Improvements
 
 * `sf` and `geojsonsf` moved from Imports to Suggests: building and writing catalogs no longer requires the GDAL/PROJ/GEOS stack. The spatial helpers (`item_from_sf()`, `item_from_terra()`, the `sf` coercion methods, and the thumbnail functions) ask you to install them when needed.
+* `item_from_terra()` warns when the raster cannot be added as an asset because no `href` was given, instead of only mentioning the bands that were skipped with it.
 * `read_stac()` keeps extension sub-objects as plain lists rather than inferring their constructors from JSON.
 
 * `validate_stac()` now validates much more thoroughly, offline:

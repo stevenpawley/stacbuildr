@@ -8,14 +8,17 @@
 #' @param terra_obj A `SpatRaster` object (from the `terra` package).
 #' @param href (character, optional) URI for the main raster asset. If provided,
 #'   the raster is added as an asset and `id` is derived from the basename when
-#'   not explicitly set. If NULL, no asset is added and `id` must be supplied.
+#'   not explicitly set. If NULL, no asset is added, a warning is issued, and
+#'   `id` must be supplied.
 #' @param id (character, optional) Item ID. If NULL, derived from `href` basename.
 #' @param datetime (character, POSIXct/POSIXlt, or Date, optional) The item
 #'   datetime as an RFC 3339 UTC string or an R date/time object. If NULL, uses
 #'   current time.
 #' @param properties (list, optional) Additional properties for the item.
-#' @param assets (list, optional) Additional assets beyond the main raster. The
-#'   main raster is automatically added as an asset.
+#' @param assets (list, optional) Additional assets beyond the main raster, each
+#'   a list with `href` and, optionally, `title`, `type`, and `roles`. The main
+#'   raster is added as an asset only when `href` is supplied; when `href` is
+#'   NULL, the item carries only the assets given here.
 #' @param asset_key (character, optional) Key name for the main raster asset.
 #'   Default is "data".
 #' @param asset_roles (character vector, optional) Roles for the main raster asset.
@@ -139,6 +142,17 @@ item_from_terra <- function(
       type = get_media_type(media_file),
       roles = asset_roles
     )
+  } else {
+    # An asset needs a URI, so without `href` there is nothing to attach the
+    # raster to. raster:bands is defined on assets, so the bands go with it;
+    # one warning covers both rather than reporting the same cause twice.
+    cli::cli_warn(c(
+      "The raster was not added as an asset: {.arg href} was not provided.",
+      i = if (add_raster_bands) {
+        "{.field raster:bands} is defined on assets, so the bands were skipped as well."
+      },
+      i = "Supply {.arg href} to attach the raster as the {.field {asset_key}} asset."
+    ))
   }
 
   # Add any additional assets
@@ -157,24 +171,18 @@ item_from_terra <- function(
   }
 
   # Extract and add band information. raster:bands lives on an asset, so it
-  # needs the main asset to have been added via `href`.
-  if (add_raster_bands) {
-    if (is.null(href)) {
-      cli::cli_warn(c(
-        "Cannot add raster bands: {.arg href} was not provided.",
-        i = "{.field raster:bands} is defined on assets, so the raster must be attached to the item."
-      ))
-    } else {
-      bands <- bands_from_terra(
-        terra_obj,
-        calculate_statistics = calculate_statistics
-      )
-      item <- add_raster_extension(
-        item,
-        bands = bands,
-        asset_key = asset_key
-      )
-    }
+  # needs the main asset to have been added via `href`; the missing asset is
+  # reported above.
+  if (add_raster_bands && !is.null(href)) {
+    bands <- bands_from_terra(
+      terra_obj,
+      calculate_statistics = calculate_statistics
+    )
+    item <- add_raster_extension(
+      item,
+      bands = bands,
+      asset_key = asset_key
+    )
   }
 
   # Add projection extension if CRS is not WGS84

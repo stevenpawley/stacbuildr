@@ -1,6 +1,6 @@
 Package: stacbuildr
 Title: Create SpatioTemporal Asset Catalogs
-Version: 0.1.0
+Version: 0.2.0
 Authors@R:
     person("Steven", "Pawley", , "dr.stevenpawley@gmail.com", role = c("aut", "cre"))
 Description: Builds geospatial metadata catalogs that conform to the

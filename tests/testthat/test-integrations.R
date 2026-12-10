@@ -182,6 +182,41 @@ test_that("item_from_terra works without href when id is supplied", {
   expect_length(item$assets, 0)
 })
 
+test_that("item_from_terra warns when the raster cannot be added as an asset", {
+  r <- terra::rast(tif)
+
+  # Without an href there is no URI to attach the raster to. The asset and the
+  # bands it would carry are reported once, not once each.
+  warnings <- character()
+  withCallingHandlers(
+    item <- item_from_terra(
+      r,
+      id = "L7_ETMs",
+      datetime = "2023-06-15T10:30:00Z"
+    ),
+    warning = function(cnd) {
+      warnings <<- c(warnings, conditionMessage(cnd))
+      invokeRestart("muffleWarning")
+    }
+  )
+
+  expect_length(warnings, 1)
+  expect_match(warnings, "not added as an asset")
+  expect_match(warnings, "raster:bands")
+  expect_length(item$assets, 0)
+
+  # The bands note is dropped when the bands were not requested
+  expect_warning(
+    item_from_terra(
+      r,
+      id = "L7_ETMs",
+      datetime = "2023-06-15T10:30:00Z",
+      add_raster_bands = FALSE
+    ),
+    "not added as an asset"
+  )
+})
+
 test_that("item_from_terra errors when both href and id are NULL", {
   r <- terra::rast(tif)
 
@@ -212,13 +247,15 @@ test_that("item_from_terra records the CRS authority in proj:code", {
   # authority alongside the code, so it is recorded as-is
   # (add_raster_bands = FALSE: raster:bands is defined on assets, and without
   # an href there is no asset to attach them to)
-  item <- expect_no_warning(
-    item_from_terra(
+  item <- NULL
+  expect_warning(
+    item <- item_from_terra(
       make("OGC:CRS84"),
       id = "crs84",
       datetime = "2020-01-01T00:00:00Z",
       add_raster_bands = FALSE
-    )
+    ),
+    "not added as an asset"
   )
   expect_equal(item$properties$`proj:code`, "OGC:CRS84")
   expect_equal(item$bbox, c(0, 0, 1, 1), ignore_attr = TRUE)

@@ -24,7 +24,8 @@ item_from_terra(
 
 \item{href}{(character, optional) URI for the main raster asset. If provided,
 the raster is added as an asset and \code{id} is derived from the basename when
-not explicitly set. If NULL, no asset is added and \code{id} must be supplied.}
+not explicitly set. If NULL, no asset is added, a warning is issued, and
+\code{id} must be supplied.}
 
 \item{id}{(character, optional) Item ID. If NULL, derived from \code{href} basename.}
 
@@ -34,8 +35,10 @@ current time.}
 
 \item{properties}{(list, optional) Additional properties for the item.}
 
-\item{assets}{(list, optional) Additional assets beyond the main raster. The
-main raster is automatically added as an asset.}
+\item{assets}{(list, optional) Additional assets beyond the main raster, each
+a list with \code{href} and, optionally, \code{title}, \code{type}, and \code{roles}. The main
+raster is added as an asset only when \code{href} is supplied; when \code{href} is
+NULL, the item carries only the assets given here.}
 
 \item{asset_key}{(character, optional) Key name for the main raster asset.
 Default is "data".}
