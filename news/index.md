@@ -199,6 +199,12 @@
   place available nodata values on their corresponding Raster bands,
   including reordered layers and nonfinite sentinels.
 
+- [`item_from_terra()`](https://stevenpawley.github.io/stacbuildr/reference/item_from_terra.md)
+  accepts `start_datetime` and `end_datetime` directly. A time range no
+  longer triggers the “No datetime provided” and “Both ‘datetime’ and
+  ‘start_datetime’/‘end_datetime’ provided” warnings, and the range is
+  kept instead of being replaced by the current time.
+
 - [`raster_band()`](https://stevenpawley.github.io/stacbuildr/reference/raster_band.md)
   accepts one numeric nodata value or the Raster v1.1 strings `nan`,
   `inf`, and `-inf`, converting R’s nonfinite values to those strings.

@@ -64,6 +64,8 @@ information and statistics.</p>
 <span>  add_raster_bands <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  calculate_statistics <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  reproject_to_wgs84 <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  start_datetime <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  end_datetime <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -89,8 +91,8 @@ not explicitly set. If NULL, no asset is added, a warning is issued, and
 
 <dt id="arg-datetime">datetime<a class="anchor" aria-label="anchor" href="#arg-datetime"></a></dt>
 <dd><p>(character, POSIXct/POSIXlt, or Date, optional) The item
-datetime as an RFC 3339 UTC string or an R date/time object. If NULL, uses
-current time.</p></dd>
+datetime as an RFC 3339 UTC string or an R date/time object. If NULL and
+neither <code>start_datetime</code> nor <code>end_datetime</code> is given, uses current time.</p></dd>
 
 
 <dt id="arg-properties">properties<a class="anchor" aria-label="anchor" href="#arg-properties"></a></dt>
@@ -129,6 +131,16 @@ is FALSE.</p></dd>
 <dd><p>(logical, optional) If TRUE and raster is not in
 WGS84, reprojects the bbox geometry to WGS84 (EPSG:4326). STAC requires
 WGS84. Default is TRUE.</p></dd>
+
+
+<dt id="arg-start-datetime">start_datetime<a class="anchor" aria-label="anchor" href="#arg-start-datetime"></a></dt>
+<dd><p>(character, POSIXct/POSIXlt, or Date, optional) Start of
+the time range the item covers, for an item with no single <code>datetime</code>.</p></dd>
+
+
+<dt id="arg-end-datetime">end_datetime<a class="anchor" aria-label="anchor" href="#arg-end-datetime"></a></dt>
+<dd><p>(character, POSIXct/POSIXlt, or Date, optional) End of the
+time range the item covers, for an item with no single <code>datetime</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

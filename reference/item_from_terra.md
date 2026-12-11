@@ -19,6 +19,8 @@ item_from_terra(
   add_raster_bands = TRUE,
   calculate_statistics = FALSE,
   reproject_to_wgs84 = TRUE,
+  start_datetime = NULL,
+  end_datetime = NULL,
   ...
 )
 ```
@@ -43,8 +45,8 @@ item_from_terra(
 - datetime:
 
   (character, POSIXct/POSIXlt, or Date, optional) The item datetime as
-  an RFC 3339 UTC string or an R date/time object. If NULL, uses current
-  time.
+  an RFC 3339 UTC string or an R date/time object. If NULL and neither
+  `start_datetime` nor `end_datetime` is given, uses current time.
 
 - properties:
 
@@ -82,6 +84,16 @@ item_from_terra(
   (logical, optional) If TRUE and raster is not in WGS84, reprojects the
   bbox geometry to WGS84 (EPSG:4326). STAC requires WGS84. Default is
   TRUE.
+
+- start_datetime:
+
+  (character, POSIXct/POSIXlt, or Date, optional) Start of the time
+  range the item covers, for an item with no single `datetime`.
+
+- end_datetime:
+
+  (character, POSIXct/POSIXlt, or Date, optional) End of the time range
+  the item covers, for an item with no single `datetime`.
 
 - ...:
 
