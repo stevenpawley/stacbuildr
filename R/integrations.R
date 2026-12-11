@@ -12,8 +12,12 @@
 #'   `id` must be supplied.
 #' @param id (character, optional) Item ID. If NULL, derived from `href` basename.
 #' @param datetime (character, POSIXct/POSIXlt, or Date, optional) The item
-#'   datetime as an RFC 3339 UTC string or an R date/time object. If NULL, uses
-#'   current time.
+#'   datetime as an RFC 3339 UTC string or an R date/time object. If NULL and
+#'   neither `start_datetime` nor `end_datetime` is given, uses current time.
+#' @param start_datetime (character, POSIXct/POSIXlt, or Date, optional) Start of
+#'   the time range the item covers, for an item with no single `datetime`.
+#' @param end_datetime (character, POSIXct/POSIXlt, or Date, optional) End of the
+#'   time range the item covers, for an item with no single `datetime`.
 #' @param properties (list, optional) Additional properties for the item.
 #' @param assets (list, optional) Additional assets beyond the main raster, each
 #'   a list with `href` and, optionally, `title`, `type`, and `roles`. The main
@@ -80,6 +84,8 @@ item_from_terra <- function(
   add_raster_bands = TRUE,
   calculate_statistics = FALSE,
   reproject_to_wgs84 = TRUE,
+  start_datetime = NULL,
+  end_datetime = NULL,
   ...
 ) {
   if (!requireNamespace("terra", quietly = TRUE)) {
@@ -108,8 +114,10 @@ item_from_terra <- function(
     }
   }
 
-  # Use current time if datetime not provided
-  if (is.null(datetime)) {
+  # Use current time if no datetime of any kind is provided. A range
+  # (`start_datetime`/`end_datetime`) stands in for `datetime`, so filling one
+  # in here would make `stac_item()` warn and discard the range.
+  if (is.null(datetime) && is.null(start_datetime) && is.null(end_datetime)) {
     datetime <- format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ")
     cli::cli_warn("No datetime provided, using current time")
   }
@@ -123,6 +131,8 @@ item_from_terra <- function(
     geometry = spatial_meta$geometry,
     bbox = spatial_meta$bbox,
     datetime = datetime,
+    start_datetime = start_datetime,
+    end_datetime = end_datetime,
     properties = properties,
     ...
   )

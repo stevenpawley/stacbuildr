@@ -131,6 +131,37 @@ test_that("item_from_terra validates correctly", {
   expect_true(result$valid)
 })
 
+test_that("item_from_terra keeps a time range instead of filling in datetime", {
+  r <- terra::rast(tif)
+
+  # A range stands in for `datetime`, so neither the "no datetime" fallback
+  # nor stac_item()'s "both provided" warning should fire
+  expect_no_warning(
+    item <- item_from_terra(
+      r,
+      href = tif,
+      id = "L7_ETMs",
+      start_datetime = "2023-06-01T00:00:00Z",
+      end_datetime = "2023-06-30T23:59:59Z"
+    )
+  )
+
+  expect_null(item$properties$datetime)
+  expect_equal(item$properties$start_datetime, "2023-06-01T00:00:00Z")
+  expect_equal(item$properties$end_datetime, "2023-06-30T23:59:59Z")
+})
+
+test_that("item_from_terra falls back to current time when no datetime is given", {
+  r <- terra::rast(tif)
+
+  expect_warning(
+    item <- item_from_terra(r, href = tif, id = "L7_ETMs"),
+    "No datetime provided"
+  )
+
+  expect_match(item$properties$datetime, "^[0-9]{4}-[0-9]{2}-[0-9]{2}T")
+})
+
 test_that("bands_from_terra returns one band object per band", {
   r <- terra::rast(tif)
   bands <- bands_from_terra(r)

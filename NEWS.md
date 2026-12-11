@@ -99,6 +99,10 @@
 * `stac_item()`, `stac_extent()`, and `validate_stac()` compare fractional-second time ranges accurately, including leap seconds.
 * `add_item_assets()` declares EO and Raster schemas for copied band metadata and omits `raster:bands` with a warning if removing per-asset statistics would leave an empty band.
 * `item_from_terra()` and `band_from_file()` place available nodata values on their corresponding Raster bands, including reordered layers and nonfinite sentinels.
+* `item_from_terra()` accepts `start_datetime` and `end_datetime` directly. A time
+  range no longer triggers the "No datetime provided" and "Both 'datetime' and
+  'start_datetime'/'end_datetime' provided" warnings, and the range is kept
+  instead of being replaced by the current time.
 * `raster_band()` accepts one numeric nodata value or the Raster v1.1 strings `nan`, `inf`, and `-inf`, converting R's nonfinite values to those strings.
 * `item_from_sf()` calculates its bounding box from the resulting geometry, avoiding containment failures caused by coordinate changes during union.
 * `read_stac()` preserves an Item's non-null datetime when a range is also present, and retains unknown top-level Item fields in `extra_fields` for serialization.
