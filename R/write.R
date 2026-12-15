@@ -1,6 +1,3 @@
-#' Write a STAC Catalog Structure to Disk
-#'
-#' @description
 #' Writes a Catalog and its attached child Catalogs, Collections, and Items as a
 #' directory tree of STAC JSON files.
 #'
@@ -428,7 +425,7 @@ write_catalog_recursive <- function(
     root_file <- catalog_file
     root_title <- catalog$title
     root_href <- if (catalog_type == "absolute") {
-      paste0(base_url, "/", catalog_file)
+      paste0(strip_trailing_slashes(base_url), "/", catalog_file)
     } else {
       paste0("./", catalog_file)
     }
@@ -466,11 +463,11 @@ write_catalog_recursive <- function(
 
       child_base_url <- NULL
       if (catalog_type == "absolute" && !is.null(base_url)) {
-        child_base_url <- paste0(base_url, "/", child_id)
+        child_base_url <- paste0(strip_trailing_slashes(base_url), "/", child_id)
       }
 
       if (catalog_type == "absolute") {
-        child_parent_href <- paste0(base_url, "/", catalog_file)
+        child_parent_href <- paste0(strip_trailing_slashes(base_url), "/", catalog_file)
       } else {
         child_parent_href <- paste0("../", catalog_file)
       }
@@ -508,12 +505,12 @@ write_catalog_recursive <- function(
       item_filename <- stac_item_filename(item$id)
       item_file <- file.path(item_dir, item_filename)
       if (catalog_type == "absolute") {
-        item_base_url <- paste0(base_url, "/", item$id)
+        item_base_url <- paste0(strip_trailing_slashes(base_url), "/", item$id)
         item <- update_item_links(
           item,
           paste0(item_base_url, "/", item_filename),
           paste0(
-            base_url,
+            strip_trailing_slashes(base_url),
             "/",
             catalog_file
           ),
@@ -585,7 +582,7 @@ update_catalog_links <- function(
   self_href <- if (
     catalog_type == "absolute" || (catalog_type == "relative" && is_root)
   ) {
-    paste0(base_url, "/", catalog_file)
+    paste0(strip_trailing_slashes(base_url), "/", catalog_file)
   } else {
     NULL
   }
@@ -637,7 +634,7 @@ update_catalog_links <- function(
       child_file <- stac_catalog_filename(child)
 
       if (catalog_type == "absolute") {
-        child_href <- paste0(base_url, "/", child_id, "/", child_file)
+        child_href <- paste0(strip_trailing_slashes(base_url), "/", child_id, "/", child_file)
       } else {
         child_href <- paste0("./", child_id, "/", child_file)
       }
@@ -679,7 +676,7 @@ update_catalog_links <- function(
     for (item in stored_items) {
       item_file <- stac_item_filename(item$id)
       if (catalog_type == "absolute") {
-        item_href <- paste0(base_url, "/", item$id, "/", item_file)
+        item_href <- paste0(strip_trailing_slashes(base_url), "/", item$id, "/", item_file)
       } else {
         item_href <- paste0("./", item$id, "/", item_file)
       }
